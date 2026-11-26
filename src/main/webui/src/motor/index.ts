@@ -7,3 +7,4 @@ export * from "./montecarlo";
 export * from "./rebalancear";
 export * from "./fechamento";
 export * from "./perfilrf";
+export * from "./tesouro";
