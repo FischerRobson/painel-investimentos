@@ -10,10 +10,13 @@ import { big, brl, money, signCls } from "../../lib/formato";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
 import { Grafico } from "../../componentes/Grafico";
 import { useVR } from "../../lib/vr";
+import { useOperacoes } from "../../lib/operacoes";
+import { NOME_TIPO, valorDaOperacao, type Operacao } from "../../motor";
+import { isoBR } from "../../lib/dados";
 import { DEMO } from "../../lib/store";
 import {
   FILTRO_PADRAO, MES_VALIDO, api, aplicarRegra, avisosDeGasto, gerarDoMes, gravacaoMes, hojeIso, regraPara, mesCurto, mesDe, referencia, somaMeses,
-  tituloMes, totais, valoresArea,
+  investimentosDoMes, tituloMes, totais, valoresArea,
   type AreaId, type Aviso, type DocRecorrentes, type Filtro, type ItemLista, type Mes, type Metas, type Referencia, type RegraRecorrente, type Regra,
   type ResumoMes, type Tipo, type ValorArea,
 } from "../../lib/orcamento";
@@ -43,6 +46,7 @@ export function Orcamento() {
   const [rascunhoRecorrente, setRascunhoRecorrente] = useState<RascunhoRecorrente | null>(null);
   const [erroRecorrentes, setErroRecorrentes] = useState<string | null>(null);
   const vr = useVR();
+  const { operacoes } = useOperacoes(); // carteira: as compras e vendas do mês aparecem no orçamento, sem edição aqui
   const recorrentesRef = useRef(recorrentes);
   recorrentesRef.current = recorrentes;
   const criando = useRef<string | null>(null);
@@ -55,6 +59,7 @@ export function Orcamento() {
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const [importacao, setImportacao] = useState<EstadoImportacao | null>(null);
   const [importou, setImportou] = useState<string | null>(null);
+  const [lancamentosAbertos, setLancamentosAbertos] = useState(true);
   const [metasAbertas, setMetasAbertas] = useState(false);
   const [regrasAbertas, setRegrasAbertas] = useState(false);
   const [rascunhoRegra, setRascunhoRegra] = useState<RascunhoRegra | null>(null);
@@ -191,12 +196,15 @@ export function Orcamento() {
   // Gasto pago com VR no mês (líquido de estornos): informativo, fora das metas
   const noVR = vr.doc?.contas.length ? vr.doc.movimentos.filter(m => m.data.startsWith(vista.mes) && (m.tipo === "gasto" || m.tipo === "estorno")) : null;
   const gastoVR = noVR ? noVR.reduce((s, m) => s + (m.tipo === "gasto" ? m.valor : -m.valor), 0) : 0;
+  const inv = investimentosDoMes(operacoes, vista.mes);
+  const titulos = new Map<string, string>(operacoes.filter(o => o.titulo).map(o => [o.ativo, o.titulo!.nome]));
+  const nomeAtivo = (o: Operacao) => o.classe === "rf" ? titulos.get(o.ativo) ?? "título" : o.ativo;
 
   return <>
     <AbasOrcamento />
     <div className="panel">
       <div className="w-head">
-        <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra.</div></div>
+        <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas, saídas e investimentos do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra.</div></div>
         <div className="b-month">
           <button type="button" aria-label="Mês anterior" onClick={() => void irParaMes(somaMeses(vista.mes, -1))}>‹</button>
           <strong>{tituloMes(vista.mes)}</strong>
@@ -209,6 +217,8 @@ export function Orcamento() {
         <div className="tile"><div className="k">Saídas</div><div className="v">{money(t.expenses)}</div>
           <div className="s">{contagem(dados.expenses.length)}{ref.income ? ` · ${brl(t.expenses / ref.income * 100, 1)}% da renda${refNote}` : ""}</div></div>
         <div className="tile"><div className="k">Saldo</div><div className={"v " + signCls(saldo)}>{money(saldo)}</div><div className="s">{saldo >= 0 ? "sobrou no mês" : "faltou no mês"}</div></div>
+        {inv.itens.length > 0 && <div className="tile"><div className="k">Investido</div><div className="v">{money(inv.liquido)}</div>
+          <div className="s">aportes − resgates · <Link to="/operacoes">ver operações</Link></div></div>}
         {noVR && <div className="tile"><div className="k">Pago com VR</div><div className="v">{money(gastoVR)}</div>
           <div className="s">fora das metas · <Link to="/orcamento/vr">ver VR</Link></div></div>}
       </div>
@@ -248,9 +258,11 @@ export function Orcamento() {
         await irParaMes(alvo);
       }} />}
 
-    <div className="panel">
+    <div className="panel"><details className="acc" open={lancamentosAbertos} onToggle={e => setLancamentosAbertos(e.currentTarget.open)}>
+      <summary><span role="heading" aria-level={2} className="acc-t">Lançamentos</span>
+        <span className="acc-s">{contagem(dados.incomes.length + dados.expenses.length)} · Entradas {money(t.income)} · Saídas {money(t.expenses)}</span></summary>
       <div className="w-head">
-        <div><h2>Lançamentos</h2><div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Troque a área direto na tabela; clique em Data ou Valor para ordenar.</div></div>
+        <div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Troque a área direto na tabela; clique em Data ou Valor para ordenar.</div>
         <BotaoImportar imp={importacao} onArquivo={async f => {
           setImportou(null);
           const r = await Importacao.ler(f, setImportacao);
@@ -263,7 +275,31 @@ export function Orcamento() {
         editando={editando} setEditando={setEditando} tipoForm={tipoForm} setTipoForm={setTipoForm}
         focoForm={foco?.alvo === "form" ? foco.n : 0} pedirFocoForm={() => setFoco({ alvo: "form", n: Date.now() })}
         onMudar={mudarDados} onRegra={abrirRegra} onRecorrente={repetirTodoMes} />
-    </div>
+    </details></div>
+
+    {inv.itens.length > 0 && <div className="panel">
+      <div className="w-head">
+        <div><h2>Investimentos</h2><div className="hint" style={{ margin: 0 }}>Compras, aplicações, vendas e resgates lançados em Operações. Para corrigir, estorne lá.</div></div>
+        <Link to="/operacoes">Abrir Operações</Link>
+      </div>
+      <div className="b-list-bar">
+        <span>{inv.itens.length === 1 ? "1 operação" : `${inv.itens.length} operações`}</span>
+        <span>Aportes <strong>{money(inv.aportes)}</strong> · Resgates <strong>{money(inv.resgates)}</strong></span>
+      </div>
+      <div className="table-wrap"><table className="w-table b-table">
+        <thead><tr><th>Data</th><th>Operação</th><th>Valor</th></tr></thead>
+        <tbody>{inv.itens.map(o => {
+          const entrou = o.tipo === "venda" || o.tipo === "resgate";
+          return (
+            <tr key={o.id}>
+              <td>{isoBR(o.data)}</td>
+              <td className="b-desc">{NOME_TIPO[o.tipo]} <span className="tk">{nomeAtivo(o)}</span></td>
+              <td className={entrou ? "b-in" : undefined}>{entrou ? "+ " : "− "}{money(valorDaOperacao(o))}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div>
+    </div>}
 
     {temHistorico && <div className="panel">
       <h2>Últimos 12 meses</h2>
