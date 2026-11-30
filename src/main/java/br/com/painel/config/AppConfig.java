@@ -21,6 +21,8 @@ public interface AppConfig {
 
     @WithDefault("cache_cambio.json")
     String fxCacheFile();
+    @WithDefault("cache_tesouro.json")
+    String tesouroCacheFile();
 
     interface Auth {
         Optional<String> configParam();

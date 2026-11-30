@@ -289,6 +289,10 @@ class SnapshotServiceTest {
             public String fxCacheFile() {
                 return dir.resolve("fx.json").toString();
             }
+
+            public String tesouroCacheFile() {
+                return dir.resolve("tesouro.json").toString();
+            }
         };
     }
 }
