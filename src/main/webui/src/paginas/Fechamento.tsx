@@ -1,13 +1,19 @@
-// Fechamento do mês: de onde veio a variação do patrimônio investido, quanto da renda foi poupado, quem puxou o resultado e o que
-// merece atenção. Contas em motor/fechamento.ts; esta página busca os dados e mostra. O mês vai no endereço (/fechamento#AAAA-MM).
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router";
+// Fechamento do mês: de onde veio a variação do patrimônio investido, quanto da renda foi poupado, quem puxou o resultado,
+// como foram os últimos 12 meses e o que merece atenção. Fica dentro do Orçamento (/orcamento/AAAA-MM/fechamento). As contas
+// estão em motor/fechamento.ts; esta página busca os dados e mostra.
+import { useState } from "react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, Navigate, useLocation, useParams } from "react-router";
+import type { ChartConfiguration } from "chart.js";
 import { useTitulo } from "../lib/useTitulo";
-import { getJson } from "../lib/api";
+import { apiFetch, getJson, textoDoErro } from "../lib/api";
 import { useCarteira } from "../lib/carteira";
 import { hojeISO, isoBR, useDatasPosicoes, useHistorico, type DiaPosicoes } from "../lib/dados";
 import { api, AREAS, MES_VALIDO, mesCurto, referencia, somaMeses, tituloMes, totais, valoresArea, type Mes, type Metas, type ResumoMes } from "../lib/orcamento";
-import { brl, money, pct, signCls } from "../lib/formato";
+import { big, brl, money, pct, signCls } from "../lib/formato";
+import { css, gridOpts, tickOpts, tooltipOpts } from "../lib/graficos";
+import { Grafico } from "../componentes/Grafico";
+import { DEMO } from "../lib/store";
 import {
   contribuicoes, daysBetween, fatorCdi, investidoNoMes, MESES_DE_COMPARACAO, pontePatrimonio, poupancaDoMes,
   type Contribuicao, type FotoMes, type MesOrcamento, type Ponte, type Poupanca, type Provento, type TituloRF,
@@ -21,6 +27,7 @@ const comSinal = (v: number) => (v >= 0.005 ? "+" : v <= -0.005 ? "−" : "") + 
 // parcela de uma soma: sempre com o sinal, inclusive no zero
 const parcela = (v: number) => (v <= -0.005 ? "− " : "+ ") + money(Math.abs(v));
 const porcento = (v: number) => brl(v, 1) + "%";
+const ULTIMOS_MESES = 12;
 
 async function buscarOrcamento(mes: string): Promise<{ resumos: MesOrcamento[]; metas: Metas; dados: Mes }> {
   const [r, metas, dados] = await Promise.all([
@@ -31,39 +38,62 @@ async function buscarOrcamento(mes: string): Promise<{ resumos: MesOrcamento[]; 
   return { resumos: r, metas, dados };
 }
 
+// Endereço antigo (/fechamento#AAAA-MM): leva para o mês dentro do Orçamento. Sem mês, abre o último mês fechado.
+export function FechamentoAntigo() {
+  const { hash } = useLocation();
+  const mesAtual = hojeISO().slice(0, 7);
+  const pedido = hash.slice(1);
+  const mes = MES_VALIDO.test(pedido) && pedido <= mesAtual ? pedido : somaMeses(mesAtual, -1);
+  return <Navigate to={`/orcamento/${mes}/fechamento`} replace />;
+}
+
 export function Fechamento() {
   useTitulo("Fechamento do mês");
-  const { hash } = useLocation();
-  const navegar = useNavigate();
+  const { mes = "" } = useParams();
   const hoje = hojeISO(), mesAtual = hoje.slice(0, 7);
   const carteira = useCarteira();
   const hist = useHistorico();
-  // Sem mês no endereço, abre o último mês fechado; se ele não tem nada registrado, o atual
-  const anterior = somaMeses(mesAtual, -1);
-  const temAnterior = useQuery({
-    queryKey: ["fechamento-tem", anterior], retry: false,
-    queryFn: async () => (await getJson<MesOrcamento[]>(`/api/budget/summary?to=${anterior}&months=1`)).some(m => m.income > 0 || m.expenses > 0),
-  });
-  const pedido = MES_VALIDO.test(hash.slice(1)) && hash.slice(1) <= mesAtual ? hash.slice(1) : null;
+  const qc = useQueryClient();
+  const [recalculando, setRecalculando] = useState(false);
+  const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  if (!MES_VALIDO.test(mes) || mes > mesAtual) return <Navigate to="/orcamento" replace />;
   const fotos = (hist.data ?? {}) as unknown as Record<string, FotoMes>;
-  const decidido = !hist.isPending && !temAnterior.isPending;
-  const mes = pedido ?? (temAnterior.data || Object.keys(fotos).some(d => d.startsWith(anterior)) ? anterior : mesAtual);
+  const parcial = mes === mesAtual;
+
+  // Recalcula os dias salvos a partir do início do mês com as operações lançadas até agora
+  const reprocessar = async () => {
+    if (!confirm(`Recalcular as posições com as operações lançadas? Só o que as operações mudaram é recalculado, a partir de ${tituloMes(mes)}.`)) return;
+    setRecalculando(true);
+    setResultado(null);
+    try {
+      const r = await apiFetch(`/api/positions/reprocess?from=${mes}-01`, { method: "POST" });
+      if (!r.ok) throw new Error(await textoDoErro(r));
+      const s = (await r.json()) as { days: number; changed: number };
+      setResultado({ ok: true, texto: s.days === 0 ? "Não há posições salvas a partir deste mês." : s.changed
+        ? `${s.changed} de ${s.days} dias recalculados.` : `Nenhum dos ${s.days} dias mudou.` });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["historico"] }), qc.invalidateQueries({ queryKey: ["positions"] })]);
+    } catch (e) {
+      setResultado({ ok: false, texto: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setRecalculando(false);
+    }
+  };
 
   if (carteira.erro) return <ErroCarteira msg={carteira.erro} />;
-  if (!carteira.doc || (!pedido && !decidido)) return <><EsqueletoPainel tiles={4} grafico texto="Montando o fechamento…" /><EsqueletoPainel tiles={0} linhas={5} /></>;
-  const ir = (m: string) => navegar({ hash: m });
-  const parcial = mes === mesAtual;
+  if (!carteira.doc) return <><EsqueletoPainel tiles={4} grafico texto="Montando o fechamento…" /><EsqueletoPainel tiles={0} linhas={5} /></>;
 
   return <>
     <div className="panel">
       <div className="w-head">
-        <div><h2>Fechamento do mês</h2>
-          <div className="hint" style={{ margin: 0 }}>O que aconteceu com o seu dinheiro: o que veio de aporte, o que veio dos investimentos e para onde foi a renda.{parcial && " Este mês ainda não terminou: os números são parciais."}</div></div>
-        <div className="b-month">
-          <button type="button" aria-label="Mês anterior" onClick={() => ir(somaMeses(mes, -1))}>‹</button>
-          <strong>{tituloMes(mes)}</strong>
-          <button type="button" aria-label="Próximo mês" disabled={parcial} onClick={() => ir(somaMeses(mes, 1))}>›</button>
-        </div>
+        <div><h2>Fechamento de {tituloMes(mes)}</h2>
+          <div className="hint" style={{ margin: 0 }}>O que aconteceu com o seu dinheiro: o que veio de aporte, o que veio dos investimentos e para onde foi a renda.{parcial && " Este mês ainda não terminou: os números são parciais."} <Link to={`/orcamento#${mes}`}>Voltar ao Orçamento</Link></div></div>
+      </div>
+      <div className="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+        <span>Lançou operações com data deste mês? Reprocesse as posições para o fechamento e os dias seguintes refletirem elas.</span>
+        <button type="button" onClick={() => void reprocessar()} disabled={recalculando || DEMO}
+          title={DEMO ? "Indisponível no modo demonstração" : undefined}>{recalculando ? "Recalculando…" : "Reprocessar posições"}</button>
+        {resultado && <span className={resultado.ok ? "" : "down"} role="status">{resultado.texto}</span>}
       </div>
     </div>
     <Conteudo key={mes} mes={mes} fotos={fotos} historicoFalhou={hist.isError} hoje={hoje} />
@@ -77,6 +107,10 @@ function Conteudo({ mes, fotos, historicoFalhou, hoje }: { mes: string; fotos: R
   const ponte = pontePatrimonio({ fotos, mes, operacoes, proventos, rendaFixa });
 
   const orc = useQuery({ queryKey: ["fechamento-orcamento", mes], queryFn: () => buscarOrcamento(mes), retry: false, staleTime: 0 });
+  const serie = useQuery({
+    queryKey: ["fechamento-serie", mes], retry: false, staleTime: 0,
+    queryFn: async () => (await getJson<MesOrcamento[]>(`/api/budget/summary?to=${mes}&months=${ULTIMOS_MESES}`)).sort((a, b) => a.month.localeCompare(b.month)),
+  });
   const cdi = useQuery({
     queryKey: ["fechamento-cdi", ponte?.inicio, ponte?.fim], enabled: !!ponte && ponte.twr != null, retry: false, staleTime: Infinity,
     queryFn: async () => {
@@ -100,6 +134,10 @@ function Conteudo({ mes, fotos, historicoFalhou, hoje }: { mes: string; fotos: R
   const destaques = montarDestaques({ ponte, cdi: cdi.data ?? null, poupanca: temOrcamento ? poupanca : null, orc: orc.data, mes, parcial, rendaFixa, hoje,
     saude: saude[mes]?.geral ?? null, saudeAntes: saude[somaMeses(mes, -1)]?.geral ?? null });
 
+  // Os 12 meses terminando em `mes`: a parte de cada origem do patrimônio (meses sem fotos ou sem operações ficam de fora)
+  const meses = Array.from({ length: ULTIMOS_MESES }, (_, i) => somaMeses(mes, i - ULTIMOS_MESES + 1));
+  const patrimonioMeses = meses.map(m => pontePatrimonio({ fotos, mes: m, operacoes, proventos, rendaFixa }));
+
   return <>
     {destaques.length > 0 && <div className="panel">
       <h2>Destaques</h2>
@@ -112,6 +150,19 @@ function Conteudo({ mes, fotos, historicoFalhou, hoje }: { mes: string; fotos: R
         : !ponte ? <div className="hint" style={{ margin: 0 }}>Sem fotos suficientes para este mês. O painel tira uma foto dos investimentos às 18h nos dias de pregão, e o fechamento precisa de pelo menos duas.</div>
         : <PontePainel p={ponte} cdi={cdi.data ?? null} />}
     </div>
+
+    {!historicoFalhou && <div className="panel">
+      <h2>Aportes, valorização e proventos</h2>
+      <div className="hint" style={{ margin: 0 }}>Cada mês dos últimos 12. Barras acima de zero somam o patrimônio; abaixo, tiram dele. Meses sem fotos ou sem operações ficam de fora.</div>
+      {patrimonioMeses.every(p => !p?.separavel) ? <div className="status">Sem operações lançadas nestes meses: não dá para separar aporte de rendimento.</div> : <>
+        <div className="legend"><span><i style={{ background: "var(--s1)" }} />Aportes líquidos</span><span><i style={{ background: "var(--good)" }} />Valorização</span><span><i style={{ background: "var(--s3)" }} />Proventos</span></div>
+        <div className="proj-box">
+          <Grafico rotulo={"Aportes, valorização e proventos dos últimos 12 meses"}
+            deps={[JSON.stringify(meses.map((m, i) => [m, patrimonioMeses[i]?.aportes, patrimonioMeses[i]?.retiradas, patrimonioMeses[i]?.valorizacao, patrimonioMeses[i]?.proventos]))]}
+            config={() => configPatrimonio(meses, patrimonioMeses)} />
+        </div>
+      </>}
+    </div>}
 
     {ponte && <div className="panel">
       <h2>Quem puxou o resultado</h2>
@@ -128,11 +179,64 @@ function Conteudo({ mes, fotos, historicoFalhou, hoje }: { mes: string; fotos: R
         : <RendaGastos p={poupanca!} investido={investidoNoMes(operacoes, mes)} temOperacoes={operacoes.length > 0} dados={orc.data.dados} mes={mes} parcial={parcial} />}
     </div>
 
+    {serie.data && serie.data.some(s => s.income > 0 || s.expenses > 0) && <div className="panel">
+      <h2>Entradas e saídas, 12 meses</h2>
+      <div className="legend"><span><i style={{ background: "var(--s3)" }} />Entradas</span><span><i style={{ background: "var(--s2)" }} />Saídas</span></div>
+      <div className="proj-box">
+        <Grafico rotulo="Entradas e saídas dos últimos 12 meses"
+          deps={[JSON.stringify(serie.data)]} config={() => configEntradasSaidas(serie.data!)} />
+      </div>
+    </div>}
+
     <div className="panel">
       <h2>Proventos recebidos</h2>
       <ProventosDoMes proventos={doMes} />
     </div>
   </>;
+}
+
+// ---------- Gráficos ----------
+const barra = (label: string, values: (number | null)[], cor: string) => ({
+  label, data: values, backgroundColor: css(cor), borderRadius: 3, maxBarThickness: 18,
+});
+
+// Aportes líquidos, valorização e proventos empilhados por mês (valorização negativa desce abaixo de zero)
+function configPatrimonio(meses: string[], pontes: (Ponte | null)[]): ChartConfiguration<"bar"> {
+  const sep = pontes.map(p => p?.separavel ? p : null);
+  return {
+    type: "bar",
+    data: {
+      labels: meses.map(mesCurto),
+      datasets: [
+        barra("Aportes líquidos", sep.map(p => p ? p.aportes - p.retiradas : null), "--s1"),
+        barra("Valorização", sep.map(p => p ? p.valorizacao : null), "--good"),
+        barra("Proventos", sep.map(p => p ? p.proventos : null), "--s3"),
+      ],
+    },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltipOpts(), callbacks: { label: i => `${i.dataset.label}: ${comSinal(i.parsed.y ?? 0)}` } } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, border: { color: css("--border") }, ticks: { ...tickOpts(), maxRotation: 0, autoSkip: true } },
+        y: { stacked: true, grid: gridOpts(), border: { display: false }, ticks: { ...tickOpts(), maxTicksLimit: 5, callback: v => big(Number(v)) } },
+      },
+    },
+  };
+}
+
+function configEntradasSaidas(serie: MesOrcamento[]): ChartConfiguration<"bar"> {
+  return {
+    type: "bar",
+    data: { labels: serie.map(s => mesCurto(s.month)), datasets: [barra("Entradas", serie.map(s => s.income), "--s3"), barra("Saídas", serie.map(s => s.expenses), "--s2")] },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { ...tooltipOpts(), callbacks: { label: i => `${i.dataset.label}: ${money(i.parsed.y ?? 0)}` } } },
+      scales: {
+        x: { grid: { display: false }, border: { color: css("--border") }, ticks: { ...tickOpts(), maxRotation: 0, autoSkip: true } },
+        y: { grid: gridOpts(), border: { display: false }, beginAtZero: true, ticks: { ...tickOpts(), maxTicksLimit: 5, callback: v => big(Number(v)) } },
+      },
+    },
+  };
 }
 
 // ---------- Patrimônio ----------

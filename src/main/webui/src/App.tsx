@@ -11,7 +11,7 @@ import { Operacoes } from "./paginas/operacoes/Operacoes";
 import { Saude } from "./paginas/saude/Saude";
 import { Orcamento } from "./paginas/orcamento/Orcamento";
 import { VR } from "./paginas/orcamento/VR";
-import { Fechamento } from "./paginas/Fechamento";
+import { Fechamento, FechamentoAntigo } from "./paginas/Fechamento";
 import { PAGINAS } from "./rotas";
 import type { ReactElement } from "react";
 import type { Sessao } from "./lib/api";
@@ -23,7 +23,6 @@ const PAGINA: Record<string, ReactElement> = {
   ativos: <Ativos />,
   saude: <Saude />,
   budget: <Orcamento />,
-  fechamento: <Fechamento />,
   ferramentas: <Ferramentas />,
   moedas: <Moedas />,
   bens: <Bens />,
@@ -41,6 +40,9 @@ export function App({ sessao }: { sessao: Sessao }) {
         ))}
         {/* /projecao virou a ferramenta "Projeção da renda fixa" dentro de /ferramentas */}
         <Route path="/orcamento/vr" element={<VR />} />
+        {/* O fechamento do mês fica dentro do Orçamento; /fechamento leva para o mês dele */}
+        <Route path="/orcamento/:mes/fechamento" element={<Fechamento />} />
+        <Route path="/fechamento" element={<FechamentoAntigo />} />
         <Route path="/projecao" element={<Navigate to="/ferramentas#renda-fixa" replace />} />
         <Route path="*" element={<Navigate to="/carteira" replace />} />
       </Route>
