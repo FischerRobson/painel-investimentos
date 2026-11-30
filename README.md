@@ -171,11 +171,19 @@ com ETag) e entra no backup. Contas em `src/main/webui/src/motor/vr.ts`.
 
 ### Fechamento do mês
 
-Página `/fechamento` (`motor/fechamento.ts`). A variação do patrimônio investido vai da última foto antes do mês até a última do
-mês e se divide em aportes líquidos (pelas operações) e valorização (o que sobra da conta). Proventos aparecem à parte, porque
-as fotos não têm o caixa. Também mostra a rentabilidade sem aportes contra o CDI, os ativos que mais puxaram (soma do PnL das
-posições diárias), a taxa de poupança e os gastos contra a média de até 6 meses. A tela avisa quando uma operação lançada
-depois da foto ou uma cotação que falhou distorce os números.
+Página dentro do Orçamento, em `/orcamento/AAAA-MM/fechamento` (`motor/fechamento.ts`); `/fechamento` leva ao último mês
+fechado. A variação do patrimônio investido vai da última foto antes do mês até a última do mês e se divide em aportes líquidos
+(pelas operações) e valorização (o que sobra da conta). Proventos aparecem à parte, porque as fotos não têm o caixa. Também mostra
+a rentabilidade sem aportes contra o CDI, os ativos que mais puxaram (soma do PnL das posições diárias), a taxa de poupança, os
+gastos contra a média de até 6 meses, e dois gráficos dos últimos 12 meses: aportes, valorização e proventos empilhados, e
+entradas × saídas. A tela avisa quando uma operação lançada depois da foto ou uma cotação que falhou distorce os números.
+
+**Reprocessar posições** (`POST /api/positions/reprocess?from=AAAA-MM-DD`, `snapshot/PositionsReprocessor.java`): recalcula os
+dias salvos com as operações lançadas depois da foto. Só mexe no que as operações mudaram: cada ativo com operação é recalculado
+a partir da data da primeira operação dele, e ativo sem operação (ou renda fixa sem operação) fica como estava. A quantidade de
+cada dia vem das operações até ele; o preço é o salvo naquele dia, ou o último salvo do mesmo ativo (marcado como antigo). Se uma
+operação tem data antes do início pedido, o recálculo recua até ela. Veículos e as listas de preços antigos do snapshot não
+mudam, e o snapshot só é regravado nos dias que mudaram.
 
 ### Gráficos da Carteira
 

@@ -204,7 +204,7 @@ export function Orcamento() {
     <AbasOrcamento />
     <div className="panel">
       <div className="w-head">
-        <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas, saídas e investimentos do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra.</div></div>
+        <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas, saídas e investimentos do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra. <Link to={`/orcamento/${vista.mes}/fechamento`}>Ver o fechamento do mês</Link></div></div>
         <div className="b-month">
           <button type="button" aria-label="Mês anterior" onClick={() => void irParaMes(somaMeses(vista.mes, -1))}>‹</button>
           <strong>{tituloMes(vista.mes)}</strong>

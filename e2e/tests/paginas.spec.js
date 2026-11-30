@@ -4,7 +4,6 @@ const PAGINAS = [
   { caminho: "/carteira", titulo: "Carteira", heading: "Minha carteira" },
   { caminho: "/operacoes", titulo: "Operações", heading: "Operações" },
   { caminho: "/saude", titulo: "Saúde", heading: "Saúde da carteira" },
-  { caminho: "/fechamento", titulo: "Fechamento", heading: "Fechamento do mês" },
   { caminho: "/orcamento", titulo: "Orçamento", heading: "Meta × realizado" },
   { caminho: "/ferramentas", titulo: "Ferramentas", heading: "Ferramentas" },
   { caminho: "/ativos", titulo: "Ativos", heading: "Comparativo de desempenho" },
@@ -14,7 +13,7 @@ const PAGINAS = [
   { caminho: "/glossario", titulo: "Glossário", heading: "Glossário" },
 ];
 
-const TITULOS = { "Saúde": "Saúde da carteira", "Fechamento": "Fechamento do mês" };
+const TITULOS = { "Saúde": "Saúde da carteira" };
 
 for (const p of PAGINAS) {
   test(`${p.titulo} abre`, async ({ page }) => {
