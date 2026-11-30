@@ -259,7 +259,7 @@ export function Orcamento() {
       }} />}
 
     <div className="panel"><details className="acc" open={lancamentosAbertos} onToggle={e => setLancamentosAbertos(e.currentTarget.open)}>
-      <summary><span className="acc-t">Lançamentos</span>
+      <summary><span role="heading" aria-level={2} className="acc-t">Lançamentos</span>
         <span className="acc-s">{contagem(dados.incomes.length + dados.expenses.length)} · Entradas {money(t.income)} · Saídas {money(t.expenses)}</span></summary>
       <div className="w-head">
         <div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Troque a área direto na tabela; clique em Data ou Valor para ordenar.</div>
