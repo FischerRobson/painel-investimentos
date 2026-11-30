@@ -2,8 +2,9 @@
 import { describe, expect, test } from "vitest";
 import {
   FILTRO_PADRAO, aplicarRegra, avisosDeGasto, comprometidoDoMes, dataDaRegra, ehRecorrente, filtrar, filtroAtivo, gerarDoMes, idRecorrente, mesCurto,
-  projetarRecorrentes, referencia, regraAtiva, regraPara, somaMeses, totais, valoresArea, type DocRecorrentes, type Mes, type RegraRecorrente,
+  investimentosDoMes, projetarRecorrentes, referencia, regraAtiva, regraPara, somaMeses, totais, valoresArea, type DocRecorrentes, type Mes, type RegraRecorrente,
 } from "./orcamento";
+import type { Operacao } from "../motor";
 
 const mes: Mes = {
   incomes: [{ id: "i1", date: "2026-03-05", description: "Salário", amount: 10_000 }],
@@ -159,5 +160,34 @@ describe("avisos de gasto", () => {
     const { areas, ref } = areasCom({ pleasures: 400 });
     expect(avisosDeGasto(areas, ref, "2026-11-04", "2026-11")).toEqual([]);
     expect(avisosDeGasto(areas, ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "pleasures", nivel: "ritmo" }); // 400 em 10 dias = 1.200 no mês
+  });
+});
+
+describe("investimentos do mês", () => {
+  const op = (o: Partial<Operacao> & Pick<Operacao, "id" | "data" | "tipo">): Operacao => ({ classe: "acao", ativo: "PETR4", valor: 100, ...o } as Operacao);
+  const ops: Operacao[] = [
+    op({ id: "c1", data: "2026-03-04", tipo: "compra", valor: 1000 }),
+    op({ id: "a1", data: "2026-03-20", tipo: "aplicacao", classe: "rf", ativo: "tesouro", valor: 500 }),
+    op({ id: "v1", data: "2026-03-25", tipo: "venda", valor: 300 }),
+    op({ id: "r1", data: "2026-03-28", tipo: "resgate", classe: "rf", ativo: "tesouro", valor: 200 }),
+    op({ id: "x1", data: "2026-03-10", tipo: "compra", valor: 999 }), // estornada abaixo
+    op({ id: "est", data: "2026-03-11", tipo: "estorno", estorna: "x1", valor: 0 }),
+    op({ id: "ini", data: "2026-03-01", tipo: "compra", inicial: true, valor: 5000 }), // saldo inicial: não é do mês
+    op({ id: "abr", data: "2026-04-02", tipo: "compra", valor: 700 }), // outro mês
+    op({ id: "dv", data: "2026-03-15", tipo: "desdobramento", fator: 2, valor: 0 }), // evento: não é aporte
+  ];
+
+  test("lista só as movimentações do mês, sem estornos nem saldo inicial, da mais recente", () => {
+    const r = investimentosDoMes(ops, "2026-03");
+    expect(r.itens.map(o => o.id)).toEqual(["r1", "v1", "a1", "c1"]);
+  });
+
+  test("aportes, resgates e líquido", () => {
+    const r = investimentosDoMes(ops, "2026-03");
+    expect(r).toMatchObject({ aportes: 1500, resgates: 500, liquido: 1000 });
+  });
+
+  test("mês sem operações", () => {
+    expect(investimentosDoMes(ops, "2025-01")).toEqual({ itens: [], aportes: 0, resgates: 0, liquido: 0 });
   });
 });

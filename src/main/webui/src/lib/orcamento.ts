@@ -2,6 +2,7 @@
 // Cada mês é um documento (/api/budget/months/AAAA-MM) com ETag próprio; metas (/settings) e regras (/rules) também.
 import { apiFetch, textoDoErro } from "./api";
 import { salvarStore } from "./salvar";
+import { efetivas, valorDaOperacao, type Operacao } from "../motor";
 
 export type AreaId = "fixedCosts" | "comfort" | "pleasures" | "education" | "financialFreedom";
 export type Area = { id: AreaId; name: string; color: string; automatic?: boolean };
@@ -161,6 +162,20 @@ export function comprometidoDoMes(mes: string, dados: Mes, doc: DocRecorrentes):
   recorrentes += previsto.saidas;
   const entradas = dados.incomes.reduce((s, i) => s + i.amount, 0) + previsto.entradas;
   return { mes, parcelas, qtdParcelas, recorrentes, outros, total: parcelas + recorrentes + outros, entradas };
+}
+
+// ---------- Investimentos do mês ----------
+// Compras, aplicações, vendas e resgates da carteira no mês. Não são lançamentos do orçamento (quem lança é a página
+// Operações), mas mostram para onde foi a sobra. Estornos e operações estornadas ficam de fora; o saldo inicial não é do mês.
+export const TIPOS_INVESTIMENTO: Operacao["tipo"][] = ["compra", "aplicacao", "venda", "resgate"];
+export type Investimentos = { itens: Operacao[]; aportes: number; resgates: number; liquido: number };
+export function investimentosDoMes(ops: Operacao[], mes: string): Investimentos {
+  const itens = efetivas(ops)
+    .filter(o => o.data.startsWith(mes) && !o.inicial && TIPOS_INVESTIMENTO.includes(o.tipo))
+    .sort((a, b) => b.data.localeCompare(a.data) || (b.registrado ?? "").localeCompare(a.registrado ?? "") || a.ativo.localeCompare(b.ativo));
+  const soma = (tipos: Operacao["tipo"][]) => itens.filter(o => tipos.includes(o.tipo)).reduce((s, o) => s + valorDaOperacao(o), 0);
+  const aportes = soma(["compra", "aplicacao"]), resgates = soma(["venda", "resgate"]);
+  return { itens, aportes, resgates, liquido: aportes - resgates };
 }
 
 // ---------- Avisos de gasto ----------
