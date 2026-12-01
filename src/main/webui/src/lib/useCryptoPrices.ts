@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "./api";
-import type { CryptoPrice } from "./composicao";
+import type { CryptoPrice } from "./composition";
 
 export const CRYPTO_ERROR = "Não consegui o preço das criptos agora (CoinGecko).";
 

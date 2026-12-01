@@ -3,14 +3,14 @@
 // Dias em que uma cotação falhou usam o último valor conhecido e ficam marcados no gráfico.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { addDays, cdiFactor, cashFlowsFromTrades, governed, processTrades, profitability, type FixedIncomeHolding } from "../../motor";
-import { groupPositions } from "../../lib/gruposPosicoes";
+import { addDays, cdiFactor, cashFlowsFromTrades, governed, processTrades, profitability, type FixedIncomeHolding } from "../../engine";
+import { groupPositions } from "../../lib/positionGroups";
 import { getJson } from "../../lib/api";
-import { usePortfolio } from "../../lib/carteira";
-import { isoBR, usePositionDates, usePositions, type DayPositionsData, type PositionRow } from "../../lib/dados";
-import { big, brl, money, pct, signCls } from "../../lib/formato";
-import { FX_SYM } from "../../lib/cambio";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { usePortfolio } from "../../lib/portfolio";
+import { isoBR, usePositionDates, usePositions, type DayPositionsData, type PositionRow } from "../../lib/marketData";
+import { big, brl, money, pct, signCls } from "../../lib/format";
+import { FX_SYM } from "../../lib/exchangeRates";
+import { lineChartConfig, css } from "../../lib/charts";
 import { Legend, Select, Field } from "../../components/Fields";
 import { RowsSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";

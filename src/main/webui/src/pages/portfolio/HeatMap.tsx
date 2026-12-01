@@ -1,8 +1,8 @@
 // O número com sinal acompanha a cor, para a leitura não depender dela. Bens ficam de fora.
 import { useEffect, useRef, useState } from "react";
-import { brl, money, pct, signCls } from "../../lib/formato";
+import { brl, money, pct, signCls } from "../../lib/format";
 import { treemap } from "../../lib/treemap";
-import type { Comparison, AssetSeries } from "../../lib/comparativo";
+import type { Comparison, AssetSeries } from "../../lib/comparison";
 import { SERIES_NAME } from "./Performance";
 import { ChartSkeleton } from "../../components/Skeletons";
 

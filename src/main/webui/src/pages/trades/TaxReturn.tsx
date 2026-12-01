@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { money } from "../../lib/formato";
-import { taxAssets, yearIncomeOf, type Trade, type Dividend, type Realized } from "../../motor";
+import { money } from "../../lib/format";
+import { taxAssets, yearIncomeOf, type Trade, type Dividend, type Realized } from "../../engine";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { YearSelect } from "../../components/ui/YearSelect";

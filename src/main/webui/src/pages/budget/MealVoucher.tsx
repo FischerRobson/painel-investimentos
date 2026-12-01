@@ -2,15 +2,15 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { brl, big, money, signCls, signedMoney } from "../../lib/formato";
-import { isoBR } from "../../lib/dados";
-import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
-import { useMealVoucher, voucherStore, type VoucherDoc } from "../../lib/vr";
-import { shortMonth, addMonthsTo, monthTitle } from "../../lib/orcamento";
+import { brl, big, money, signCls, signedMoney } from "../../lib/format";
+import { isoBR } from "../../lib/marketData";
+import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/charts";
+import { useMealVoucher, voucherStore, type VoucherDoc } from "../../lib/mealVoucher";
+import { shortMonth, addMonthsTo, monthTitle } from "../../lib/budget";
 import {
   adjustmentForBalance, pendingCredit, effect, statement, monthlySummary, monthPace, balance,
   type VoucherAccountData, type VoucherMovement, type VoucherMonthSummary, type MovementType,
-} from "../../motor";
+} from "../../engine";
 import { BudgetTabs } from "./BudgetTabs";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Input, Field, Legend } from "../../components/Fields";

@@ -1,6 +1,6 @@
-import { brl, money } from "../../lib/formato";
-import { TARGET_NAME, type TargetClass } from "../../motor";
-import type { HealthPrefs, Health } from "../../lib/saude";
+import { brl, money } from "../../lib/format";
+import { TARGET_NAME, type TargetClass } from "../../engine";
+import type { HealthPrefs, Health } from "../../lib/health";
 import { Input, Field } from "../../components/Fields";
 
 export function WhereToInvest({ health: s, prefs, setPrefs }: { health: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {

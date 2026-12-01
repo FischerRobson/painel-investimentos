@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Chart } from "chart.js";
-import { brl, money } from "../../lib/formato";
-import { donutChartConfig, css } from "../../lib/graficos";
+import { brl, money } from "../../lib/format";
+import { donutChartConfig, css } from "../../lib/charts";
 import { ChartCanvas } from "../../components/ChartCanvas";
 
 export type Category = { name: string; color: string; value: number; note: string; items: { name: string; sub: string; value: number }[] };

@@ -1,6 +1,6 @@
-import { money } from "../../lib/formato";
-import type { Swap } from "../../motor";
-import type { HealthPrefs, Health } from "../../lib/saude";
+import { money } from "../../lib/format";
+import type { Swap } from "../../engine";
+import type { HealthPrefs, Health } from "../../lib/health";
 import { Input, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 

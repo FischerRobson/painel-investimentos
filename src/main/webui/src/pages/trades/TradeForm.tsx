@@ -1,7 +1,7 @@
 // Operação lançada não se edita: para corrigir, estorne no histórico; o formulário volta preenchido (inicialDe).
 import { useEffect, useRef, useState } from "react";
-import { brl, parseTickers } from "../../lib/formato";
-import { CLASS_NAME, TYPE_NAME, processTrades, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../motor";
+import { brl, parseTickers } from "../../lib/format";
+import { CLASS_NAME, TYPE_NAME, processTrades, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../engine";
 import { InvestmentForm, RedemptionForm, fromInvestment, type FixedIncomeFields } from "./FixedIncomeForms";
 import { Input, Select } from "../../components/Fields";
 import { Segmented } from "../../components/ui/Segmented";

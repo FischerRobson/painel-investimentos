@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { thermometerScenario, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
+import { thermometerScenario, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/marketData";
 import { usePreference } from "../../lib/usePreference";
-import { brl, money, signCls } from "../../lib/formato";
-import { addDays, cdiFromSelic, calendarDaysBetween, ipcaPeriodFactor, markToMarket, closestTreasury, type ScenarioMode } from "../../motor";
+import { brl, money, signCls } from "../../lib/format";
+import { addDays, cdiFromSelic, calendarDaysBetween, ipcaPeriodFactor, markToMarket, closestTreasury, type ScenarioMode } from "../../engine";
 import { NumberField, TextField, Select } from "../../components/Fields";
 import { FIXED_INCOME_SCENARIOS, RATE_TEXT } from "./FixedIncomeComparator";
 import { PanelSkeleton } from "../../components/Skeletons";

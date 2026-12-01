@@ -3,12 +3,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PAGES } from "../rotas";
+import { PAGES } from "../routes";
 import { ICONS } from "./icons";
 import { DEMO, toggleDemo } from "../lib/store";
 import { apiFetch, getJson, logout, offlineStore, type Session } from "../lib/api";
-import { portfolioStore } from "../lib/carteira";
-import { saveText, useSaveStatus } from "../lib/salvar";
+import { portfolioStore } from "../lib/portfolio";
+import { saveText, useSaveStatus } from "../lib/saveStatus";
 import { Input } from "./Fields";
 
 const SOURCES = "Cotação: brapi.dev · Indicadores: Fundamentus · Histórico e proventos: Yahoo Finance · Cripto: CoinGecko · Taxas: Banco Central";

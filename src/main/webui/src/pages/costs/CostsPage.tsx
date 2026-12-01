@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { brl, money } from "../../lib/formato";
+import { brl, money } from "../../lib/format";
 import { ApiError, getJson } from "../../lib/api";
-import { useExchangeRates } from "../../lib/cambio";
-import { barsConfig } from "../../lib/graficos";
+import { useExchangeRates } from "../../lib/exchangeRates";
+import { barsConfig } from "../../lib/charts";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";

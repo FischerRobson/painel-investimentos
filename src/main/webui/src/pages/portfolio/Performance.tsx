@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { ChartConfiguration } from "chart.js";
-import { fmtDate, pct, signCls } from "../../lib/formato";
-import { color, crosshair, css, gridOpts, tickOpts, timeTicks, tooltipOpts } from "../../lib/graficos";
+import { fmtDate, pct, signCls } from "../../lib/format";
+import { color, crosshair, css, gridOpts, tickOpts, timeTicks, tooltipOpts } from "../../lib/charts";
 import { ChartCanvas } from "../../components/ChartCanvas";
-import type { SeriesClass, Comparison, AssetSeries } from "../../lib/comparativo";
+import type { SeriesClass, Comparison, AssetSeries } from "../../lib/comparison";
 import { ChartSkeleton } from "../../components/Skeletons";
 
 export const SERIES_NAME: Record<SeriesClass, string> = { acao: "Ação", fii: "FII", exterior: "Exterior", rf: "Renda fixa", cripto: "Cripto", moeda: "Moeda" };

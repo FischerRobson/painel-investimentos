@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { money, signCls } from "../../lib/formato";
-import { isoBR } from "../../lib/dados";
-import { STOCKS_LIMIT, CRYPTO_LIMIT, computeForeignTax, computeIncomeTax, type Realized } from "../../motor";
+import { money, signCls } from "../../lib/format";
+import { isoBR } from "../../lib/marketData";
+import { STOCKS_LIMIT, CRYPTO_LIMIT, computeForeignTax, computeIncomeTax, type Realized } from "../../engine";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { YearSelect } from "../../components/ui/YearSelect";

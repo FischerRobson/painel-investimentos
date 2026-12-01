@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { thermometerScenario, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
+import { thermometerScenario, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/marketData";
 import { usePreference } from "../../lib/usePreference";
-import { brl, money } from "../../lib/formato";
-import { cdiFromSelic, compareFixedIncome, yearsFromNow, FGC, LIQUIDITY_TEXT, fixedIncomeLiquidity, sortFixedIncome, RISK_TEXT, fixedIncomeRisk, closestTreasury, fixedIncomeCurrentValue, type ScenarioMode, type FixedIncomeOrder } from "../../motor";
+import { brl, money } from "../../lib/format";
+import { cdiFromSelic, compareFixedIncome, yearsFromNow, FGC, LIQUIDITY_TEXT, fixedIncomeLiquidity, sortFixedIncome, RISK_TEXT, fixedIncomeRisk, closestTreasury, fixedIncomeCurrentValue, type ScenarioMode, type FixedIncomeOrder } from "../../engine";
 import { NumberInput, TextInput, NumberField, Input, Select } from "../../components/Fields";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Table } from "../../components/ui/Table";

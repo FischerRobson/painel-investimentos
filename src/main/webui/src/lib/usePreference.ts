@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { store } from "./store";
-import { portfolioStore, usePortfolio } from "./carteira";
+import { portfolioStore, usePortfolio } from "./portfolio";
 
 type Change<T> = Partial<T> | ((current: T) => T);
 const apply = <T extends object>(current: T, m: Change<T>): T => typeof m === "function" ? m(current) : { ...current, ...m };

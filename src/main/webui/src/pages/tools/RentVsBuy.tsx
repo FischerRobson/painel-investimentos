@@ -1,8 +1,8 @@
-import { useFixedIncome, formatTerm } from "../../lib/dados";
+import { useFixedIncome, formatTerm } from "../../lib/marketData";
 import { usePortfolioPreference } from "../../lib/usePreference";
-import { big, brl, money } from "../../lib/formato";
-import { nominalFromReal, RENT_RULE, simulateHousing, type HousingConfig } from "../../motor";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { big, brl, money } from "../../lib/format";
+import { nominalFromReal, RENT_RULE, simulateHousing, type HousingConfig } from "../../engine";
+import { lineChartConfig, css } from "../../lib/charts";
 import { Legend, NumberField, Select } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { ChartBox } from "../../components/ui/ChartBox";

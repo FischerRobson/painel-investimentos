@@ -1,8 +1,8 @@
 // Lançamentos recorrentes (aluguel, assinaturas, salário...): a regra cria o lançamento em cada mês aberto, sem duplicar, e um
 // lançamento apagado não volta. Mudar uma regra vale para os meses que ainda não foram criados.
 import { useState } from "react";
-import { money } from "../../lib/formato";
-import { PAYMENT_METHODS, AREAS, MANUAL_AREAS, monthOf, type AreaId, type RecurringRule, type Kind } from "../../lib/orcamento";
+import { money } from "../../lib/format";
+import { PAYMENT_METHODS, AREAS, MANUAL_AREAS, monthOf, type AreaId, type RecurringRule, type Kind } from "../../lib/budget";
 import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";

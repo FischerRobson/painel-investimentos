@@ -1,8 +1,8 @@
-import { useHistory, useFixedIncome, formatTerm, isoBR, monthYear } from "../../lib/dados";
+import { useHistory, useFixedIncome, formatTerm, isoBR, monthYear } from "../../lib/marketData";
 import { usePortfolioPreference } from "../../lib/usePreference";
-import { big, brl, money } from "../../lib/formato";
-import { nominalFromReal, REAL_RATE_ASSUMPTION, simulate } from "../../motor";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { big, brl, money } from "../../lib/format";
+import { nominalFromReal, REAL_RATE_ASSUMPTION, simulate } from "../../engine";
+import { lineChartConfig, css } from "../../lib/charts";
 import { Legend, NumberField, Input } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { ChartBox } from "../../components/ui/ChartBox";

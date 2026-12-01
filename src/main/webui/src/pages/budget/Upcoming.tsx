@@ -1,8 +1,8 @@
 // Próximos meses: o que já está comprometido, somando as parcelas do cartão já lançadas (vindas das importações), os
 // recorrentes (lançados ou previstos pelas regras) e outros lançamentos. Âncora é o mês de hoje, não o mês aberto.
 import { useQueries } from "@tanstack/react-query";
-import { money } from "../../lib/formato";
-import { api, committedThisMonth, monthOf, addMonthsTo, monthTitle, type RecurringDoc } from "../../lib/orcamento";
+import { money } from "../../lib/format";
+import { api, committedThisMonth, monthOf, addMonthsTo, monthTitle, type RecurringDoc } from "../../lib/budget";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";

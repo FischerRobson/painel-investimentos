@@ -2,16 +2,16 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { portfolioStore } from "../../lib/carteira";
+import { portfolioStore } from "../../lib/portfolio";
 import { useComposition } from "../../lib/useComposition";
 import { useComparison } from "../../lib/useComparison";
 import { PortfolioSkeleton } from "../../components/Skeletons";
-import { investmentsFromLegacyBonds, tradesStore } from "../../lib/operacoes";
-import { moneyC } from "../../lib/cambio";
-import { belongingName } from "../../lib/bens";
-import { isoBR, useHistory } from "../../lib/dados";
-import { arrow, brl, money, pct, signCls, signedMoney } from "../../lib/formato";
-import type { Composition } from "../../lib/composicao";
+import { investmentsFromLegacyBonds, tradesStore } from "../../lib/trades";
+import { moneyC } from "../../lib/exchangeRates";
+import { belongingName } from "../../lib/belongings";
+import { isoBR, useHistory } from "../../lib/marketData";
+import { arrow, brl, money, pct, signCls, signedMoney } from "../../lib/format";
+import type { Composition } from "../../lib/composition";
 
 // Composição vazia para chamar o useComparativo antes de a carteira chegar (regras dos hooks); ele fica desligado
 const EMPTY_ONE: Composition = { equities: [], cryptoRows: [], fixedIncomeRows: [], currencyRows: [], belongingRows: [], stocksValue: 0, fiisValue: 0, cryptoValue: 0, fixedIncomeValue: 0, currenciesValue: 0, belongingsValue: 0, foreignValue: 0,

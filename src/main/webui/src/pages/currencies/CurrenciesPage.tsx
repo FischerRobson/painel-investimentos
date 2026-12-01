@@ -1,12 +1,12 @@
 // A quantidade de moeda só muda por operação (compra ou venda), que aparece em Operações.
 import { useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { arrow, brl, money, pct, signCls } from "../../lib/formato";
-import { FX_CODES, fxWarning, fxError, fxDec, moneyC, useExchangeRates, type ExchangeRates } from "../../lib/cambio";
-import { usePortfolio } from "../../lib/carteira";
-import { tradesStore } from "../../lib/operacoes";
-import { governed } from "../../motor";
-import { lineChartConfig, color } from "../../lib/graficos";
+import { arrow, brl, money, pct, signCls } from "../../lib/format";
+import { FX_CODES, fxWarning, fxError, fxDec, moneyC, useExchangeRates, type ExchangeRates } from "../../lib/exchangeRates";
+import { usePortfolio } from "../../lib/portfolio";
+import { tradesStore } from "../../lib/trades";
+import { governed } from "../../engine";
+import { lineChartConfig, color } from "../../lib/charts";
 import { ChartCanvas } from "../../components/ChartCanvas";
 import { PortfolioError } from "../../components/PortfolioError";
 import { CardsSkeleton, PanelSkeleton } from "../../components/Skeletons";

@@ -1,9 +1,9 @@
 import { Link } from "react-router";
-import { isoBR, useFixedIncome, useTreasury } from "../../lib/dados";
+import { isoBR, useFixedIncome, useTreasury } from "../../lib/marketData";
 import { usePreference } from "../../lib/usePreference";
-import { big, brl, money, pct, signCls } from "../../lib/formato";
-import { incomeTaxRate, yearsFromNow, ipcaFactor, fixedRateFactor, breakEvenIpca, ipcaVsFixed, closestTreasury } from "../../motor";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { big, brl, money, pct, signCls } from "../../lib/format";
+import { incomeTaxRate, yearsFromNow, ipcaFactor, fixedRateFactor, breakEvenIpca, ipcaVsFixed, closestTreasury } from "../../engine";
+import { lineChartConfig, css } from "../../lib/charts";
 import { Legend, NumberField, Input } from "../../components/Fields";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";

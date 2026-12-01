@@ -13,7 +13,7 @@ import { BudgetPage } from "./pages/budget/BudgetPage";
 import { MealVoucher } from "./pages/budget/MealVoucher";
 import { MonthlyClosing, LegacyClosingRedirect } from "./pages/budget/MonthlyClosing";
 import { AssetPositionPage } from "./pages/position/AssetPositionPage";
-import { PAGES } from "./rotas";
+import { PAGES } from "./routes";
 import type { ReactElement } from "react";
 import type { Session } from "./lib/api";
 

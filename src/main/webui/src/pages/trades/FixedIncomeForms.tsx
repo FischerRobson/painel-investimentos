@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { isoBR } from "../../lib/dados";
-import { money } from "../../lib/formato";
-import { fixedIncomeCalc, type IndexType, type Trade, type BcbRates, type FixedIncomeHolding } from "../../motor";
+import { isoBR } from "../../lib/marketData";
+import { money } from "../../lib/format";
+import { fixedIncomeCalc, type IndexType, type Trade, type BcbRates, type FixedIncomeHolding } from "../../engine";
 import { Input, Select } from "../../components/Fields";
 import { newId } from "../../lib/newId";
 import { todayIso } from "../../lib/todayIso";

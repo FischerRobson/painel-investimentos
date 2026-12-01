@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./api";
 import { CRYPTO_ERROR, useCryptoPrices } from "./useCryptoPrices";
-import { usePortfolio } from "./carteira";
-import { useExchangeRates } from "./cambio";
-import { useBelongingPrices } from "./bens";
-import { useFixedIncome } from "./dados";
-import { buildComposition, type Composition, type AssetItem, type Position } from "./composicao";
+import { usePortfolio } from "./portfolio";
+import { useExchangeRates } from "./exchangeRates";
+import { useBelongingPrices } from "./belongings";
+import { useFixedIncome } from "./marketData";
+import { buildComposition, type Composition, type AssetItem, type Position } from "./composition";
 import { todayIso } from "./todayIso";
 
 export function useComposition() {

@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import { isoBR, useThermometer, type ThermometerData } from "../../lib/dados";
-import { brl } from "../../lib/formato";
-import { trailing12, annualCdi, realRate } from "../../motor";
-import { lineChartConfig, css, type LineSeries } from "../../lib/graficos";
+import { isoBR, useThermometer, type ThermometerData } from "../../lib/marketData";
+import { brl } from "../../lib/format";
+import { trailing12, annualCdi, realRate } from "../../engine";
+import { lineChartConfig, css, type LineSeries } from "../../lib/charts";
 import { Legend } from "../../components/Fields";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";

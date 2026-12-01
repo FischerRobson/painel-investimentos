@@ -1,6 +1,6 @@
-import { brl, money, pct, signCls, signedMoney } from "../../lib/formato";
-import type { Verdict } from "../../motor";
-import type { AssetRow, Health } from "../../lib/saude";
+import { brl, money, pct, signCls, signedMoney } from "../../lib/format";
+import type { Verdict } from "../../engine";
+import type { AssetRow, Health } from "../../lib/health";
 import { Table } from "../../components/ui/Table";
 
 const TEXT: Record<Verdict, string> = { compensando: "Compensando", "no-cdi": "No ritmo do CDI", abaixo: "Abaixo do CDI", cedo: "Pouco tempo (< 6 meses)", "sem-dados": "Sem dados" };

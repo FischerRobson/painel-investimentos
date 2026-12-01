@@ -1,6 +1,6 @@
 // Nota geral mês a mês (gravada quando você abre a página).
-import type { MonthRecord } from "../../lib/saude";
-import { monthTitle } from "../../lib/orcamento";
+import type { MonthRecord } from "../../lib/health";
+import { monthTitle } from "../../lib/budget";
 import { Table } from "../../components/ui/Table";
 
 export function HealthHistory({ history: hist }: { history: Record<string, MonthRecord> }) {

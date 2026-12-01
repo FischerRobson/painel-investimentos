@@ -1,9 +1,9 @@
 import { Link } from "react-router";
-import { isoBR, useFixedIncome } from "../../lib/dados";
+import { isoBR, useFixedIncome } from "../../lib/marketData";
 import { usePortfolioPreference } from "../../lib/usePreference";
-import { big, brl, money, pct } from "../../lib/formato";
-import { addDays, addMonths, daysBetween, projectOne, fixedIncomeCalc, type BcbRates, type FixedIncomeHolding } from "../../motor";
-import { crosshair, css, gridOpts, tickOpts, timeTicks, tooltipOpts } from "../../lib/graficos";
+import { big, brl, money, pct } from "../../lib/format";
+import { addDays, addMonths, daysBetween, projectOne, fixedIncomeCalc, type BcbRates, type FixedIncomeHolding } from "../../engine";
+import { crosshair, css, gridOpts, tickOpts, timeTicks, tooltipOpts } from "../../lib/charts";
 import { NumberField, TextField, Input, Select } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { PanelSkeleton } from "../../components/Skeletons";

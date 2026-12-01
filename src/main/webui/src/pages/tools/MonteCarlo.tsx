@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { useFixedIncome } from "../../lib/dados";
+import { useFixedIncome } from "../../lib/marketData";
 import { usePortfolioPreference } from "../../lib/usePreference";
-import { big, brl, money } from "../../lib/formato";
-import { STRATEGIES, realRate, monteCarlo, type MonteCarloConfig, type Strategy } from "../../motor";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { big, brl, money } from "../../lib/format";
+import { STRATEGIES, realRate, monteCarlo, type MonteCarloConfig, type Strategy } from "../../engine";
+import { lineChartConfig, css } from "../../lib/charts";
 import { Legend, NumberField } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { ChartBox } from "../../components/ui/ChartBox";

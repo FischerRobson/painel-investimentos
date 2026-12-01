@@ -1,6 +1,6 @@
-import { money } from "../../lib/formato";
-import { TARGET_NAME, planRebalance, type Trade } from "../../motor";
-import type { HealthPrefs, Health } from "../../lib/saude";
+import { money } from "../../lib/format";
+import { TARGET_NAME, planRebalance, type Trade } from "../../engine";
+import type { HealthPrefs, Health } from "../../lib/health";
 import { Input, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";

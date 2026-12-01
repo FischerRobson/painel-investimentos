@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { money } from "../../lib/formato";
-import { isoBR } from "../../lib/dados";
-import { tradesStore } from "../../lib/operacoes";
-import { suggestDividends, type Trade, type Dividend, type DividendType } from "../../motor";
+import { money } from "../../lib/format";
+import { isoBR } from "../../lib/marketData";
+import { tradesStore } from "../../lib/trades";
+import { suggestDividends, type Trade, type Dividend, type DividendType } from "../../engine";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";

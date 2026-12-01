@@ -1,7 +1,7 @@
 import { useEffect, type ComponentType } from "react";
 import { Link, useLocation } from "react-router";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { useFixedIncome } from "../../lib/dados";
+import { useFixedIncome } from "../../lib/marketData";
 import { TOOL_ART } from "./art";
 import { FixedIncomeProjection } from "./FixedIncomeProjection";
 import { CompoundSimulator } from "./CompoundSimulator";

@@ -1,11 +1,11 @@
-import { brl, pct, signCls } from "../../lib/formato";
-import type { SeriesKey } from "../../lib/comparativo";
+import { brl, pct, signCls } from "../../lib/format";
+import type { SeriesKey } from "../../lib/comparison";
 import { useComparison } from "../../lib/useComparison";
 import { useComposition } from "../../lib/useComposition";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { lineChartConfig, css } from "../../lib/charts";
 import { Legend } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
-import type { Composition } from "../../lib/composicao";
+import type { Composition } from "../../lib/composition";
 import { PanelSkeleton, ChartSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Tile, Tiles } from "../../components/ui/Tiles";

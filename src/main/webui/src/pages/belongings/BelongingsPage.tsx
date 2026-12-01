@@ -1,10 +1,10 @@
 // O valor FIPE de cada mês fica guardado no bem (hist), então o gráfico de desvalorização cresce com o tempo.
 import { useEffect, useRef, useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { big, money, pct, signCls } from "../../lib/formato";
-import { portfolioStore, usePortfolio, type Belonging } from "../../lib/carteira";
-import { belongingName, withPrice, fipeGet, useBelongingPrices, type FipePrice } from "../../lib/bens";
-import { lineChartConfig, css } from "../../lib/graficos";
+import { big, money, pct, signCls } from "../../lib/format";
+import { portfolioStore, usePortfolio, type Belonging } from "../../lib/portfolio";
+import { belongingName, withPrice, fipeGet, useBelongingPrices, type FipePrice } from "../../lib/belongings";
+import { lineChartConfig, css } from "../../lib/charts";
 import { ChartCanvas } from "../../components/ChartCanvas";
 import { PortfolioError } from "../../components/PortfolioError";
 import { Input, Select } from "../../components/Fields";

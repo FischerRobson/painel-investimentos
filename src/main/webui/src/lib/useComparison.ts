@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./api";
-import { computeComparison, comparisonRequest, type Benchmarks, type Comparison } from "./comparativo";
-import type { Composition, AssetItem } from "./composicao";
+import { computeComparison, comparisonRequest, type Benchmarks, type Comparison } from "./comparison";
+import type { Composition, AssetItem } from "./composition";
 
 const ERROR = "Não consegui carregar os dados de comparação agora.";
 

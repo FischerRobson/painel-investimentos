@@ -2,7 +2,7 @@
 // substituindo os dados salvos no servidor (/api/backup/import). As posições diárias vão em lotes por /api/backup/positions.
 // Formato: app "painel-acoes", versao 1; posicoes e preferenciasNavegador não existem em backups antigos.
 import { apiFetch, errorText } from "../../lib/api";
-import { portfolioStore } from "../../lib/carteira";
+import { portfolioStore } from "../../lib/portfolio";
 import { DEMO, store } from "../../lib/store";
 import { DEFAULT_LIST } from "../assets/AssetsPage";
 import { todayIso } from "../../lib/todayIso";

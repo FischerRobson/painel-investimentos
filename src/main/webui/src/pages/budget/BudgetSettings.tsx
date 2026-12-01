@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { brl, money } from "../../lib/formato";
-import { AREAS, MANUAL_AREAS, normText, targetsTotal, monthTitle, type AreaId, type Targets, type Rule } from "../../lib/orcamento";
+import { brl, money } from "../../lib/format";
+import { AREAS, MANUAL_AREAS, normText, targetsTotal, monthTitle, type AreaId, type Targets, type Rule } from "../../lib/budget";
 import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";

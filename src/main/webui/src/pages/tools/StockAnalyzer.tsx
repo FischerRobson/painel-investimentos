@@ -1,11 +1,11 @@
 import { Fragment, useState } from "react";
 import { usePreference } from "../../lib/usePreference";
 import { apiFetch } from "../../lib/api";
-import { big, brl, money } from "../../lib/formato";
+import { big, brl, money } from "../../lib/format";
 import {
   analyzeStock, analyzeFii, classifySector, compareSector, SECTOR_INDICATORS, magicNumber, bazinPrice, grahamPrice,
   type CriterionFormat, type Fundamentals,
-} from "../../motor";
+} from "../../engine";
 import { Input } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Table } from "../../components/ui/Table";

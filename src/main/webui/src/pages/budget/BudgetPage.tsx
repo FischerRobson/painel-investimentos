@@ -3,17 +3,17 @@ import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { big, brl, money, signCls } from "../../lib/formato";
-import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
+import { big, brl, money, signCls } from "../../lib/format";
+import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/charts";
 import { ChartCanvas } from "../../components/ChartCanvas";
-import { useMealVoucher } from "../../lib/vr";
-import { useTrades } from "../../lib/operacoes";
-import { TYPE_NAME, tradeAmount, type Trade } from "../../motor";
-import { isoBR } from "../../lib/dados";
+import { useMealVoucher } from "../../lib/mealVoucher";
+import { useTrades } from "../../lib/trades";
+import { TYPE_NAME, tradeAmount, type Trade } from "../../engine";
+import { isoBR } from "../../lib/marketData";
 import { DEMO } from "../../lib/store";
 import {
   DEFAULT_FILTER, VALID_MONTH, api, applyRule, spendingAlerts, generateForMonth, monthWriter, ruleFor, shortMonth, monthOf, reference, addMonthsTo, monthInvestments, monthTitle, totalsOf, areaValues, type AreaId, type Notice, type RecurringDoc, type Filter, type ListItem, type Month, type Targets, type Reference, type RecurringRule, type Rule, type MonthSummary, type Kind, type AreaValue
-} from "../../lib/orcamento";
+} from "../../lib/budget";
 import { Entries } from "./Entries";
 import { StatementImport, ImportButton, LastImportLine, ImportStatus, type ImportState } from "./StatementImport";
 import { AreaGoals, Rules, type RuleDraft } from "./BudgetSettings";

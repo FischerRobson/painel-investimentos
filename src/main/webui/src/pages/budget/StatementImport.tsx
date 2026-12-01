@@ -1,11 +1,11 @@
 // Importação de extrato (BTG: XLSX, XLS ou PDF) ou fatura do cartão (BTG ou Nubank, PDF): o servidor lê o arquivo
 // (/api/budget/import/preview), o usuário revisa os itens e só então grava (/api/budget/import/commit).
 import { useRef } from "react";
-import { money } from "../../lib/formato";
-import { isoBR } from "../../lib/dados";
+import { money } from "../../lib/format";
+import { isoBR } from "../../lib/marketData";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch, getJson, errorText } from "../../lib/api";
-import { monthWriter, shortMonth, monthTitle, type AreaId } from "../../lib/orcamento";
+import { monthWriter, shortMonth, monthTitle, type AreaId } from "../../lib/budget";
 import { AreaSelect, PaymentMethodBadge } from "./Entries";
 import { useFocusRequest } from "./BudgetPage";
 import type { RuleDraft } from "./BudgetSettings";

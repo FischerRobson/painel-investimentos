@@ -4,18 +4,18 @@ import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { apiFetch, getJson, errorText } from "../../lib/api";
-import { usePortfolio } from "../../lib/carteira";
-import { isoBR, usePositionDates, useHistory, type DayPositionsData } from "../../lib/dados";
-import { api, AREAS, VALID_MONTH, shortMonth, reference, addMonthsTo, monthTitle, totalsOf, areaValues, type Month, type Targets, type MonthSummary } from "../../lib/orcamento";
-import { big, brl, money, pct, signCls, signedMoney } from "../../lib/formato";
-import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
+import { usePortfolio } from "../../lib/portfolio";
+import { isoBR, usePositionDates, useHistory, type DayPositionsData } from "../../lib/marketData";
+import { api, AREAS, VALID_MONTH, shortMonth, reference, addMonthsTo, monthTitle, totalsOf, areaValues, type Month, type Targets, type MonthSummary } from "../../lib/budget";
+import { big, brl, money, pct, signCls, signedMoney } from "../../lib/format";
+import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/charts";
 import { DEMO } from "../../lib/store";
 import {
   contributions, daysBetween, cdiFactor, investedInMonth, COMPARISON_MONTHS, netWorthBridge, monthSavings,
   type Contribution, type MonthSnapshot, type BudgetMonthData, type Bridge, type Savings, type Dividend, type FixedIncomeHolding,
-} from "../../motor";
+} from "../../engine";
 import { PortfolioError } from "../../components/PortfolioError";
-import type { HealthPrefs } from "../../lib/saude";
+import type { HealthPrefs } from "../../lib/health";
 import { RowsSkeleton, PanelSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";

@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatTerm, monthYear, useFixedIncome } from "../../lib/dados";
+import { formatTerm, monthYear, useFixedIncome } from "../../lib/marketData";
 import { usePreference } from "../../lib/usePreference";
 import { apiFetch } from "../../lib/api";
-import { brl, money } from "../../lib/formato";
-import { monthlyContribution } from "../../motor";
+import { brl, money } from "../../lib/format";
+import { monthlyContribution } from "../../engine";
 import { NumberField, TextField } from "../../components/Fields";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";

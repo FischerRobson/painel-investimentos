@@ -1,5 +1,5 @@
-import { money } from "../../lib/formato";
-import type { Health } from "../../lib/saude";
+import { money } from "../../lib/format";
+import type { Health } from "../../lib/health";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
