@@ -182,7 +182,7 @@ public class StockService {
         boolean b3 = Tickers.isB3(ticker);
         if (b3 && brapi.enabled()) {
             try {
-                Double price = num(brapi.quote(ticker).quote(), "regularMarketPrice");
+                Double price = num(brapi.fresh(ticker).quote(), "regularMarketPrice");
                 if (truthy(price)) {
                     return new PriceQuote(price, "BRL");
                 }

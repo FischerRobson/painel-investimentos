@@ -105,7 +105,7 @@ public class SnapshotService {
             return Optional.empty();
         }
         PriceResolver prices = new PriceResolver(repository.prices(owner), today.toString());
-        Map<String, FxQuote> fxQuotes = optional(fx::last);
+        Map<String, FxQuote> fxQuotes = optional(fx::snapshotQuotes);
         Optional<PositionsDay> previous = repository.positionsBefore(owner, today);
         Lines lines = new Lines(previous.map(PositionsDay::positions).orElse(List.of()));
 

@@ -138,6 +138,23 @@ public class FxService {
         return System.currentTimeMillis() >= pausedUntil;
     }
 
+    // Cotações para a foto diária: a AwesomeAPI e, quando ela falha (429 é comum no Lambda), a última taxa do BCE. Sem
+    // isso o dólar ficava sem preço nos dias em que a AwesomeAPI limitava as consultas e ainda não havia preço salvo.
+    public Map<String, FxQuote> snapshotQuotes() {
+        try {
+            return last();
+        } catch (RuntimeException e) {
+            Map<String, FxQuote> out = new LinkedHashMap<>();
+            for (var entry : ecbSeries(7).entrySet()) {
+                FxQuote q = quoteFromSeries(NAMES.get(entry.getKey()), entry.getValue());
+                if (q != null) {
+                    out.put(entry.getKey(), q);
+                }
+            }
+            return out;
+        }
+    }
+
     @CacheResult(cacheName = "fx-last")
     public Map<String, FxQuote> last() {
         String pairs = CODES.stream().map(c -> c + "-BRL").collect(Collectors.joining(","));

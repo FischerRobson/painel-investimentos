@@ -12,6 +12,7 @@ import { Saude } from "./paginas/saude/Saude";
 import { Orcamento } from "./paginas/orcamento/Orcamento";
 import { VR } from "./paginas/orcamento/VR";
 import { Fechamento, FechamentoAntigo } from "./paginas/Fechamento";
+import { Posicao } from "./paginas/Posicao";
 import { PAGINAS } from "./rotas";
 import type { ReactElement } from "react";
 import type { Sessao } from "./lib/api";
@@ -20,6 +21,7 @@ import type { Sessao } from "./lib/api";
 const PAGINA: Record<string, ReactElement> = {
   carteira: <Carteira />,
   operacoes: <Operacoes />,
+  posicao: <Posicao />,
   ativos: <Ativos />,
   saude: <Saude />,
   budget: <Orcamento />,

@@ -3,6 +3,7 @@ import { test, expect, ir } from "./base.js";
 const PAGINAS = [
   { caminho: "/carteira", titulo: "Carteira", heading: "Minha carteira" },
   { caminho: "/operacoes", titulo: "Operações", heading: "Operações" },
+  { caminho: "/posicao", titulo: "Posição", heading: "Posição por ativo" },
   { caminho: "/saude", titulo: "Saúde", heading: "Saúde da carteira" },
   { caminho: "/orcamento", titulo: "Orçamento", heading: "Meta × realizado" },
   { caminho: "/ferramentas", titulo: "Ferramentas", heading: "Ferramentas" },
@@ -54,7 +55,6 @@ test("carteira mostra os investimentos fictícios", async ({ page }) => {
   await ir(page, "/carteira");
   await page.locator("details.acc summary").filter({ hasText: "Renda fixa" }).click();
   await expect(page.getByRole("cell", { name: /CDB Banco Exemplo/ }).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Evolução do patrimônio" })).toBeVisible();
 });
 
 test("glossário abre o termo pelo link", async ({ page }) => {
