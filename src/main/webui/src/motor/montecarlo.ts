@@ -7,7 +7,7 @@
 // sem marcação a mercado, sem risco de crédito; IR sobre o ganho nominal total pela tabela regressiva do prazo.
 import { incomeTaxRate } from "./motor";
 
-export type AnnualProcess = { hoje: number; media: number; desvio: number; persistencia: number }; // % a.a.; persistência de 0 a 0,99
+export type AnnualProcess = { today: number; average: number; deviation: number; persistence: number }; // % a.a.; persistência de 0 a 0,99
 export type MonteCarloConfig = {
   inicial: number; aporte: number; /* por mês, corrigido pela inflação */ anos: number; meta?: number | null; /* em reais de hoje */
   inflacao: AnnualProcess; juroReal: AnnualProcess;
@@ -18,8 +18,8 @@ export type Strategy = "pos" | "ipca" | "pre";
 export const STRATEGIES: Strategy[] = ["pos", "ipca", "pre"];
 export type Band = { p10: number; p50: number; p90: number };
 export type StrategyResult = {
-  anos: ({ ano: number } & Band)[]; fim: Band; // líquido de IR, em reais de hoje
-  chanceMeta: number | null; chancePerder: number; /* terminar com menos poder de compra do que aplicou */ chanceMelhor: number;
+  years: ({ year: number } & Band)[]; end: Band; // líquido de IR, em reais de hoje
+  goalChance: number | null; lossChance: number; /* terminar com menos poder de compra do que aplicou */ bestChance: number;
 };
 
 // Gerador com semente (mulberry32) e normal padrão por Box-Muller
@@ -41,8 +41,8 @@ export function percentil(sortedItem: number[], p: number): number {
 }
 
 const nextItem = (x: number, p: AnnualProcess, shock: number) => {
-  const phi = Math.min(0.99, Math.max(0, p.persistencia));
-  return p.media + phi * (x - p.media) + Math.max(0, p.desvio) * Math.sqrt(1 - phi * phi) * shock;
+  const phi = Math.min(0.99, Math.max(0, p.persistence));
+  return p.average + phi * (x - p.average) + Math.max(0, p.deviation) * Math.sqrt(1 - phi * phi) * shock;
 };
 
 export function monteCarlo(c: MonteCarloConfig) {
@@ -53,7 +53,7 @@ export function monteCarlo(c: MonteCarloConfig) {
   const realInvested = c.inicial + c.aporte * 12 * years;
   const bestOnes = { pos: 0, ipca: 0, pre: 0 }, losses = { pos: 0, ipca: 0, pre: 0 }, targets = { pos: 0, ipca: 0, pre: 0 };
   for (let s = 0; s < n; s++) {
-    let inf = c.inflacao.hoje, real = c.juroReal.hoje, price = 1, inflationSum = 0, cdiSum = 0;
+    let inf = c.inflacao.today, real = c.juroReal.today, price = 1, inflationSum = 0, cdiSum = 0;
     const balance = { pos: c.inicial, ipca: c.inicial, pre: c.inicial };
     let contributed = c.inicial; // nominal, base do IR
     for (let a = 0; a < years; a++) {
@@ -84,9 +84,9 @@ export function monteCarlo(c: MonteCarloConfig) {
   }
   const band = (v: number[]): Band => { const o = [...v].sort((a, b) => a - b); return { p10: percentil(o, 0.1), p50: percentil(o, 0.5), p90: percentil(o, 0.9) }; };
   const strategies = Object.fromEntries(STRATEGIES.map(e => {
-    const byYear = values[e].map((v, a) => ({ ano: a + 1, ...band(v) }));
+    const byYear = values[e].map((v, a) => ({ year: a + 1, ...band(v) }));
     const { p10, p50, p90 } = byYear[years - 1];
-    return [e, { anos: byYear, fim: { p10, p50, p90 }, chanceMeta: c.meta ? targets[e] / n : null, chancePerder: losses[e] / n, chanceMelhor: bestOnes[e] / n }];
+    return [e, { years: byYear, end: { p10, p50, p90 }, goalChance: c.meta ? targets[e] / n : null, lossChance: losses[e] / n, bestChance: bestOnes[e] / n }];
   })) as Record<Strategy, StrategyResult>;
   return { anos: years, simulacoes: n, investidoReal: realInvested, estrategias: strategies, inflacao: band(averageInflation), cdi: band(averageCdi) };
 }

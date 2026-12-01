@@ -14,35 +14,35 @@ const near = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeL
 describe("rfCalc", () => {
   test("CDI: acumula o % do CDI de cada dia útil até hoje (exclusive)", () => {
     const r = fixedIncomeCalc(title({ taxa: 100 }), rates, "2026-01-12");
-    near(r.bruto, 1000 * Math.pow(1.0005, 5)); // 05 a 09
-    expect(r.aliq).toBe(0.225);
-    near(r.ir, (r.bruto - 1000) * 0.225);
-    expect(r.venceu).toBe(false);
+    near(r.gross, 1000 * Math.pow(1.0005, 5)); // 05 a 09
+    expect(r.taxRate).toBe(0.225);
+    near(r.tax, (r.gross - 1000) * 0.225);
+    expect(r.matured).toBe(false);
   });
 
   test("CDI a 110% e título isento (LCI)", () => {
     const r = fixedIncomeCalc(title({ taxa: 110, isento: true }), rates, "2026-01-17");
-    near(r.bruto, 1000 * Math.pow(1 + 0.0005 * 1.1, 10));
-    expect(r.ir).toBe(0);
-    expect(r.aliq).toBe(0);
-    near(r.liquido, r.bruto);
+    near(r.gross, 1000 * Math.pow(1 + 0.0005 * 1.1, 10));
+    expect(r.tax).toBe(0);
+    expect(r.taxRate).toBe(0);
+    near(r.net, r.gross);
   });
 
   test("prefixado: taxa anual elevada a dias úteis ÷ 252", () => {
     const r = fixedIncomeCalc(title({ idx: "pre", taxa: 12 }), rates, "2026-01-17");
-    near(r.bruto, 1000 * Math.pow(1.12, 10 / 252));
+    near(r.gross, 1000 * Math.pow(1.12, 10 / 252));
   });
 
   test("IPCA+: IPCA dos meses completos depois da aplicação", () => {
     // aplicado em janeiro, hoje em abril: entram fevereiro e março
     const r = fixedIncomeCalc(title({ idx: "ipca", taxa: 6 }), rates, "2026-04-10");
-    near(r.bruto, 1000 * 1.005 * 1.005 * Math.pow(1.06, 10 / 252));
+    near(r.gross, 1000 * 1.005 * 1.005 * Math.pow(1.06, 10 / 252));
   });
 
   test("título vencido para de render no vencimento", () => {
     const r = fixedIncomeCalc(title({ venc: "2026-01-09" }), rates, "2026-06-01");
-    near(r.bruto, 1000 * Math.pow(1.0005, 4)); // 05 a 08
-    expect(r.venceu).toBe(true);
+    near(r.gross, 1000 * Math.pow(1.0005, 4)); // 05 a 08
+    expect(r.matured).toBe(true);
   });
 });
 
@@ -65,25 +65,25 @@ describe("projectOne", () => {
   test("prefixado sem vencer antes: valor de hoje × (1 + taxa)^(du ÷ 252), IR pelo prazo desde a aplicação", () => {
     const e = title({ idx: "pre", taxa: 12, venc: "2030-01-01" });
     const p = projectOne(e, "2027-01-15", cfg, rates, today);
-    const grossToday = fixedIncomeCalc(e, rates, today).bruto;
-    near(p.bruto, grossToday * Math.pow(1.12, weekdays(today, "2027-01-15") / 252), 1e-6);
-    near(p.ir, (p.bruto - 1000) * 0.175, 1e-6); // 375 dias desde a aplicação
-    expect(p.venceAntes).toBe(false);
+    const grossToday = fixedIncomeCalc(e, rates, today).gross;
+    near(p.gross, grossToday * Math.pow(1.12, weekdays(today, "2027-01-15") / 252), 1e-6);
+    near(p.tax, (p.gross - 1000) * 0.175, 1e-6); // 375 dias desde a aplicação
+    expect(p.maturesBefore).toBe(false);
   });
 
   test("vence antes da data: reaplica o líquido a 100% do CDI e soma o IR das duas etapas", () => {
     const e = title({ idx: "pre", taxa: 12, venc: "2026-07-01" });
     const without = projectOne(e, "2027-01-15", { ...cfg, reinvest: false }, rates, today);
     const withValue = projectOne(e, "2027-01-15", cfg, rates, today);
-    expect(without.venceAntes).toBe(true);
+    expect(without.maturesBefore).toBe(true);
     expect(without.end).toBe("2026-07-01");
-    expect(withValue.liquido).toBeGreaterThan(without.liquido);
-    expect(withValue.ir).toBeGreaterThan(without.ir);
+    expect(withValue.net).toBeGreaterThan(without.net);
+    expect(withValue.tax).toBeGreaterThan(without.tax);
   });
 
   test("título já vencido fica com o valor do vencimento", () => {
     const e = title({ venc: "2026-01-09" });
     const p = projectOne(e, "2027-01-15", { ...cfg, reinvest: false }, rates, today);
-    near(p.liquido, fixedIncomeCalc(e, rates, today).liquido);
+    near(p.net, fixedIncomeCalc(e, rates, today).net);
   });
 });

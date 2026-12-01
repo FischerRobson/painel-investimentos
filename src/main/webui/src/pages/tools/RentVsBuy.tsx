@@ -60,24 +60,24 @@ export function RentVsBuy() {
       {s && <>
         <div className={"status " + (s.vencedor === "empate" ? "muted" : "up")} style={{ margin: "12px 0" }}>
           {s.vencedor === "empate" ? `Em ${c.anos} anos os dois terminam iguais.`
-            : `Em ${c.anos} anos, ${s.vencedor === "comprar" ? "comprar" : "alugar e investir"} deixa você com ${money(Math.abs(s.fim.comprar - s.fim.alugar))} a mais (${money(Math.abs(s.fim.comprar - s.fim.alugar) / Math.pow(1 + ipca / 100, c.anos))} em reais de hoje, com o IPCA atual).`}
+            : `Em ${c.anos} anos, ${s.vencedor === "comprar" ? "comprar" : "alugar e investir"} deixa você com ${money(Math.abs(s.fim.buy - s.fim.rentAndInvest))} a mais (${money(Math.abs(s.fim.buy - s.fim.rentAndInvest) / Math.pow(1 + ipca / 100, c.anos))} em reais de hoje, com o IPCA atual).`}
           {s.vencedor === "comprar" && s.virada != null && s.virada > 1 && ` Comprar passa à frente depois de ${formatTerm(s.virada)}.`}
         </div>
         <Tiles>
           <Tile label="Aluguel ÷ valor do imóvel" value={<>{brl(s.razaoAluguel * 100, 2)}% ao mês</>} detail={s.razaoAluguel < RENT_RULE ? "abaixo de 0,5%: pela regra do AUVP, o aluguel está barato" : "0,5% ou mais: pela regra do AUVP, o aluguel não está barato"} />
           <Tile label="Aluguel de equilíbrio" value={s.equilibrio != null ? money(s.equilibrio) : "—"} detail={s.equilibrio != null ? "abaixo disso, alugar ganha com estas premissas" : "nenhum aluguel até 5% do imóvel por mês muda o resultado"} />
           <Tile label="CET do financiamento" value={s.cet != null ? brl(s.cet, 2) + "% a.a." : "—"} detail={<>juros, seguros e tarifas ({brl(c.juros, 2)}% só de juros)</>} />
-          <Tile label="Primeira prestação" value={s.tabela.length ? money(s.tabela[0].prestacao + c.seguros) : "—"} detail={s.tabela.length ? `última ${money(s.tabela[s.tabela.length - 1].prestacao + c.seguros)} · juros no total ${money(s.totalJuros)}` : "sem financiamento"} />
+          <Tile label="Primeira prestação" value={s.tabela.length ? money(s.tabela[0].payment + c.seguros) : "—"} detail={s.tabela.length ? `última ${money(s.tabela[s.tabela.length - 1].payment + c.seguros)} · juros no total ${money(s.totalJuros)}` : "sem financiamento"} />
         </Tiles>
         <Legend items={[["Comprar: imóvel − dívida + investimentos", "var(--s1)"], ["Alugar e investir", "var(--s2)"]]} />
         <ChartBox label="Patrimônio comprando e alugando" deps={[JSON.stringify(c)]} config={canvas => lineChartConfig(canvas, [
-            { label: "Comprar", color: css("--s1"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.comprar })) },
-            { label: "Alugar", color: css("--s2"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.alugar })) },
+            { label: "Comprar", color: css("--s1"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.buy })) },
+            { label: "Alugar", color: css("--s2"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.rentAndInvest })) },
           ], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230, fill: false })} />
         <Table>
           <thead><tr><th>Prazo</th><th>Imóvel</th><th>Dívida</th><th>Patrimônio comprando</th><th>Patrimônio alugando</th></tr></thead>
           <tbody>{milestones.map(a => { const x = s.pontos[Math.round(a * 12)]; return x && (
-            <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{money(x.imovel)}</td><td>{money(x.saldoDevedor)}</td><td><b>{money(x.comprar)}</b></td><td><b>{money(x.alugar)}</b></td></tr>
+            <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{money(x.propertyValue)}</td><td>{money(x.outstandingBalance)}</td><td><b>{money(x.buy)}</b></td><td><b>{money(x.rentAndInvest)}</b></td></tr>
           ); })}</tbody>
         </Table>
         <div className="status">Estimativa com taxas constantes. Não entram a correção do saldo devedor (TR ou IPCA), FGTS, amortização antecipada, nem corretagem e IR na venda do imóvel. Investimentos já líquidos de IR.

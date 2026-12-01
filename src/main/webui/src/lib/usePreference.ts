@@ -22,7 +22,7 @@ export function usePortfolioPreference<T extends object>(key: string, fallback: 
   const { doc } = usePortfolio();
   const amount = doc ? { ...fallback, ...((doc.preferencias?.[key] ?? {}) as Partial<T>) } : null;
   const change = useCallback((m: Change<T>) => {
-    portfolioStore.atualizar(d => {
+    portfolioStore.update(d => {
       const current = { ...fallback, ...((d.preferencias?.[key] ?? {}) as Partial<T>) };
       return { ...d, preferencias: { ...(d.preferencias ?? {}), [key]: apply(current, m) } };
     });

@@ -44,7 +44,7 @@ export function useBelongingPrices() {
       const doc = portfolioStore.get().doc;
       if (!doc?.bens) return;
       const updated = doc.bens.map(b => newItems[b.id] ? withPrice(b, newItems[b.id]) : b);
-      if (JSON.stringify(updated) !== JSON.stringify(doc.bens)) portfolioStore.atualizar(d => ({ ...d, bens: updated }));
+      if (JSON.stringify(updated) !== JSON.stringify(doc.bens)) portfolioStore.update(d => ({ ...d, bens: updated }));
     })();
   }, [portfolio.doc]);
 

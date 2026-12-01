@@ -34,17 +34,17 @@ export function BelongingsPage() {
   const belongings = portfolio.doc?.bens ?? [];
   const { valor: amount, erro: belongingsError, guardar: keep } = useBelongingPrices();
 
-  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   const total = belongings.reduce((a, b) => a + (amount(b) || 0), 0);
 
   const save = (sel: Select, r: FipePrice, nickname: string) => {
     const b = withPrice({ id: Date.now().toString(36), ...sel, apelido: nickname.trim() || null }, r);
     keep(b.id, r);
-    portfolioStore.atualizar(d => ({ ...d, bens: [...(d.bens ?? []), b] }));
+    portfolioStore.update(d => ({ ...d, bens: [...(d.bens ?? []), b] }));
   };
   const remove = (b: Belonging) => {
     if (!confirm(`Remover "${belongingName(b)}" dos seus bens?`)) return;
-    portfolioStore.atualizar(d => ({ ...d, bens: (d.bens ?? []).filter(x => x.id !== b.id) }));
+    portfolioStore.update(d => ({ ...d, bens: (d.bens ?? []).filter(x => x.id !== b.id) }));
   };
 
   return <>

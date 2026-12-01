@@ -15,30 +15,30 @@ import { RentVsBuy } from "./RentVsBuy";
 import { MonteCarlo } from "./MonteCarlo";
 import { PortfolioVsMarket } from "./PortfolioVsMarket";
 
-type Tool = { id: string; nome: string; desc: string; Componente: ComponentType };
+type Tool = { id: string; name: string; description: string; Component: ComponentType };
 
 export const TOOLS: Tool[] = [
-  { id: "carteira-mercado", nome: "Carteira × CDI, Ibovespa e IFIX", desc: "Como a sua composição de hoje teria se saído contra o CDI e os índices da bolsa.", Componente: PortfolioVsMarket },
-  { id: "renda-fixa", nome: "Projeção da renda fixa", desc: "Quanto os seus títulos de renda fixa vão valer numa data futura, já descontado o IR.", Componente: FixedIncomeProjection },
-  { id: "aportes", nome: "Simulador de aportes", desc: "Quanto você terá aportando todo mês, e quando chega na meta de patrimônio ou de renda.", Componente: CompoundSimulator },
-  { id: "ipca-pre", nome: "IPCA+ × Prefixado", desc: "Qual inflação faz os dois títulos empatarem, e quem ganha com a inflação que você espera.", Componente: IpcaVsFixedRate },
-  { id: "termometro", nome: "Termômetro econômico", desc: "IPCA, Selic, CDI e juros reais, com histórico e expectativas do mercado.", Componente: MarketThermometer },
-  { id: "comparador", nome: "Comparador de renda fixa", desc: "CDB, LCI, LCA e Tesouro lado a lado, com IR e cenários de juros e inflação do Focus.", Componente: FixedIncomeComparator },
-  { id: "marcacao", nome: "Marcação a mercado", desc: "Quanto você recebe vendendo um Tesouro antes do vencimento, e se compensa mais que manter.", Componente: MarkToMarket },
-  { id: "analisador", nome: "Analisador de ações e FIIs", desc: "Pontuação de 0 a 100 de ações e FIIs pelos fundamentos, com o peso de cada critério.", Componente: StockAnalyzer },
-  { id: "planejador", nome: "Planejador de metas", desc: "Quanto aportar por mês para chegar na sua meta, comparado com o que sobra do seu orçamento.", Componente: GoalPlanner },
-  { id: "moradia", nome: "Alugar × Financiar", desc: "Quem termina com mais patrimônio: financiando o imóvel ou alugando e investindo a diferença.", Componente: RentVsBuy },
-  { id: "monte-carlo", nome: "Monte Carlo", desc: "Milhares de futuros de inflação e juros: a faixa de resultados do pós-fixado, do IPCA+ e do prefixado.", Componente: MonteCarlo },
+  { id: "carteira-mercado", name: "Carteira × CDI, Ibovespa e IFIX", description: "Como a sua composição de hoje teria se saído contra o CDI e os índices da bolsa.", Component: PortfolioVsMarket },
+  { id: "renda-fixa", name: "Projeção da renda fixa", description: "Quanto os seus títulos de renda fixa vão valer numa data futura, já descontado o IR.", Component: FixedIncomeProjection },
+  { id: "aportes", name: "Simulador de aportes", description: "Quanto você terá aportando todo mês, e quando chega na meta de patrimônio ou de renda.", Component: CompoundSimulator },
+  { id: "ipca-pre", name: "IPCA+ × Prefixado", description: "Qual inflação faz os dois títulos empatarem, e quem ganha com a inflação que você espera.", Component: IpcaVsFixedRate },
+  { id: "termometro", name: "Termômetro econômico", description: "IPCA, Selic, CDI e juros reais, com histórico e expectativas do mercado.", Component: MarketThermometer },
+  { id: "comparador", name: "Comparador de renda fixa", description: "CDB, LCI, LCA e Tesouro lado a lado, com IR e cenários de juros e inflação do Focus.", Component: FixedIncomeComparator },
+  { id: "marcacao", name: "Marcação a mercado", description: "Quanto você recebe vendendo um Tesouro antes do vencimento, e se compensa mais que manter.", Component: MarkToMarket },
+  { id: "analisador", name: "Analisador de ações e FIIs", description: "Pontuação de 0 a 100 de ações e FIIs pelos fundamentos, com o peso de cada critério.", Component: StockAnalyzer },
+  { id: "planejador", name: "Planejador de metas", description: "Quanto aportar por mês para chegar na sua meta, comparado com o que sobra do seu orçamento.", Component: GoalPlanner },
+  { id: "moradia", name: "Alugar × Financiar", description: "Quem termina com mais patrimônio: financiando o imóvel ou alugando e investindo a diferença.", Component: RentVsBuy },
+  { id: "monte-carlo", name: "Monte Carlo", description: "Milhares de futuros de inflação e juros: a faixa de resultados do pós-fixado, do IPCA+ e do prefixado.", Component: MonteCarlo },
 ];
 
 export function ToolsPage() {
   const { hash } = useLocation();
   const tool = TOOLS.find(t => t.id === hash.slice(1));
-  usePageTitle(tool ? tool.nome : "Ferramentas");
+  usePageTitle(tool ? tool.name : "Ferramentas");
   // A página já carrega a carteira e as taxas do BCB (as ferramentas usam; o cabeçalho mostra a hora)
   useFixedIncome();
   useEffect(() => { scrollTo(0, 0); }, [tool]);
-  if (tool) return <><BackLink /><tool.Componente /></>;
+  if (tool) return <><BackLink /><tool.Component /></>;
   return <>
     <div className="panel">
       <h2>Ferramentas</h2>
@@ -49,7 +49,7 @@ export function ToolsPage() {
         <Link key={t.id} className="tool-card" to={{ hash: t.id }}>
           {/* SVG estático do próprio app (arte.ts), sem dado do usuário */}
           <div className="tool-art" dangerouslySetInnerHTML={{ __html: TOOL_ART[t.id] }} />
-          <div className="tool-body"><h3>{t.nome}</h3><p>{t.desc}</p></div>
+          <div className="tool-body"><h3>{t.name}</h3><p>{t.description}</p></div>
         </Link>
       ))}
     </div>

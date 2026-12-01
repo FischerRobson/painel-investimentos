@@ -13,12 +13,12 @@ export function Goals({ health: s, prefs, setPrefs }: { health: Health; prefs: H
       <div className="hint">O padrão é só um ponto de partida: ajuste ao seu perfil e prazo. Se a soma não der 100%, as metas são proporcionais.</div>
       <Table>
         <thead><tr><th>Classe</th><th>Valor</th><th>Hoje</th><th>Meta (%)</th><th>Desvio</th><th>Aportar para chegar</th></tr></thead>
-        <tbody>{s.linhas.map(l => (
-          <tr key={l.classe}>
-            <td>{TARGET_NAME[l.classe]}</td><td>{money(l.valor)}</td><td>{l.pct.toFixed(1).replace(".", ",")}%</td>
-            <td><Input type="number" min="0" max="100" step="1" value={prefs.metas[l.classe]} onChange={e => changes(l.classe, e.target.value)} aria-label={`Meta de ${TARGET_NAME[l.classe]}`} /></td>
-            <td className={Math.abs(l.desvio) < 3 ? "" : l.desvio > 0 ? "muted" : "down"}>{(l.desvio > 0 ? "+" : "") + l.desvio.toFixed(1).replace(".", ",")} p.p.</td>
-            <td>{l.falta > 0.5 ? money(l.falta) : "—"}</td>
+        <tbody>{s.rows.map(l => (
+          <tr key={l.assetClass}>
+            <td>{TARGET_NAME[l.assetClass]}</td><td>{money(l.value)}</td><td>{l.pct.toFixed(1).replace(".", ",")}%</td>
+            <td><Input type="number" min="0" max="100" step="1" value={prefs.metas[l.assetClass]} onChange={e => changes(l.assetClass, e.target.value)} aria-label={`Meta de ${TARGET_NAME[l.assetClass]}`} /></td>
+            <td className={Math.abs(l.deviation) < 3 ? "" : l.deviation > 0 ? "muted" : "down"}>{(l.deviation > 0 ? "+" : "") + l.deviation.toFixed(1).replace(".", ",")} p.p.</td>
+            <td>{l.missing > 0.5 ? money(l.missing) : "—"}</td>
           </tr>
         ))}</tbody>
       </Table>

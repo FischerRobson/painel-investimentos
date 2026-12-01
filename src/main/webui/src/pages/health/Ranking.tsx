@@ -8,7 +8,7 @@ const COLOR: Record<Verdict, string> = { compensando: "up", "no-cdi": "", abaixo
 const KIND: Record<AssetRow["kind"], string> = { acao: "Ação", fii: "FII", cripto: "Cripto", exterior: "Exterior", rf: "Renda fixa" };
 
 export function Ranking({ health: s }: { health: Health }) {
-  const rows = [...s.ativos].sort((a, b) => (b.av?.spread ?? -999) - (a.av?.spread ?? -999));
+  const rows = [...s.assets].sort((a, b) => (b.evaluation?.spread ?? -999) - (a.evaluation?.spread ?? -999));
   return (
     <div className="panel">
       <h2>Quem está compensando</h2>
@@ -16,17 +16,17 @@ export function Ranking({ health: s }: { health: Health }) {
       <Table>
         <thead><tr><th className="txt-sm">Ativo</th><th>Valor</th><th>Peso</th><th>Retorno a.a.</th><th>CDI líq. a.a.</th><th>Diferença</th><th>Ganho vs CDI</th><th>Nota</th><th className="txt-sm">Situação</th></tr></thead>
         <tbody>{rows.map(a => {
-          const av = a.av;
+          const av = a.evaluation;
           return <tr key={a.ticker + a.kind}>
             <td className="txt-sm"><span className="tk">{a.ticker}</span><div className="muted">{KIND[a.kind]}</div></td>
-            <td>{money(a.valor)}</td><td>{(a.peso * 100).toFixed(1).replace(".", ",")}%</td>
-            <td>{av?.anual != null ? brl(av.anual, 1) + "%" : "—"}</td>
-            <td>{av?.cdiAnual != null ? brl(av.cdiAnual, 1) + "%" : "—"}</td>
+            <td>{money(a.value)}</td><td>{(a.weight * 100).toFixed(1).replace(".", ",")}%</td>
+            <td>{av?.annual != null ? brl(av.annual, 1) + "%" : "—"}</td>
+            <td>{av?.annualCdi != null ? brl(av.annualCdi, 1) + "%" : "—"}</td>
             <td className={av?.spread != null ? signCls(av.spread) : ""}>{av?.spread != null ? pct(av.spread, 1).replace("%", " p.p.") : "—"}</td>
             <td className={av?.vsCdi != null ? signCls(av.vsCdi) : ""}>{av?.vsCdi != null ? signedMoney(av.vsCdi) : "—"}</td>
-            <td>{a.nota ?? "—"}{a.cobertura != null && a.cobertura < 0.7 && <div className="muted">cobertura {Math.round(a.cobertura * 100)}%</div>}</td>
-            <td className={"txt-sm " + (av ? COLOR[av.veredicto] : "muted")}>{av ? TEXT[av.veredicto] : a.semOperacoes ? "Sem operações lançadas" : "—"}
-              {a.incompleto && <div className="muted">saldo inicial: data e preço aproximados</div>}</td>
+            <td>{a.score ?? "—"}{a.coverage != null && a.coverage < 0.7 && <div className="muted">cobertura {Math.round(a.coverage * 100)}%</div>}</td>
+            <td className={"txt-sm " + (av ? COLOR[av.verdict] : "muted")}>{av ? TEXT[av.verdict] : a.withoutTrades ? "Sem operações lançadas" : "—"}
+              {a.incomplete && <div className="muted">saldo inicial: data e preço aproximados</div>}</td>
           </tr>;
         })}</tbody>
       </Table>

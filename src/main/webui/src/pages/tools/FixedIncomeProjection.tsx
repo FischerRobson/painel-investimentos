@@ -50,10 +50,10 @@ function ProjectionPanel({ fixedIncomeWeight, rates, currentRates: cur, config: 
     reinvest: projectionConfig.reinvest !== false,
   };
   const rf = (only ? fixedIncomeWeight.filter(r => r.id === only) : fixedIncomeWeight).map(e => ({ ...e, calc: fixedIncomeCalc(e, rates, today) }));
-  const netNow = rf.reduce((a, r) => a + (r.calc?.liquido || 0), 0);
+  const netNow = rf.reduce((a, r) => a + (r.calc?.net || 0), 0);
   const per = rf.map(r => ({ r, p: projectOne(r, cfg.target, cfg, rates, today) }));
-  const totalNet = per.reduce((a, x) => a + x.p.liquido, 0);
-  const totalTax = per.reduce((a, x) => a + x.p.ir, 0);
+  const totalNet = per.reduce((a, x) => a + x.p.net, 0);
+  const totalTax = per.reduce((a, x) => a + x.p.tax, 0);
   // pontos do gráfico: semanal até 4 meses, mensal até 10 anos, trimestral acima
   const span = daysBetween(today, cfg.target);
   const pts: string[] = [];
@@ -62,7 +62,7 @@ function ProjectionPanel({ fixedIncomeWeight, rates, currentRates: cur, config: 
     d = span <= 120 ? addDays(today, 7 * (i + 1)) : addMonths(today, (span <= 3650 ? 1 : 3) * (i + 1));
   }
   pts.push(cfg.target);
-  const series = pts.map(d => ({ x: new Date(d + "T12:00:00").getTime(), y: d === today ? netNow : rf.reduce((a, r) => a + projectOne(r, d, cfg, rates, today).liquido, 0) }));
+  const series = pts.map(d => ({ x: new Date(d + "T12:00:00").getTime(), y: d === today ? netNow : rf.reduce((a, r) => a + projectOne(r, d, cfg, rates, today).net, 0) }));
   const yrs = span / 365;
 
   return (
@@ -95,14 +95,14 @@ function ProjectionPanel({ fixedIncomeWeight, rates, currentRates: cur, config: 
       <ChartBox label="Evolução projetada da renda fixa" deps={[JSON.stringify(series)]} config={canvas => projectionChartConfig(canvas, series)} />
       <Table>
         <thead><tr><th>Título</th><th>Rentabilidade</th><th>Vencimento</th><th>Líquido hoje</th><th>Bruto em {isoBR(cfg.target)}</th><th>IR</th><th>Líquido em {isoBR(cfg.target)}</th><th>Observação</th></tr></thead>
-        <tbody>{[...per].sort((a, b) => b.p.liquido - a.p.liquido).map(({ r, p }) => (
+        <tbody>{[...per].sort((a, b) => b.p.net - a.p.net).map(({ r, p }) => (
           <tr key={r.id}>
             <td><span className="tk">{r.nome}</span> <span className="muted">{r.tipo}</span></td>
             <td>{fixedIncomeRate(r)}</td><td>{r.venc ? isoBR(r.venc) : "—"}</td>
-            <td>{money(r.calc.liquido)}</td><td>{money(p.bruto)}</td>
-            <td>{r.isento && !p.venceAntes ? <span className="muted">isento</span> : money(p.ir)}</td>
-            <td><b>{money(p.liquido)}</b></td>
-            <td className="muted">{p.venceAntes ? (cfg.reinvest ? `vence em ${isoBR(p.end)}, reaplicado a 100% CDI` : `vence em ${isoBR(p.end)}, valor parado`) : ""}</td>
+            <td>{money(r.calc.net)}</td><td>{money(p.gross)}</td>
+            <td>{r.isento && !p.maturesBefore ? <span className="muted">isento</span> : money(p.tax)}</td>
+            <td><b>{money(p.net)}</b></td>
+            <td className="muted">{p.maturesBefore ? (cfg.reinvest ? `vence em ${isoBR(p.end)}, reaplicado a 100% CDI` : `vence em ${isoBR(p.end)}, valor parado`) : ""}</td>
           </tr>
         ))}</tbody>
       </Table>

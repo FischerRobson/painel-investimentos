@@ -38,7 +38,7 @@ export function useComposition() {
   const belongings = useBelongingPrices();
 
   const composition: Composition | null = doc ? buildComposition({
-    doc, ativos: assets, cripto: crypto.prices ?? {}, fx: exchange.data, rates: rf.rates, hoje: todayIso(), valorBem: belongings.valor,
+    doc, assets, crypto: crypto.prices ?? {}, fx: exchange.data, rates: rf.rates, today: todayIso(), belongingValue: belongings.valor,
   }) : null;
   // Tudo o que entra no valor da carteira já chegou (ou falhou): só então os gráficos buscam os históricos
   const readyOne = !(tickers.length && (!requestedList.length || payload.isPending)) && !crypto.loading

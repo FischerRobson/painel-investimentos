@@ -28,10 +28,10 @@ export type PortfolioDoc = {
   [other: string]: unknown;
 };
 
-type State = { doc: PortfolioDoc | null; erro: string | null; salvar: SaveState };
+type State = { doc: PortfolioDoc | null; error: string | null; saveState: SaveState };
 
 const DEBOUNCE_MS = 400;
-let state: State = { doc: null, erro: null, salvar: { estado: "" } };
+let state: State = { doc: null, error: null, saveState: { status: "" } };
 let etag: string | null = null; // null = ainda não existe no servidor
 let loading: Promise<void> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,8 +41,8 @@ const listeners = new Set<() => void>();
 
 // Pontos de troca para os testes (o jsdom não deixa trocar location.reload nem confirma alertas)
 export const sideEffects = {
-  confirmar: (msg: string) => confirm(msg),
-  conflito: () => {
+  confirm: (msg: string) => confirm(msg),
+  onConflict: () => {
     alert("Seus dados foram alterados em outro dispositivo. A página vai recarregar com a versão mais recente.");
     location.reload();
   },
@@ -50,7 +50,7 @@ export const sideEffects = {
 
 function change(partial: Partial<State>): void {
   state = { ...state, ...partial };
-  if (partial.salvar) saveStore.definir(partial.salvar);
+  if (partial.saveState) saveStore.set(partial.saveState);
   listeners.forEach(fn => fn());
 }
 const etagOf = (r: Response) => (r.headers.get("ETag") || "").replace(/"/g, "") || null;
@@ -60,42 +60,42 @@ export const portfolioStore = {
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
   // Carrega uma vez por página aberta. 404 = carteira ainda não criada (documento vazio).
-  carregar(): Promise<void> {
+  load(): Promise<void> {
     loading ??= (async () => {
       try {
         let r = await apiFetch("/api/carteira");
         if (r.status === 404 && await uploadLegacyData()) r = await apiFetch("/api/carteira");
-        if (r.status === 404) { etag = null; change({ doc: {}, erro: null }); return; }
+        if (r.status === 404) { etag = null; change({ doc: {}, error: null }); return; }
         if (!r.ok) throw new Error(await errorText(r));
         etag = etagOf(r);
-        change({ doc: await r.json(), erro: null });
+        change({ doc: await r.json(), error: null });
       } catch (e) {
         loading = null;
-        change({ erro: e instanceof Error ? e.message : String(e) });
+        change({ error: e instanceof Error ? e.message : String(e) });
       }
     })();
     return loading;
   },
 
-  atualizar(fn: (doc: PortfolioDoc) => PortfolioDoc): void {
+  update(fn: (doc: PortfolioDoc) => PortfolioDoc): void {
     if (!state.doc) throw new Error("carteira ainda não carregada");
     change({ doc: fn(state.doc) });
     clearTimeout(timer); timer = undefined;
     clearTimeout(okTimer);
-    change({ salvar: { estado: "pendente" } });
+    change({ saveState: { status: "pendente" } });
     timer = setTimeout(enqueue, DEBOUNCE_MS);
   },
 
   // Lê de novo do servidor (depois de importar um backup, que substitui o documento inteiro)
-  recarregar(): Promise<void> {
+  reload(): Promise<void> {
     clearTimeout(timer); timer = undefined;
     loading = null;
-    return portfolioStore.carregar();
+    return portfolioStore.load();
   },
 
-  _reiniciar(): void {
+  _reset(): void {
     clearTimeout(timer); timer = undefined; clearTimeout(okTimer);
-    state = { doc: null, erro: null, salvar: { estado: "" } };
+    state = { doc: null, error: null, saveState: { status: "" } };
     etag = null; loading = null; queue = Promise.resolve();
   },
 };
@@ -118,7 +118,7 @@ async function uploadLegacyData(): Promise<boolean> {
   const legacy = browserBackup();
   if (!legacy) return false;
   store.set("migrado", "1");
-  if (!sideEffects.confirmar("Encontrei uma carteira salva neste navegador (versão antiga).\n\nQuer enviá-la para o servidor? Assim ela fica disponível em qualquer dispositivo.")) return false;
+  if (!sideEffects.confirm("Encontrei uma carteira salva neste navegador (versão antiga).\n\nQuer enviá-la para o servidor? Assim ela fica disponível em qualquer dispositivo.")) return false;
   const r = await apiFetch("/api/backup/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(legacy) });
   if (!r.ok) throw new Error(await errorText(r));
   return true;
@@ -141,20 +141,20 @@ async function persist(): Promise<void> {
   try {
     const r = await apiFetch("/api/carteira", { method: "PUT", headers, body: JSON.stringify(state.doc) });
     if (r.status === 412) {
-      change({ salvar: { estado: "erro", msg: "conflito" } });
-      sideEffects.conflito();
+      change({ saveState: { status: "erro", msg: "conflito" } });
+      sideEffects.onConflict();
       return;
     }
     if (!r.ok) throw new Error(await errorText(r));
     etag = etagOf(r);
-    change({ salvar: { estado: "ok" } });
-    okTimer = setTimeout(() => { if (state.salvar.estado === "ok") change({ salvar: { estado: "" } }); }, 2500);
+    change({ saveState: { status: "ok" } });
+    okTimer = setTimeout(() => { if (state.saveState.status === "ok") change({ saveState: { status: "" } }); }, 2500);
   } catch (e) {
-    change({ salvar: { estado: "erro", msg: e instanceof Error ? e.message : String(e) } });
+    change({ saveState: { status: "erro", msg: e instanceof Error ? e.message : String(e) } });
   }
 }
 
 export function usePortfolio(): State {
-  useEffect(() => { void portfolioStore.carregar(); }, []);
+  useEffect(() => { void portfolioStore.load(); }, []);
   return useSyncExternalStore(portfolioStore.subscribe, portfolioStore.get);
 }

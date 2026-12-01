@@ -24,33 +24,33 @@ const items = {
 };
 
 function run(contribution = "") {
-  const composition = buildComposition({ doc, ativos: items, cripto: {}, fx: null, rates, hoje: today, valorBem: () => null });
-  return computeHealth({ comp: composition, itens: items, rates, hoje: today, custoFixo: 2000, prefs: { ...HEALTH_PREF, aporte: contribution }, operacoes: doc.operacoes ?? [], proventos: [] });
+  const composition = buildComposition({ doc, assets: items, crypto: {}, fx: null, rates, today, belongingValue: () => null });
+  return computeHealth({ composition, items, rates, today, fixedCost: 2000, prefs: { ...HEALTH_PREF, aporte: contribution }, trades: doc.operacoes ?? [], dividends: [] });
 }
 
 describe("calcularSaude", () => {
   it("nota cada ativo, mede a reserva e aponta o ativo fraco", () => {
     const s = run();
-    const weak = s.ativos.find(a => a.ticker === "FRACO3")!, strong = s.ativos.find(a => a.ticker === "FORTE3")!;
-    expect(weak.nota!).toBeLessThan(40);
-    expect(strong.nota!).toBeGreaterThan(70);
-    expect(s.reserva.liquidez).toBeGreaterThan(6000);
-    expect(s.reserva.atual!).toBeGreaterThan(3);
-    expect(s.sinais.some(x => x.ativo === "FRACO3")).toBe(true);
-    expect(s.sinais.some(x => x.ativo === "FORTE3" && x.severidade === "alta")).toBe(false);
-    expect(s.geral).not.toBeNull();
-    expect(s.registro.ativos.FORTE3).toBe(strong.nota);
+    const weak = s.assets.find(a => a.ticker === "FRACO3")!, strong = s.assets.find(a => a.ticker === "FORTE3")!;
+    expect(weak.score!).toBeLessThan(40);
+    expect(strong.score!).toBeGreaterThan(70);
+    expect(s.reserve.liquid).toBeGreaterThan(6000);
+    expect(s.reserve.atual!).toBeGreaterThan(3);
+    expect(s.signals.some(x => x.asset === "FRACO3")).toBe(true);
+    expect(s.signals.some(x => x.asset === "FORTE3" && x.severity === "alta")).toBe(false);
+    expect(s.overall).not.toBeNull();
+    expect(s.record.ativos.FORTE3).toBe(strong.score);
   });
   it("sugere trocar o fraco pelo forte do mesmo setor, com o IR da venda", () => {
     const s = run();
-    const t = s.trocas.find(x => x.de === "FRACO3");
-    expect(t?.para).toBe("FORTE3");
-    expect(t!.custo.ir === 0 || t!.custo.isento || t!.custo.prejuizo).toBe(true); // 100 × 10,50 = R$ 1.050 de ganho pequeno, dentro da isenção
+    const t = s.swaps.find(x => x.from === "FRACO3");
+    expect(t?.to).toBe("FORTE3");
+    expect(t!.cost.tax === 0 || t!.cost.exempt || t!.cost.loss).toBe(true); // 100 × 10,50 = R$ 1.050 de ganho pequeno, dentro da isenção
   });
   it("divide o aporte e só compra ativo que passa nos filtros", () => {
     const s = run("10000");
-    expect(s.aporte!.partes.reduce((a, p) => a + p.valor, 0)).toBeCloseTo(10000);
-    const purchases = s.aporte!.compras.acao ?? [];
+    expect(s.contribution!.parts.reduce((a, p) => a + p.amount, 0)).toBeCloseTo(10000);
+    const purchases = s.contribution!.purchases.acao ?? [];
     expect(purchases.every(c => c.ticker !== "FRACO3")).toBe(true);
   });
 });
@@ -58,18 +58,18 @@ describe("calcularSaude", () => {
 describe("dados para o rebalanceamento", () => {
   it("lista o que dá para vender, com quantidade, custo, reserva e bloqueio", () => {
     const withCdb: PortfolioDoc = { ...doc, rendaFixa: [...doc.rendaFixa!, { id: "c", nome: "CDB travado", tipo: "CDB", idx: "cdi", taxa: 110, aplicado: 1000, data: "2025-06-02", venc: "2029-06-01" }] };
-    const composition = buildComposition({ doc: withCdb, ativos: items, cripto: {}, fx: null, rates, hoje: today, valorBem: () => null });
-    const s = computeHealth({ comp: composition, itens: items, rates, hoje: today, custoFixo: 2000, prefs: HEALTH_PREF, operacoes: doc.operacoes ?? [], proventos: [] });
-    const por = (id: string) => s.vendaveis.find(v => v.id === id)!;
-    expect(por("FRACO3")).toMatchObject({ classe: "acao", unidades: 100, classeIR: "acao", custo: 1000, bloqueio: null });
-    expect(por("s")).toMatchObject({ classe: "rf", unidades: null, classeIR: null, reserva: true, bloqueio: null });
-    expect(por("c").reserva).toBe(false);
-    expect(por("c").bloqueio).toContain("liquidez");
-    expect(s.semCotacao).toEqual([]);
+    const composition = buildComposition({ doc: withCdb, assets: items, crypto: {}, fx: null, rates, today, belongingValue: () => null });
+    const s = computeHealth({ composition, items, rates, today, fixedCost: 2000, prefs: HEALTH_PREF, trades: doc.operacoes ?? [], dividends: [] });
+    const por = (id: string) => s.sellables.find(v => v.id === id)!;
+    expect(por("FRACO3")).toMatchObject({ assetClass: "acao", units: 100, taxClass: "acao", cost: 1000, block: null });
+    expect(por("s")).toMatchObject({ assetClass: "rf", units: null, taxClass: null, reserve: true, block: null });
+    expect(por("c").reserve).toBe(false);
+    expect(por("c").block).toContain("liquidez");
+    expect(s.unquoted).toEqual([]);
   });
   it("avisa quando um ativo está sem cotação", () => {
-    const composition = buildComposition({ doc, ativos: { FORTE3: items.FORTE3 }, cripto: {}, fx: null, rates, hoje: today, valorBem: () => null });
-    const s = computeHealth({ comp: composition, itens: items, rates, hoje: today, custoFixo: 2000, prefs: HEALTH_PREF, operacoes: doc.operacoes ?? [], proventos: [] });
-    expect(s.semCotacao).toEqual(["FRACO3"]);
+    const composition = buildComposition({ doc, assets: { FORTE3: items.FORTE3 }, crypto: {}, fx: null, rates, today, belongingValue: () => null });
+    const s = computeHealth({ composition, items, rates, today, fixedCost: 2000, prefs: HEALTH_PREF, trades: doc.operacoes ?? [], dividends: [] });
+    expect(s.unquoted).toEqual(["FRACO3"]);
   });
 });

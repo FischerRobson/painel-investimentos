@@ -55,7 +55,7 @@ export function AssetsPage() {
     if (r !== range) setRange(r);
     const doc = portfolioStore.get().doc;
     if (doc && l !== listOf(doc)) {
-      portfolioStore.atualizar(d => ({ ...d, preferencias: { ...(d.preferencias ?? {}), listaPainel: l } }));
+      portfolioStore.update(d => ({ ...d, preferencias: { ...(d.preferencias ?? {}), listaPainel: l } }));
     }
     history.replaceState(null, "", "#" + encodeURIComponent(l.replace(/\s+/g, "")));
     if (l === list && r === range) void q.refetch(); // mesmo pedido: busca de novo
@@ -76,7 +76,7 @@ export function AssetsPage() {
     placeholderData: prev => prev,
   });
 
-  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   const byTicker = Object.fromEntries((q.data?.items ?? []).map(it => [it.ticker, it]));
   const data: Row[] = shown.filter(t => byTicker[t]).map((t, i) => ({ ...byTicker[t], idx: i, ret: periodReturn(byTicker[t]) }));
   const remove = (t: string) => {

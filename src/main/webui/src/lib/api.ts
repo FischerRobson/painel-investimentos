@@ -99,7 +99,7 @@ export async function startSession(): Promise<Session> {
 
 // Aviso de offline
 // O service worker responde com os últimos dados salvos e o header X-Painel-Offline (data em que foram salvos; vazio se não souber).
-type Offline = { salvoEm: Date | null } | null;
+type Offline = { savedAt: Date | null } | null;
 let offline: Offline = null;
 const listeners = new Set<() => void>();
 export const offlineStore = {
@@ -108,7 +108,7 @@ export const offlineStore = {
 };
 function markOffline(r: Response): void {
   const savedAt = r.headers.get("X-Painel-Offline");
-  const newItem: Offline = savedAt === null ? null : { salvoEm: savedAt ? new Date(savedAt) : null };
+  const newItem: Offline = savedAt === null ? null : { savedAt: savedAt ? new Date(savedAt) : null };
   if (newItem === null && offline === null) return;
   offline = newItem;
   listeners.forEach(fn => fn());

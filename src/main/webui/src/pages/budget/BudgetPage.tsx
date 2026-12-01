@@ -30,7 +30,7 @@ import { Accordion } from "../../components/ui/Accordion";
 import { MonthNavigator } from "../../components/ui/MonthNavigator";
 import { todayIso } from "../../lib/todayIso";
 
-type ViewMode = { mes: string; dados: Month; resumo: MonthSummary[] };
+type ViewMode = { month: string; data: Month; summary: MonthSummary[] };
 export type Editing = { kind: Kind; id: string } | null;
 
 const monthFromUrl = () => VALID_MONTH.test(location.hash.slice(1)) ? location.hash.slice(1) : monthOf(new Date());
@@ -75,15 +75,15 @@ export function BudgetPage() {
     void qc.fetchQuery({
       queryKey: ["orcamento", m, reload], staleTime: 0, gcTime: 0, retry: false,
       queryFn: () => Promise.all([
-        targets ? null : api.metas(), api.mes(m), api.resumo(m), rules ? null : api.regras().catch(() => null),
-        recurring ? null : api.recorrentes().catch(() => null),
+        targets ? null : api.getTargets(), api.getMonth(m), api.getSummary(m), rules ? null : api.getRules().catch(() => null),
+        recurring ? null : api.getRecurring().catch(() => null),
       ]),
     }).then(([newTargets, payload, summary, newRules, newRecurring]) => {
       if (!alive) return;
       if (newTargets) setTargets(newTargets);
       if (newRules) setRules(newRules.rules);
       if (newRecurring) setRecurring(newRecurring);
-      setViewMode({ mes: m, dados: payload, resumo: summary });
+      setViewMode({ month: m, data: payload, summary });
       setError(null);
     }).catch(e => { if (alive) setError(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
@@ -92,34 +92,34 @@ export function BudgetPage() {
   // como criadas; se a gravação falhar, nada é marcado e a próxima abertura tenta de novo.
   useEffect(() => {
     if (!viewMode || !recurring) return;
-    const m = viewMode.mes, r = generateForMonth(m, viewMode.dados, recurring, todayIso());
-    if (!r.criados && r.regras.length === (recurring.generated[m]?.length ?? 0)) return;
+    const m = viewMode.month, r = generateForMonth(m, viewMode.data, recurring, todayIso());
+    if (!r.created && r.rules.length === (recurring.generated[m]?.length ?? 0)) return;
     if (creating.current === m) return;
     creating.current = m;
     void (async () => {
       try {
-        if (r.criados) {
-          setViewMode(v => v && v.mes === m ? { ...v, dados: r.mes } : v);
-          monthWriter.agendar(m, r.mes);
+        if (r.created) {
+          setViewMode(v => v && v.month === m ? { ...v, data: r.month } : v);
+          monthWriter.agendar(m, r.month);
           if ((await monthWriter.descarregar()) !== true) return;
         }
         const current = recurringRef.current ?? recurring;
-        const doc: RecurringDoc = { rules: current.rules, generated: { ...current.generated, [m]: r.regras } };
+        const doc: RecurringDoc = { rules: current.rules, generated: { ...current.generated, [m]: r.rules } };
         // na demonstração nada é gravado: sem a marca, o mês criado de novo ao voltar a ele, como no resto da demonstração
-        if (!(await api.salvarRecorrentes(doc)) && !DEMO) { setRecurring(doc); void qc.invalidateQueries({ queryKey: ["orcamento-futuro"] }); }
+        if (!(await api.saveRecurring(doc)) && !DEMO) { setRecurring(doc); void qc.invalidateQueries({ queryKey: ["orcamento-futuro"] }); }
       } finally { creating.current = null; }
     })();
-  }, [viewMode?.mes, recurring]);
+  }, [viewMode?.month, recurring]);
   // O Planejador (Ferramentas) usa o resumo do orçamento: ao sair daqui ele busca de novo
   useEffect(() => () => { void monthWriter.descarregar(); void qc.invalidateQueries({ queryKey: ["planejador-orcamento"] }); }, []);
 
   if (error) return <><BudgetTabs /><ErrorPanel>{error}</ErrorPanel></>;
   if (!viewMode || !targets) return <><BudgetTabs /><PanelSkeleton tiles={4} chart rows={6} text="Carregando o orçamento…" /></>;
-  const { dados: payload } = viewMode;
+  const { data: payload } = viewMode;
 
   const changeData = (newItem: Month) => {
-    setViewMode(v => v && { ...v, dados: newItem });
-    monthWriter.agendar(viewMode.mes, newItem);
+    setViewMode(v => v && { ...v, data: newItem });
+    monthWriter.agendar(viewMode.month, newItem);
   };
   const goToMonth = async (k: string) => {
     await monthWriter.descarregar();
@@ -131,7 +131,7 @@ export function BudgetPage() {
   };
   const saveTargets = async (patch: Partial<Targets>) => {
     const next = { ...targets, ...patch };
-    if (await api.salvarMetas(next)) { setTargets(next); return true; }
+    if (await api.saveTargets(next)) { setTargets(next); return true; }
     return false;
   };
   const openRule = (d: Omit<RuleDraft, "id" | "apply"> & { id?: string | null }) => {
@@ -143,7 +143,7 @@ export function BudgetPage() {
   };
   const saveRules = async (list: Rule[]) => {
     setRulesError(null);
-    const e = await api.salvarRegras(list);
+    const e = await api.saveRules(list);
     if (e) { setRulesError(e); return false; }
     setRules(list);
     setRuleDraft(null);
@@ -153,7 +153,7 @@ export function BudgetPage() {
     if (!recurring) return false;
     setRecurringError(null);
     const doc: RecurringDoc = { rules: list, generated: recurring.generated };
-    const e = await api.salvarRecorrentes(doc);
+    const e = await api.saveRecurring(doc);
     if (e) { setRecurringError(e); return false; }
     setRecurring(doc);
     return true;
@@ -163,7 +163,7 @@ export function BudgetPage() {
     if (!recurring) return;
     setRecurringDraft({
       ...emptyDraft(), kind: x.kind, description: x.description, amount: String(x.amount), area: (x.area ?? "fixedCosts") as AreaId,
-      method: x.method ?? "", day: String(Number(x.date.slice(8))), start: addMonthsTo(viewMode!.mes, 1),
+      method: x.method ?? "", day: String(Number(x.date.slice(8))), start: addMonthsTo(viewMode!.month, 1),
     });
     setRecurringOpen(true);
     setRecurringError(null);
@@ -181,23 +181,23 @@ export function BudgetPage() {
       });
     }
     if (inMonth) {
-      const { mes: newItem, changed } = applyRule(payload, rule);
+      const { month: newItem, changed } = applyRule(payload, rule);
       if (changed) changeData(newItem);
     }
   };
 
   const t = totalsOf(payload), balance = t.income - t.expenses;
-  const ref = reference(t, targets, viewMode.resumo, viewMode.mes), areas = areaValues(t, ref, targets);
+  const ref = reference(t, targets, viewMode.summary, viewMode.month), areas = areaValues(t, ref, targets);
   const refNote = ref.source === "history" ? ` de ${shortMonth(ref.month!)}` : ref.source === "setting" ? " de referência" : "";
-  const current = viewMode.mes === monthOf(new Date());
+  const current = viewMode.month === monthOf(new Date());
   const count = (n: number) => `${n} ${n === 1 ? "lançamento" : "lançamentos"}`;
-  const series = viewMode.resumo.map(s => s.month === viewMode.mes ? { ...s, income: t.income, expenses: t.expenses } : s);
+  const series = viewMode.summary.map(s => s.month === viewMode.month ? { ...s, income: t.income, expenses: t.expenses } : s);
   const hasHistory = series.some(s => s.income || s.expenses);
-  const warnings = spendingAlerts(areas, ref, todayIso(), viewMode.mes);
+  const warnings = spendingAlerts(areas, ref, todayIso(), viewMode.month);
   // Gasto pago com VR no mês (líquido de estornos): informativo, fora das metas
-  const inVoucher = vr.doc?.contas.length ? vr.doc.movimentos.filter(m => m.data.startsWith(viewMode.mes) && (m.tipo === "gasto" || m.tipo === "estorno")) : null;
+  const inVoucher = vr.doc?.contas.length ? vr.doc.movimentos.filter(m => m.data.startsWith(viewMode.month) && (m.tipo === "gasto" || m.tipo === "estorno")) : null;
   const voucherSpending = inVoucher ? inVoucher.reduce((s, m) => s + (m.tipo === "gasto" ? m.valor : -m.valor), 0) : 0;
-  const inv = monthInvestments(trades, viewMode.mes);
+  const inv = monthInvestments(trades, viewMode.month);
   const bonds = new Map<string, string>(trades.filter(o => o.titulo).map(o => [o.ativo, o.titulo!.nome]));
   const assetName = (o: Trade) => o.classe === "rf" ? bonds.get(o.ativo) ?? "título" : o.ativo;
 
@@ -205,8 +205,8 @@ export function BudgetPage() {
     <BudgetTabs />
     <div className="panel">
       <div className="w-head">
-        <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas, saídas e investimentos do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra. <Link to={`/orcamento/${viewMode.mes}/fechamento`}>Ver o fechamento do mês</Link></div></div>
-        <MonthNavigator label={monthTitle(viewMode.mes)} onPrevious={() => void goToMonth(addMonthsTo(month, -1))} onNext={() => void goToMonth(addMonthsTo(month, 1))}>
+        <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas, saídas e investimentos do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra. <Link to={`/orcamento/${viewMode.month}/fechamento`}>Ver o fechamento do mês</Link></div></div>
+        <MonthNavigator label={monthTitle(viewMode.month)} onPrevious={() => void goToMonth(addMonthsTo(month, -1))} onNext={() => void goToMonth(addMonthsTo(month, 1))}>
           {!current && <button type="button" onClick={() => void goToMonth(monthOf(new Date()))}>Mês atual</button>}
         </MonthNavigator>
       </div>
@@ -214,7 +214,7 @@ export function BudgetPage() {
         <Tile label="Entradas" value={money(t.income)} detail={count(payload.incomes.length)} />
         <Tile label="Saídas" value={money(t.expenses)} detail={<>{count(payload.expenses.length)}{ref.income ? ` · ${brl(t.expenses / ref.income * 100, 1)}% da renda${refNote}` : ""}</>} />
         <Tile label="Saldo" value={money(balance)} tone={signCls(balance)} detail={balance >= 0 ? "sobrou no mês" : "faltou no mês"} />
-        {inv.itens.length > 0 && <Tile label="Investido" value={money(inv.liquido)} detail={<>aportes − resgates · <Link to="/operacoes">ver operações</Link></>} />}
+        {inv.items.length > 0 && <Tile label="Investido" value={money(inv.net)} detail={<>aportes − resgates · <Link to="/operacoes">ver operações</Link></>} />}
         {inVoucher && <Tile label="Pago com VR" value={money(voucherSpending)} detail={<>fora das metas · <Link to="/orcamento/vr">ver VR</Link></>} />}
       </Tiles>
     </div>
@@ -227,7 +227,7 @@ export function BudgetPage() {
     <div className="panel">
       <h2>Meta × realizado</h2>
       <div className="hint">{ref.income ? "Cada ponta da estrela é uma área. A linha tracejada é a meta (100%); a área azul é o realizado. Pontas vermelhas passaram da meta." : "As metas são uma porcentagem da renda. Informe a sua renda para ver os valores em reais e o gráfico."}</div>
-      <ReferenceNotice reference={ref} month={viewMode.mes} onSave={v => void saveTargets({ referenceIncome: v })}
+      <ReferenceNotice reference={ref} month={viewMode.month} onSave={v => void saveTargets({ referenceIncome: v })}
         onEdit={() => { setTargetsOpen(true); setFocus({ alvo: "renda", n: Date.now() }); }} />
       <div className={"b-meta" + (ref.income ? "" : " solo")}>
         {ref.income > 0 && <div>
@@ -241,7 +241,7 @@ export function BudgetPage() {
       </div>
     </div>
 
-    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} month={viewMode.mes} focus={focus?.alvo === "importacao" ? focus.n : 0}
+    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} month={viewMode.month} focus={focus?.alvo === "importacao" ? focus.n : 0}
       onRule={openRule}
       onDone={async (res) => {
         setImportData(null);
@@ -249,7 +249,7 @@ export function BudgetPage() {
         setDidImport(`${res.imported} ${res.imported === 1 ? "lançamento importado" : "lançamentos importados"}`
           + (res.months.length ? ` em ${res.months.map(shortMonth).join(", ")}` : "")
           + (res.skipped ? ` (${res.skipped} já existiam)` : "") + ".");
-        const target = res.months.includes(viewMode.mes) || !res.months.length ? viewMode.mes : res.months[0];
+        const target = res.months.includes(viewMode.month) || !res.months.length ? viewMode.month : res.months[0];
         await goToMonth(target);
       }} />}
 
@@ -265,24 +265,24 @@ export function BudgetPage() {
       </div>
       <LastImportLine />
       <ImportStatus importState={importData} didImport={didImport} />
-      <Entries data={payload} month={viewMode.mes} filter={filter} setFilter={setFilter} showAll={showAll} setShowAll={setShowAll}
+      <Entries data={payload} month={viewMode.month} filter={filter} setFilter={setFilter} showAll={showAll} setShowAll={setShowAll}
         editing={editing} setEditing={setEditing} formType={formType} setFormType={setFormType}
         formFocus={focus?.alvo === "form" ? focus.n : 0} requestFormFocus={() => setFocus({ alvo: "form", n: Date.now() })}
         onChange={changeData} onRule={openRule} onRecurring={repeatMonthly} />
     </Accordion></div>
 
-    {inv.itens.length > 0 && <div className="panel">
+    {inv.items.length > 0 && <div className="panel">
       <div className="w-head">
         <div><h2>Investimentos</h2><div className="hint" style={{ margin: 0 }}>Compras, aplicações, vendas e resgates lançados em Operações. Para corrigir, estorne lá.</div></div>
         <Link to="/operacoes">Abrir Operações</Link>
       </div>
       <div className="b-list-bar">
-        <span>{inv.itens.length === 1 ? "1 operação" : `${inv.itens.length} operações`}</span>
-        <span>Aportes <strong>{money(inv.aportes)}</strong> · Resgates <strong>{money(inv.resgates)}</strong></span>
+        <span>{inv.items.length === 1 ? "1 operação" : `${inv.items.length} operações`}</span>
+        <span>Aportes <strong>{money(inv.contributions)}</strong> · Resgates <strong>{money(inv.redemptions)}</strong></span>
       </div>
       <Table className="b-table">
         <thead><tr><th>Data</th><th>Operação</th><th>Valor</th></tr></thead>
-        <tbody>{inv.itens.map(o => {
+        <tbody>{inv.items.map(o => {
           const cameIn = o.tipo === "venda" || o.tipo === "resgate";
           return (
             <tr key={o.id}>
@@ -308,7 +308,7 @@ export function BudgetPage() {
       focus={focus?.alvo === "recorrente" ? focus.n : 0} onSave={saveRecurring} />}
 
     <AreaGoals targets={targets} open={targetsOpen} setOpen={setTargetsOpen} focus={focus?.alvo === "renda" ? focus.n : 0} onSave={saveTargets} />
-    {rules && <Rules rules={rules} month={viewMode.mes} open={rulesOpen} setOpen={setRulesOpen}
+    {rules && <Rules rules={rules} month={viewMode.month} open={rulesOpen} setOpen={setRulesOpen}
       draft={ruleDraft} setDraft={setRuleDraft} error={rulesError} setError={setRulesError}
       focus={focus?.alvo === "regra" ? focus.n : 0}
       onSave={saveRules} onUse={applySavedRule} />}
@@ -316,7 +316,7 @@ export function BudgetPage() {
 }
 
 function SpendingAlert({ notice: a }: { notice: Notice }) {
-  return <div className={"b-aviso " + a.nivel}>{a.texto}</div>;
+  return <div className={"b-aviso " + a.level}>{a.text}</div>;
 }
 
 function ReferenceNotice({ reference: ref, month, onSave, onEdit }: { reference: Reference; month: string; onSave: (v: number) => void; onEdit: () => void }) {

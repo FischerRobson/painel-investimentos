@@ -28,7 +28,7 @@ export function CurrenciesPage() {
   const exchange = useExchangeRates(days);
   const portfolio = usePortfolio();
 
-  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   const fx = exchange.data;
   if (!fx && exchange.isError) return <ErrorPanel>{fxError(exchange.error)}</ErrorPanel>;
   if (!fx || !portfolio.doc) return <><PanelSkeleton tiles={1} text="Carregando as cotações…" /><CardsSkeleton count={4} /></>;
@@ -36,7 +36,7 @@ export function CurrenciesPage() {
   const currencies = portfolio.doc.moedas ?? [];
   const owned = (c: string) => currencies.find(m => m.c === c)?.q || 0;
   const total = FX_CODES.reduce((a, c) => a + owned(c) * (fx.quotes[c]?.bid || 0), 0);
-  const withOps = governed(portfolio.doc.operacoes ?? []).moedas;
+  const withOps = governed(portfolio.doc.operacoes ?? []).currencies;
 
   return <>
     <div className="panel">
@@ -106,7 +106,7 @@ function CurrencyTradeForm({ code: c, bid, owned, noHistory }: { code: string; b
     e.preventDefault();
     if (!(n > 0) || !(reals > 0)) return;
     if (!noHistory && kind === "venda" && n > owned + 1e-9) return;
-    tradesStore.lancar({
+    tradesStore.post({
       id: newId(), data, tipo: noHistory ? "compra" : kind, classe: "moeda", ativo: c, qtd: n, valor: reals, cambio: +(reals / n).toFixed(6),
       ...(noHistory ? { inicial: true, valorPresente: 0, obs: "saldo que já estava na carteira" } : {}),
     });

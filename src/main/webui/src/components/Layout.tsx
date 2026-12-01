@@ -47,8 +47,8 @@ export function Layout({ session }: { session: Session }) {
       )}
       <nav className="nav" aria-label="Páginas">
         {PAGES.map(p => (
-          <NavLink key={p.id} to={p.caminho} className={({ isActive }) => isActive ? "on" : undefined}>
-            {ICONS[p.id]}{p.titulo}
+          <NavLink key={p.id} to={p.path} className={({ isActive }) => isActive ? "on" : undefined}>
+            {ICONS[p.id]}{p.title}
           </NavLink>
         ))}
       </nav>
@@ -143,14 +143,14 @@ function AssetCachePanel() {
 function OfflineNotice() {
   const offline = useSyncExternalStore(offlineStore.subscribe, offlineStore.get);
   if (!offline) return null;
-  const d = offline.salvoEm;
+  const d = offline.savedAt;
   const when = d ? ` em ${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "";
   return <div className="offline" role="status">Sem internet: mostrando os dados salvos{when}. Alterações não serão salvas.</div>;
 }
 
 function SaveStatus() {
   const s = useSaveStatus();
-  return <div className={"status " + s.estado} aria-live="polite">{saveText(s)}</div>;
+  return <div className={"status " + s.status} aria-live="polite">{saveText(s)}</div>;
 }
 
 function LastUpdated() {

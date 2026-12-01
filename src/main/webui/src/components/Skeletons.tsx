@@ -30,7 +30,7 @@ export function GhostDonut({ size: sizeValue = 200 }: { size?: number }) {
   );
 }
 
-const ScreenReaderText = ({ texto: text }: { texto: string }) => text ? <span className="sr-only">{text}</span> : null;
+const ScreenReaderText = ({ text }: { text: string }) => text ? <span className="sr-only">{text}</span> : null;
 
 function SkeletonTiles({ count: n }: { count: number }) {
   return (
@@ -56,7 +56,7 @@ export function PanelSkeleton({ tiles = 3, fields = 0, chart: chartInfo = false,
   { tiles?: number; fields?: number; chart?: boolean; rows?: number; columns?: number; text?: string }) {
   return (
     <div className="panel skel" aria-busy="true">
-      <ScreenReaderText texto={text} />
+      <ScreenReaderText text={text} />
       <div aria-hidden="true">
         <Skeleton shape="title" />
         <Skeleton w="min(520px, 90%)" />
@@ -76,7 +76,7 @@ export function PanelSkeleton({ tiles = 3, fields = 0, chart: chartInfo = false,
 export function CardsSkeleton({ count: n = 4, text = "Carregando…" }: { count?: number; text?: string }) {
   return (
     <div className="grid skel" aria-busy="true">
-      <ScreenReaderText texto={text} />
+      <ScreenReaderText text={text} />
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="card" aria-hidden="true">
           <div className="card-head"><div style={{ flex: 1 }}><Skeleton shape="title" w={70} /><Skeleton w="50%" /></div><div style={{ width: 120 }}><Skeleton shape="big" w="100%" /><Skeleton w="60%" style={{ marginLeft: "auto" }} /></div></div>
@@ -91,7 +91,7 @@ export function CardsSkeleton({ count: n = 4, text = "Carregando…" }: { count?
 export function PortfolioSkeleton() {
   return (
     <div className="panel skel" aria-busy="true">
-      <ScreenReaderText texto="Carregando sua carteira…" />
+      <ScreenReaderText text="Carregando sua carteira…" />
       <div aria-hidden="true">
         <div className="w-head"><div style={{ flex: 1 }}><Skeleton shape="title" /><Skeleton w="min(480px, 90%)" /></div>
           <div style={{ display: "flex", gap: 8 }}><Skeleton shape="input" w={120} /><Skeleton shape="input" w={120} /></div></div>
@@ -107,11 +107,11 @@ export function PortfolioSkeleton() {
 }
 
 export function ChartSkeleton({ height = 220, text = "Carregando o gráfico…" }: { height?: number; text?: string }) {
-  return <div className="skel" aria-busy="true" style={{ height }}><ScreenReaderText texto={text} /><GhostChart /></div>;
+  return <div className="skel" aria-busy="true" style={{ height }}><ScreenReaderText text={text} /><GhostChart /></div>;
 }
 
 export function RowsSkeleton({ n = 4, columns, text = "Carregando…" }: { n?: number; columns?: number; text?: string }) {
-  return <div className="skel" aria-busy="true" style={{ marginTop: 8 }}><ScreenReaderText texto={text} /><div aria-hidden="true"><SkeletonRows count={n} columns={columns} /></div></div>;
+  return <div className="skel" aria-busy="true" style={{ marginTop: 8 }}><ScreenReaderText text={text} /><div aria-hidden="true"><SkeletonRows count={n} columns={columns} /></div></div>;
 }
 
 export function HealthSkeleton() {

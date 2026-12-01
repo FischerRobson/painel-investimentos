@@ -7,7 +7,7 @@ import { incomeTaxRate } from "./motor";
 export const RENT_RULE = 0.005;
 
 export type AmortizationSystem = "sac" | "price";
-export type Installment = { m: number; juros: number; amortizacao: number; prestacao: number; saldo: number };
+export type Installment = { m: number; interest: number; amortization: number; payment: number; balance: number };
 
 const monthly = (aa: number) => Math.pow(1 + aa / 100, 1 / 12) - 1;
 
@@ -20,7 +20,7 @@ export function loanTable(financed: number, annualInterest: number, months: numb
     const interest = balance * i;
     const amortization = amortizationSystem === "sac" ? financed / n : fixedRate - interest;
     balance = Math.max(0, balance - amortization);
-    return { m: k + 1, juros: interest, amortizacao: amortization, prestacao: interest + amortization, saldo: balance };
+    return { m: k + 1, interest, amortization, payment: interest + amortization, balance };
   });
 }
 
@@ -49,7 +49,7 @@ export type HousingConfig = {
   rendimento: number;     // rendimento bruto dos investimentos, % a.a. (IR de 15% a 22,5% sobre o ganho, pela tabela da renda fixa)
   anos: number;           // horizonte da comparação
 };
-export type HousingYear = { m: number; comprar: number; alugar: number; saldoDevedor: number; imovel: number };
+export type HousingYear = { m: number; buy: number; rentAndInvest: number; outstandingBalance: number; propertyValue: number };
 
 function iterate(c: HousingConfig, table: Installment[]) {
   const r = monthly(c.rendimento), months = Math.round(c.anos * 12);
@@ -57,20 +57,20 @@ function iterate(c: HousingConfig, table: Installment[]) {
   // [saldo, aportado] dos investimentos de cada um
   const inq = { saldo: initial, aportado: initial }, owner = { saldo: 0, aportado: 0 };
   const netValue = (x: { saldo: number; aportado: number }, m: number) => x.saldo - Math.max(0, x.saldo - x.aportado) * incomeTaxRate(m * 30);
-  const points: HousingYear[] = [{ m: 0, comprar: c.valor - (c.valor - c.entrada), alugar: initial, saldoDevedor: Math.max(0, c.valor - c.entrada), imovel: c.valor }];
+  const points: HousingYear[] = [{ m: 0, buy: c.valor - (c.valor - c.entrada), rentAndInvest: initial, outstandingBalance: Math.max(0, c.valor - c.entrada), propertyValue: c.valor }];
   let ownerTotal = 0, rentTotal = 0;
   for (let m = 1; m <= months; m++) {
     const p = table[m - 1];
     const propertyBefore = c.valor * Math.pow(1 + c.valorizacao / 100, (m - 1) / 12);
-    const ownerCost = (p ? p.prestacao + c.seguros : 0) + propertyBefore * c.manutencao / 100 / 12;
+    const ownerCost = (p ? p.payment + c.seguros : 0) + propertyBefore * c.manutencao / 100 / 12;
     const rent = c.aluguel * Math.pow(1 + c.reajuste / 100, Math.floor((m - 1) / 12)); // reajuste anual
     ownerTotal += ownerCost; rentTotal += rent;
     inq.saldo *= 1 + r; owner.saldo *= 1 + r;
     const diff = ownerCost - rent, who = diff > 0 ? inq : owner;
     who.saldo += Math.abs(diff); who.aportado += Math.abs(diff);
     const property = c.valor * Math.pow(1 + c.valorizacao / 100, m / 12);
-    const outstandingBalance = p ? p.saldo : 0;
-    points.push({ m, imovel: property, saldoDevedor: outstandingBalance, comprar: property - outstandingBalance + netValue(owner, m), alugar: netValue(inq, m) });
+    const outstandingBalance = p ? p.balance : 0;
+    points.push({ m, propertyValue: property, outstandingBalance, buy: property - outstandingBalance + netValue(owner, m), rentAndInvest: netValue(inq, m) });
   }
   return { pontos: points, totalDono: ownerTotal, totalAluguel: rentTotal, inicial: initial };
 }
@@ -83,9 +83,9 @@ export function simulateHousing(c: HousingConfig) {
   const end = sim.pontos[sim.pontos.length - 1];
   // primeiro mês a partir do qual comprar fica na frente até o fim do horizonte
   let turnover: number | null = null;
-  for (let k = sim.pontos.length - 1; k >= 1 && sim.pontos[k].comprar > sim.pontos[k].alugar; k--) turnover = sim.pontos[k].m;
+  for (let k = sim.pontos.length - 1; k >= 1 && sim.pontos[k].buy > sim.pontos[k].rentAndInvest; k--) turnover = sim.pontos[k].m;
   // aluguel que empata no fim do horizonte: quanto maior o aluguel, pior para quem aluga
-  const difference = (rent: number) => { const p = iterate({ ...c, aluguel: rent }, table).pontos; const u = p[p.length - 1]; return u.alugar - u.comprar; };
+  const difference = (rent: number) => { const p = iterate({ ...c, aluguel: rent }, table).pontos; const u = p[p.length - 1]; return u.rentAndInvest - u.buy; };
   let breakEven: number | null = null;
   if (difference(0) > 0 && difference(c.valor * 0.05) < 0) {
     let lo = 0, hi = c.valor * 0.05;
@@ -94,10 +94,10 @@ export function simulateHousing(c: HousingConfig) {
   }
   return {
     ...sim, tabela: table, financiado: financed, fim: end, virada: turnover, equilibrio: breakEven,
-    totalJuros: table.reduce((s, p) => s + p.juros, 0),
-    totalPrestacoes: table.reduce((s, p) => s + p.prestacao + c.seguros, 0),
-    cet: cet(financed, c.tarifas, table.map(p => p.prestacao + c.seguros)),
+    totalJuros: table.reduce((s, p) => s + p.interest, 0),
+    totalPrestacoes: table.reduce((s, p) => s + p.payment + c.seguros, 0),
+    cet: cet(financed, c.tarifas, table.map(p => p.payment + c.seguros)),
     razaoAluguel: c.aluguel / c.valor,
-    vencedor: Math.abs(end.comprar - end.alugar) < 0.5 ? "empate" as const : end.comprar > end.alugar ? "comprar" as const : "alugar" as const,
+    vencedor: Math.abs(end.buy - end.rentAndInvest) < 0.5 ? "empate" as const : end.buy > end.rentAndInvest ? "comprar" as const : "alugar" as const,
   };
 }

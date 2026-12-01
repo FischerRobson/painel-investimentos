@@ -25,7 +25,7 @@ export function statement(account: VoucherAccountData, ms: VoucherMovement[], mo
   return { inicial: initial, linhas: rows, final: streak };
 }
 
-export type VoucherMonthSummary = { mes: string; creditos: number; gastos: number; estornos: number; ajustes: number; saldo: number };
+export type VoucherMonthSummary = { month: string; credits: number; spending: number; reversals: number; adjustments: number; balance: number };
 // Mês a mês, desde o início da conta até o mês dado
 export function monthlySummary(account: VoucherAccountData, ms: VoucherMovement[], untilMonth: string): VoucherMonthSummary[] {
   const out: VoucherMonthSummary[] = [];
@@ -34,7 +34,7 @@ export function monthlySummary(account: VoucherAccountData, ms: VoucherMovement[
   for (let month = account.dataInicio.slice(0, 7); month <= untilMonth; month = addMonthTo(month, 1)) {
     const credits = ofMonth(month, "credito"), spending = ofMonth(month, "gasto"), reversals = ofMonth(month, "estorno"), adjustments = ofMonth(month, "ajuste");
     s += credits + reversals + adjustments - spending;
-    out.push({ mes: month, creditos: credits, gastos: spending, estornos: reversals, ajustes: adjustments, saldo: s });
+    out.push({ month, credits, spending, reversals, adjustments, balance: s });
   }
   return out;
 }

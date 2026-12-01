@@ -59,18 +59,18 @@ export function CompoundSimulator() {
       <div className="hint">Padrões: valor inicial = seus investimentos {lastSnap ? `(${isoBR(lastSnap)})` : "(abra a Carteira para preencher)"}, rentabilidade = CDI atual, inflação = IPCA dos últimos 12 meses. Rendimento mensal {c.real ? "real" : "nominal"} usado: {brl(sim.r * 100, 3)}%.</div>
       <Tiles>
         <Tile label={<>Meta de {money(c.meta)}</>} value={sim.mMeta != null ? formatTerm(sim.mMeta) : "—"} detail={sim.mMeta != null ? "em " + monthYear(sim.mMeta) : "não atinge em 50 anos"} />
-        <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? formatTerm(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${monthYear(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].saldo)}` : "não atinge em 50 anos"} />
-        <Tile label={<>Em 10 anos{unit}</>} value={money(sim.rows[120].saldo)} detail={<>aportado {money(sim.rows[120].aportado)} · rendimentos {money(sim.rows[120].saldo - sim.rows[120].aportado)}</>} />
+        <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? formatTerm(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${monthYear(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].balance)}` : "não atinge em 50 anos"} />
+        <Tile label={<>Em 10 anos{unit}</>} value={money(sim.rows[120].balance)} detail={<>aportado {money(sim.rows[120].contributed)} · rendimentos {money(sim.rows[120].balance - sim.rows[120].contributed)}</>} />
       </Tiles>
       <Legend items={[["Patrimônio" + unit, "var(--s1)"], ["Total aportado", "var(--s2)", true]]} />
       <ChartBox label="Evolução simulada do patrimônio" deps={[JSON.stringify(c), horizon]} config={canvas => lineChartConfig(canvas, [
-          { label: "Patrimônio", color: css("--s1"), data: rows.map(r => ({ x: tx(r.m), y: r.saldo })) },
-          { label: "Total aportado", color: css("--s2"), dash: [5, 4], data: rows.map(r => ({ x: tx(r.m), y: r.aportado })) },
+          { label: "Patrimônio", color: css("--s1"), data: rows.map(r => ({ x: tx(r.m), y: r.balance })) },
+          { label: "Total aportado", color: css("--s2"), dash: [5, 4], data: rows.map(r => ({ x: tx(r.m), y: r.contributed })) },
         ], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230 })} />
       <Table>
         <thead><tr><th>Prazo</th><th>Quando</th><th>Patrimônio</th><th>Total aportado</th><th>Rendimentos</th><th>Renda mensal possível</th></tr></thead>
         <tbody>{milestones.map(a => { const x = sim.rows[a * 12]; return (
-          <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{monthYear(a * 12)}</td><td><b>{money(x.saldo)}</b></td><td>{money(x.aportado)}</td><td>{money(x.saldo - x.aportado)}</td><td>{money(x.saldo * sim.r * (1 - sim.margem))}</td></tr>
+          <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{monthYear(a * 12)}</td><td><b>{money(x.balance)}</b></td><td>{money(x.contributed)}</td><td>{money(x.balance - x.contributed)}</td><td>{money(x.balance * sim.r * (1 - sim.margem))}</td></tr>
         ); })}</tbody>
       </Table>
       <div className="status">Simulação com rentabilidade constante, aporte no fim de cada mês e sem IR. "Renda mensal possível" = juros do mês{c.real ? " acima da inflação" : ""} menos 25% de margem para impostos e reinvestimento (regra do AUVP). Para uma simulação séria de longo prazo, o AUVP usa 8% ao ano acima da inflação.</div>

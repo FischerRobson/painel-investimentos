@@ -15,18 +15,18 @@ export type SimulateCfg = {
   inicial: number; aporte: number; taxa: number; inflacao: number; real?: boolean;
   meta?: number | null; renda?: number | null; margemRenda?: number;
 };
-export type SimulateRow = { m: number; saldo: number; aportado: number };
+export type SimulateRow = { m: number; balance: number; contributed: number };
 export function simulate(cfg: SimulateCfg) {
   const margin = cfg.margemRenda ?? INCOME_MARGIN;
   const nominal = Math.pow(1 + cfg.taxa / 100, 1 / 12) - 1;
   const r = cfg.real ? Math.pow((1 + cfg.taxa / 100) / (1 + cfg.inflacao / 100), 1 / 12) - 1 : nominal;
   let balance = cfg.inicial, contributed = cfg.inicial;
   let targetMonth: number | null = null, incomeMonth: number | null = null;
-  const rows: SimulateRow[] = [{ m: 0, saldo: balance, aportado: contributed }];
+  const rows: SimulateRow[] = [{ m: 0, balance, contributed }];
   for (let m = 1; m <= 600; m++) {
     balance = balance * (1 + r) + cfg.aporte;
     contributed += cfg.aporte;
-    rows.push({ m, saldo: balance, aportado: contributed });
+    rows.push({ m, balance, contributed });
     if (targetMonth == null && cfg.meta && balance >= cfg.meta) targetMonth = m;
     if (incomeMonth == null && cfg.renda && balance * r * (1 - margin) >= cfg.renda) incomeMonth = m;
   }
@@ -43,19 +43,19 @@ export const breakEvenIpca = (pre: number, real: number): number => ((1 + pre / 
 export const fixedRateFactor = (pre: number, years: number): number => Math.pow(1 + pre / 100, years);
 export const ipcaFactor = (real: number, ipca: number, years: number): number => Math.pow((1 + ipca / 100) * (1 + real / 100), years);
 
-export type Redemption = { bruto: number; ir: number; liquido: number; real: number };
+export type Redemption = { gross: number; tax: number; net: number; real: number };
 function redemption(amount: number, factor: number, years: number, ipca: number): Redemption {
   const gross = amount * factor;
   const taxAmount = Math.max(0, gross - amount) * incomeTaxRate(Math.round(years * 365));
   const netValue = gross - taxAmount;
-  return { bruto: gross, ir: taxAmount, liquido: netValue, real: netValue / Math.pow(1 + ipca / 100, years) };
+  return { gross, tax: taxAmount, net: netValue, real: netValue / Math.pow(1 + ipca / 100, years) };
 }
 
 export type Winner = "empate" | "ipca" | "pre";
 export function ipcaVsFixed({ valor: amount, anos: years, pre, real, ipca }: { valor: number; anos: number; pre: number; real: number; ipca: number }) {
   const p = redemption(amount, fixedRateFactor(pre, years), years, ipca);
   const i = redemption(amount, ipcaFactor(real, ipca, years), years, ipca);
-  const diff = i.liquido - p.liquido;
+  const diff = i.net - p.net;
   const winner: Winner = Math.abs(diff) < 0.005 ? "empate" : diff > 0 ? "ipca" : "pre";
   return { pre: p, ipca: i, dif: diff, vencedor: winner, equilibrio: breakEvenIpca(pre, real) };
 }
@@ -260,9 +260,9 @@ export type Fundamentals = {
 };
 export type CriterionFormat = "x" | "%" | "R$" | "n";
 type Criterion = {
-  id: string; nome: string; peso: number; valor: (f: Fundamentals) => number | null | undefined; fmt: CriterionFormat;
-  negativoZera?: boolean;
-} & ({ zero: number; cem: number; faixa?: undefined } | { faixa: [number, number, number, number]; zero?: undefined; cem?: undefined });
+  id: string; name: string; weight: number; value: (f: Fundamentals) => number | null | undefined; fmt: CriterionFormat;
+  negativeScoresZero?: boolean;
+} & ({ zero: number; hundred: number; range?: undefined } | { range: [number, number, number, number]; zero?: undefined; hundred?: undefined });
 
 // Cada critério vira nota de 0 a 100 por interpolação linear entre `zero` (nota 0) e `cem` (nota 100).
 // Vale para métrica em que subir é bom (zero < cem) e para a que é ruim (zero > cem, como dívida e P/L).
@@ -282,15 +282,15 @@ const numBR = (v: number, d = 2) => v.toFixed(d).replace(".", ",");
 const noAccent = (s: string | null | undefined) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const STOCK_CRITERIA: Criterion[] = [
-  { id: "pl", nome: "P/L", peso: 13, zero: 25, cem: 8, negativoZera: true, valor: f => f.pl, fmt: "x" },
-  { id: "pvp", nome: "P/VP", peso: 10, zero: 4, cem: 1, negativoZera: true, valor: f => f.pvp, fmt: "x" },
-  { id: "evEbitda", nome: "EV/EBITDA", peso: 9, zero: 15, cem: 5, negativoZera: true, valor: f => f.evEbitda, fmt: "x" },
-  { id: "roe", nome: "ROE", peso: 13, zero: 0, cem: 0.20, valor: f => f.roe, fmt: "%" },
-  { id: "roic", nome: "ROIC", peso: 10, zero: 0, cem: 0.15, valor: f => f.roic, fmt: "%" },
-  { id: "margem", nome: "Margem líquida", peso: 10, zero: 0, cem: 0.20, valor: f => f.margemLiq, fmt: "%" },
-  { id: "divida", nome: "Dívida líquida / patrimônio", peso: 10, zero: 3, cem: 0, valor: f => f.divLiqPatrim, fmt: "x" },
-  { id: "cresc", nome: "Crescimento da receita (5 anos)", peso: 10, zero: -0.10, cem: 0.15, valor: f => f.crescRec5a, fmt: "%" },
-  { id: "dy", nome: "Dividend yield", peso: 15, zero: 0, cem: 0.10, valor: f => f.dy, fmt: "%" },
+  { id: "pl", name: "P/L", weight: 13, zero: 25, hundred: 8, negativeScoresZero: true, value: f => f.pl, fmt: "x" },
+  { id: "pvp", name: "P/VP", weight: 10, zero: 4, hundred: 1, negativeScoresZero: true, value: f => f.pvp, fmt: "x" },
+  { id: "evEbitda", name: "EV/EBITDA", weight: 9, zero: 15, hundred: 5, negativeScoresZero: true, value: f => f.evEbitda, fmt: "x" },
+  { id: "roe", name: "ROE", weight: 13, zero: 0, hundred: 0.20, value: f => f.roe, fmt: "%" },
+  { id: "roic", name: "ROIC", weight: 10, zero: 0, hundred: 0.15, value: f => f.roic, fmt: "%" },
+  { id: "margem", name: "Margem líquida", weight: 10, zero: 0, hundred: 0.20, value: f => f.margemLiq, fmt: "%" },
+  { id: "divida", name: "Dívida líquida / patrimônio", weight: 10, zero: 3, hundred: 0, value: f => f.divLiqPatrim, fmt: "x" },
+  { id: "cresc", name: "Crescimento da receita (5 anos)", weight: 10, zero: -0.10, hundred: 0.15, value: f => f.crescRec5a, fmt: "%" },
+  { id: "dy", name: "Dividend yield", weight: 15, zero: 0, hundred: 0.10, value: f => f.dy, fmt: "%" },
 ];
 
 // FIIs de tijolo (imóveis físicos) são avaliados também por vacância, cap rate e diversificação.
@@ -301,19 +301,19 @@ const STOCK_CRITERIA: Criterion[] = [
 const FII_PB_RANGE: [number, number, number, number] = [0.5, 0.8, 1.0, 1.3];
 const FII_DY_RANGE: [number, number, number, number] = [0.04, 0.08, 0.12, 0.20];
 const PAPER_FII_CRITERIA: Criterion[] = [
-  { id: "dy", nome: "Dividend yield", peso: 30, faixa: FII_DY_RANGE, valor: f => f.dy, fmt: "%" },
-  { id: "pvp", nome: "P/VP", peso: 25, faixa: FII_PB_RANGE, negativoZera: true, valor: f => f.pvp, fmt: "x" },
-  { id: "ffo", nome: "FFO cobre o dividendo", peso: 25, zero: 0.6, cem: 1.0, valor: f => ratioFfo(f), fmt: "x" },
-  { id: "liq", nome: "Liquidez", peso: 20, zero: 100000, cem: 2000000, valor: f => f.liquidez, fmt: "R$" },
+  { id: "dy", name: "Dividend yield", weight: 30, range: FII_DY_RANGE, value: f => f.dy, fmt: "%" },
+  { id: "pvp", name: "P/VP", weight: 25, range: FII_PB_RANGE, negativeScoresZero: true, value: f => f.pvp, fmt: "x" },
+  { id: "ffo", name: "FFO cobre o dividendo", weight: 25, zero: 0.6, hundred: 1.0, value: f => ratioFfo(f), fmt: "x" },
+  { id: "liq", name: "Liquidez", weight: 20, zero: 100000, hundred: 2000000, value: f => f.liquidez, fmt: "R$" },
 ];
 const PROPERTY_FII_CRITERIA: Criterion[] = [
-  { id: "dy", nome: "Dividend yield", peso: 25, faixa: FII_DY_RANGE, valor: f => f.dy, fmt: "%" },
-  { id: "pvp", nome: "P/VP", peso: 20, faixa: FII_PB_RANGE, negativoZera: true, valor: f => f.pvp, fmt: "x" },
-  { id: "ffo", nome: "FFO cobre o dividendo", peso: 15, zero: 0.6, cem: 1.0, valor: f => ratioFfo(f), fmt: "x" },
-  { id: "liq", nome: "Liquidez", peso: 10, zero: 100000, cem: 2000000, valor: f => f.liquidez, fmt: "R$" },
-  { id: "vacancia", nome: "Vacância média", peso: 15, zero: 0.20, cem: 0, valor: f => f.vacancia, fmt: "%" },
-  { id: "capRate", nome: "Cap rate", peso: 10, zero: 0.05, cem: 0.10, valor: f => f.capRate, fmt: "%" },
-  { id: "imoveis", nome: "Número de imóveis", peso: 5, zero: 1, cem: 10, valor: f => f.imoveis, fmt: "n" },
+  { id: "dy", name: "Dividend yield", weight: 25, range: FII_DY_RANGE, value: f => f.dy, fmt: "%" },
+  { id: "pvp", name: "P/VP", weight: 20, range: FII_PB_RANGE, negativeScoresZero: true, value: f => f.pvp, fmt: "x" },
+  { id: "ffo", name: "FFO cobre o dividendo", weight: 15, zero: 0.6, hundred: 1.0, value: f => ratioFfo(f), fmt: "x" },
+  { id: "liq", name: "Liquidez", weight: 10, zero: 100000, hundred: 2000000, value: f => f.liquidez, fmt: "R$" },
+  { id: "vacancia", name: "Vacância média", weight: 15, zero: 0.20, hundred: 0, value: f => f.vacancia, fmt: "%" },
+  { id: "capRate", name: "Cap rate", weight: 10, zero: 0.05, hundred: 0.10, value: f => f.capRate, fmt: "%" },
+  { id: "imoveis", name: "Número de imóveis", weight: 5, zero: 1, hundred: 10, value: f => f.imoveis, fmt: "n" },
 ];
 
 // FFO / dividendo: acima de 1 o fundo distribui menos do que gera de caixa recorrente
@@ -333,22 +333,22 @@ export function fiiType(segment: string | null | undefined, { imoveis: propertie
   return "tijolo";
 }
 
-export type CriterionRow = { id: string; nome: string; peso: number; valor: number | null; fmt: CriterionFormat; nota: number | null };
+export type CriterionRow = { id: string; name: string; weight: number; value: number | null; fmt: CriterionFormat; score: number | null };
 // Avalia um conjunto de critérios. Retorna nota ponderada (0–100), cobertura (fração do peso com dado) e as linhas.
 function scoreOf(criteria: Criterion[], fund: Fundamentals) {
   const rows: CriterionRow[] = criteria.map(c => {
-    const v = c.valor(fund);
+    const v = c.value(fund);
     const absent = v == null || !isFinite(v) || v === 0;
     let score: number | null = null;
     if (!absent) {
-      score = c.negativoZera && v < 0 ? 0 : c.faixa ? bandScore(v, ...c.faixa) : linearScore(v, c.zero, c.cem);
+      score = c.negativeScoresZero && v < 0 ? 0 : c.range ? bandScore(v, ...c.range) : linearScore(v, c.zero, c.hundred);
     }
-    return { id: c.id, nome: c.nome, peso: c.peso, valor: absent ? null : v, fmt: c.fmt, nota: score == null ? null : Math.round(score) };
+    return { id: c.id, name: c.name, weight: c.weight, value: absent ? null : v, fmt: c.fmt, score: score == null ? null : Math.round(score) };
   });
-  const used = rows.filter((l): l is CriterionRow & { nota: number } => l.nota != null);
-  const totalWeight = criteria.reduce((a, c) => a + c.peso, 0);
-  const usedWeight = used.reduce((a, l) => a + l.peso, 0);
-  const score = used.length ? used.reduce((a, l) => a + l.nota * l.peso, 0) / usedWeight : null;
+  const used = rows.filter((l): l is CriterionRow & { score: number } => l.score != null);
+  const totalWeight = criteria.reduce((a, c) => a + c.weight, 0);
+  const usedWeight = used.reduce((a, l) => a + l.weight, 0);
+  const score = used.length ? used.reduce((a, l) => a + l.score * l.weight, 0) / usedWeight : null;
   return { nota: score == null ? null : Math.round(score), cobertura: usedWeight / totalWeight, criterios: rows };
 }
 
@@ -364,7 +364,7 @@ export function analyzeStock(f: Fundamentals) {
   return { kind: "acao" as const, tipo: "Ação", ...r, faixa: scoreBand(r.nota), alertas: alerts };
 }
 
-export function analyzeFii(f: Fundamentals, { nome: name }: { nome?: string | null } = {}) {
+export function analyzeFii(f: Fundamentals, { name }: { name?: string | null } = {}) {
   const kind = fiiType(f.segmento, { imoveis: f.imoveis, nome: name });
   const r = scoreOf(kind === "papel" ? PAPER_FII_CRITERIA : PROPERTY_FII_CRITERIA, f);
   const seg = noAccent(f.segmento);
@@ -422,33 +422,33 @@ export function classifySector(sector: string | null | undefined, industry: stri
 // Comparação dentro do setor (AUVP: "é impossível avaliar se uma empresa é boa ou ruim sem compará-la com outras do mesmo setor").
 // Para cada setor com 2 ou mais empresas, diz quem tem o melhor valor de cada indicador.
 // Zero é "sem dado" (Fundamentus); P/L e P/VP só contam quando positivos.
-export type SectorIndicator = { id: string; nome: string; campo: keyof Fundamentals & string; melhor: "menor" | "maior"; positivo?: boolean; fmt: "x" | "%" };
+export type SectorIndicator = { id: string; name: string; field: keyof Fundamentals & string; better: "menor" | "maior"; positiveOnly?: boolean; fmt: "x" | "%" };
 export const SECTOR_INDICATORS: SectorIndicator[] = [
-  { id: "pl", nome: "P/L", campo: "pl", melhor: "menor", positivo: true, fmt: "x" },
-  { id: "pvp", nome: "P/VP", campo: "pvp", melhor: "menor", positivo: true, fmt: "x" },
-  { id: "dy", nome: "DY", campo: "dy", melhor: "maior", fmt: "%" },
-  { id: "roe", nome: "ROE", campo: "roe", melhor: "maior", fmt: "%" },
-  { id: "margem", nome: "Margem líquida", campo: "margemLiq", melhor: "maior", fmt: "%" },
-  { id: "divida", nome: "Dív. líq./patrimônio", campo: "divLiqPatrim", melhor: "menor", fmt: "x" },
-  { id: "cresc", nome: "Cresc. receita 5a", campo: "crescRec5a", melhor: "maior", fmt: "%" },
+  { id: "pl", name: "P/L", field: "pl", better: "menor", positiveOnly: true, fmt: "x" },
+  { id: "pvp", name: "P/VP", field: "pvp", better: "menor", positiveOnly: true, fmt: "x" },
+  { id: "dy", name: "DY", field: "dy", better: "maior", fmt: "%" },
+  { id: "roe", name: "ROE", field: "roe", better: "maior", fmt: "%" },
+  { id: "margem", name: "Margem líquida", field: "margemLiq", better: "maior", fmt: "%" },
+  { id: "divida", name: "Dív. líq./patrimônio", field: "divLiqPatrim", better: "menor", fmt: "x" },
+  { id: "cresc", name: "Cresc. receita 5a", field: "crescRec5a", better: "maior", fmt: "%" },
 ];
-export type SectorItem = { ticker: string; setor?: string | null; fund?: Fundamentals | null };
+export type SectorItem = { ticker: string; sector?: string | null; fund?: Fundamentals | null };
 export function compareSector(items: SectorItem[]): { setor: string; tickers: string[]; melhores: Record<string, string[]> }[] {
   const groups = new Map<string, (SectorItem & { fund: Fundamentals })[]>();
   for (const it of items) {
-    if (!it.setor || !it.fund) continue;
-    if (!groups.has(it.setor)) groups.set(it.setor, []);
-    groups.get(it.setor)!.push(it as SectorItem & { fund: Fundamentals });
+    if (!it.sector || !it.fund) continue;
+    if (!groups.has(it.sector)) groups.set(it.sector, []);
+    groups.get(it.sector)!.push(it as SectorItem & { fund: Fundamentals });
   }
   const out: { setor: string; tickers: string[]; melhores: Record<string, string[]> }[] = [];
   for (const [sector, list] of groups) {
     if (list.length < 2) continue;
     const bestOnes: Record<string, string[]> = {};
     for (const ind of SECTOR_INDICATORS) {
-      const validItems = list.map(it => ({ t: it.ticker, v: it.fund[ind.campo] }))
-        .filter((x): x is { t: string; v: number } => typeof x.v === "number" && isFinite(x.v) && x.v !== 0 && (!ind.positivo || x.v > 0));
+      const validItems = list.map(it => ({ t: it.ticker, v: it.fund[ind.field] }))
+        .filter((x): x is { t: string; v: number } => typeof x.v === "number" && isFinite(x.v) && x.v !== 0 && (!ind.positiveOnly || x.v > 0));
       if (validItems.length < 2) continue;
-      const target = ind.melhor === "menor" ? Math.min(...validItems.map(x => x.v)) : Math.max(...validItems.map(x => x.v));
+      const target = ind.better === "menor" ? Math.min(...validItems.map(x => x.v)) : Math.max(...validItems.map(x => x.v));
       bestOnes[ind.id] = validItems.filter(x => x.v === target).map(x => x.t);
     }
     out.push({ setor: sector, tickers: list.map(it => it.ticker), melhores: bestOnes });
@@ -483,7 +483,7 @@ export function weekdays(a: string, b: string): number {
   return count;
 }
 
-export type FixedIncomeValue = { bruto: number; rend: number; ir: number; aliq: number; liquido: number; venceu: boolean };
+export type FixedIncomeValue = { gross: number; yieldValue: number; tax: number; taxRate: number; net: number; matured: boolean };
 // Valor estimado de um título "na curva" hoje (ou no vencimento, se já venceu), com CDI e IPCA reais do Banco Central
 export function fixedIncomeCalc(e: FixedIncomeHolding, rates: BcbRates, today: string): FixedIncomeValue {
   const end = e.venc && e.venc < today ? e.venc : today;
@@ -501,7 +501,7 @@ export function fixedIncomeCalc(e: FixedIncomeHolding, rates: BcbRates, today: s
   const calendarDays = (new Date(end).getTime() - new Date(e.data).getTime()) / 864e5;
   const taxRate = calendarDays <= 180 ? 0.225 : calendarDays <= 360 ? 0.20 : calendarDays <= 720 ? 0.175 : 0.15;
   const taxAmount = e.isento ? 0 : Math.max(0, yieldValue) * taxRate;
-  return { bruto: gross, rend: yieldValue, ir: taxAmount, aliq: e.isento ? 0 : taxRate, liquido: gross - taxAmount, venceu: end !== today };
+  return { gross, yieldValue, tax: taxAmount, taxRate: e.isento ? 0 : taxRate, net: gross - taxAmount, matured: end !== today };
 }
 
 // Premissas atuais: CDI anualizado do último dia e IPCA acumulado em 12 meses (% a.a.)
@@ -511,7 +511,7 @@ export function currentRates(rates: BcbRates): { cdi: number; ipca: number } {
   return { cdi: (Math.pow(1 + lastCdi / 100, 252) - 1) * 100, ipca: (ipca12 - 1) * 100 };
 }
 
-export type FixedIncomeProjectionData = { bruto: number; ir: number; liquido: number; venceAntes: boolean; end: string };
+export type FixedIncomeProjectionData = { gross: number; tax: number; net: number; maturesBefore: boolean; end: string };
 // Valor de um título numa data futura (líquido = o que você receberia resgatando nesse dia).
 // cfg: CDI e IPCA projetados (% a.a.) e se o que vencer antes é reaplicado a 100% do CDI.
 export function projectOne(e: FixedIncomeHolding, target: string, cfg: { cdi: number; ipca: number; reinvest: boolean }, rates: BcbRates, today: string): FixedIncomeProjectionData {
@@ -519,14 +519,14 @@ export function projectOne(e: FixedIncomeHolding, target: string, cfg: { cdi: nu
   const rCdi = Math.pow(1 + cfg.cdi / 100, 1 / 252) - 1;
   let gross: number, taxAmount: number, net: number, end: string;
   if (e.venc && e.venc <= today) { // já venceu
-    end = e.venc; gross = c.bruto; taxAmount = c.ir; net = c.liquido;
+    end = e.venc; gross = c.gross; taxAmount = c.tax; net = c.net;
   } else {
     end = e.venc && e.venc < target ? e.venc : target;
     const du = weekdays(today, end);
     const f = e.idx === "cdi" ? Math.pow(1 + rCdi * e.taxa / 100, du)
       : e.idx === "pre" ? Math.pow(1 + e.taxa / 100, du / 252)
       : Math.pow((1 + cfg.ipca / 100) * (1 + e.taxa / 100), du / 252);
-    gross = c.bruto * f;
+    gross = c.gross * f;
     taxAmount = e.isento ? 0 : Math.max(0, gross - e.aplicado) * incomeTaxRate(daysBetween(e.data, end));
     net = gross - taxAmount;
   }
@@ -534,7 +534,7 @@ export function projectOne(e: FixedIncomeHolding, target: string, cfg: { cdi: nu
   if (maturesBefore && cfg.reinvest) { // reaplica o líquido a 100% do CDI (tributável) até a data
     const base = net, b2 = base * Math.pow(1 + rCdi, weekdays(end, target));
     const taxAmount2 = Math.max(0, b2 - base) * incomeTaxRate(daysBetween(end, target));
-    return { bruto: b2, ir: taxAmount + taxAmount2, liquido: b2 - taxAmount2, venceAntes: maturesBefore, end };
+    return { gross: b2, tax: taxAmount + taxAmount2, net: b2 - taxAmount2, maturesBefore, end };
   }
-  return { bruto: gross, ir: taxAmount, liquido: net, venceAntes: maturesBefore, end };
+  return { gross, tax: taxAmount, net, maturesBefore, end };
 }

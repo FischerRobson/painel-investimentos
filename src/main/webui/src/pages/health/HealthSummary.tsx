@@ -8,9 +8,9 @@ const band = (n: number | null) => n == null ? "sem dados" : n >= 70 ? "boa" : n
 
 export function HealthSummary({ health: s, warnings }: { health: Health; warnings: string[] }) {
   const priorities = [
-    ...s.sinais.filter(x => x.severidade === "alta"),
-    ...s.subs.filter(x => x.nota != null && x.nota < 50 && x.acao).map(x => ({ id: x.id, ativo: undefined, titulo: x.nome, detalhe: x.acao! })),
-    ...s.sinais.filter(x => x.severidade === "media"),
+    ...s.signals.filter(x => x.severity === "alta"),
+    ...s.subs.filter(x => x.score != null && x.score < 50 && x.action).map(x => ({ id: x.id, asset: undefined, title: x.name, detail: x.action! })),
+    ...s.signals.filter(x => x.severity === "media"),
   ].slice(0, 5);
   return (
     <div className="panel">
@@ -19,22 +19,22 @@ export function HealthSummary({ health: s, warnings }: { health: Health; warning
       </div>
       {warnings.map(a => <div key={a} className="status" role="status">{a}</div>)}
       <Tiles>
-        <Tile label="Nota geral" value={<>{s.geral ?? "—"}<span className="muted" style={{ fontSize: 13 }}> / 100</span></>} tone={color(s.geral)} detail={band(s.geral)} />
+        <Tile label="Nota geral" value={<>{s.overall ?? "—"}<span className="muted" style={{ fontSize: 13 }}> / 100</span></>} tone={color(s.overall)} detail={band(s.overall)} />
         <Tile label="Investido" value={money(s.total)} detail="renda fixa, variável e cripto" />
-        <Tile label="Proventos (12 meses)" value={money(s.renda.proventos12m)} detail={s.renda.dyCarteira != null ? `${s.renda.dyCarteira.toFixed(1).replace(".", ",")}% da renda variável` : "—"} />
-        <Tile label="Reserva" value={s.reserva.atual != null ? s.reserva.atual.toFixed(1).replace(".", ",") + " meses" : "—"} detail={<>meta: {s.reserva.meses} meses · {money(s.reserva.liquidez)} em liquidez diária</>} />
+        <Tile label="Proventos (12 meses)" value={money(s.income.dividends12m)} detail={s.income.portfolioDy != null ? `${s.income.portfolioDy.toFixed(1).replace(".", ",")}% da renda variável` : "—"} />
+        <Tile label="Reserva" value={s.reserve.atual != null ? s.reserve.atual.toFixed(1).replace(".", ",") + " meses" : "—"} detail={<>meta: {s.reserve.months} meses · {money(s.reserve.liquid)} em liquidez diária</>} />
       </Tiles>
       <Table>
         <thead><tr><th className="txt-sm">Critério</th><th>Nota</th><th className="txt">Situação</th><th className="txt">O que fazer</th></tr></thead>
         <tbody>{s.subs.map(x => (
-          <tr key={x.id}><td className="txt-sm">{x.nome}</td><td className={color(x.nota)}><b>{x.nota ?? "—"}</b></td><td className="txt">{x.resumo}</td><td className="txt muted">{x.acao ?? "—"}</td></tr>
+          <tr key={x.id}><td className="txt-sm">{x.name}</td><td className={color(x.score)}><b>{x.score ?? "—"}</b></td><td className="txt">{x.summary}</td><td className="txt muted">{x.action ?? "—"}</td></tr>
         ))}</tbody>
       </Table>
       <div className="status" style={{ marginTop: 6 }}>Pesos da nota geral: reserva 20, concentração 20, qualidade 20, metas 15, FGC 15, vencimentos 10. O que não tem dado sai da média.</div>
       {priorities.length > 0 && <>
         <h3>Para olhar primeiro</h3>
         <ul className="saude-lista">{priorities.map(p => (
-          <li key={p.id}><b>{p.ativo ? `${p.ativo}: ` : ""}{p.titulo}.</b> <span className="muted">{p.detalhe}</span></li>
+          <li key={p.id}><b>{p.asset ? `${p.asset}: ` : ""}{p.title}.</b> <span className="muted">{p.detail}</span></li>
         ))}</ul>
       </>}
     </div>

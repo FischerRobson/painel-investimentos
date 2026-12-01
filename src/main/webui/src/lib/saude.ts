@@ -13,19 +13,19 @@ export type HealthPrefs = { metas: Record<TargetClass, number>; meses: number; c
 export const HEALTH_PREF: HealthPrefs = { metas: DEFAULT_TARGETS, meses: DEFAULT_RESERVE_MONTHS, candidatos: "", aporte: "", banda: DEFAULT_BAND, hist: {} };
 
 export type AssetRow = {
-  ticker: string; nome: string; kind: "acao" | "fii" | "cripto" | "exterior" | "rf"; valor: number; peso: number; nota: number | null; cobertura: number | null;
-  av: Evaluation | null; semOperacoes: boolean; incompleto: boolean; sinais: Signal[]; liquidoVenda: number | null;
+  ticker: string; name: string; kind: "acao" | "fii" | "cripto" | "exterior" | "rf"; value: number; weight: number; score: number | null; coverage: number | null;
+  evaluation: Evaluation | null; withoutTrades: boolean; incomplete: boolean; signals: Signal[]; netSaleValue: number | null;
 };
 export type Health = {
-  valores: Record<TargetClass, number>; linhas: ClassRow[]; total: number;
-  subs: SubScore[]; geral: number | null; reserva: ReturnType<typeof reserve> & { liquidez: number; meses: number };
-  fgc: ReturnType<typeof fgc>; venc: ReturnType<typeof maturities>;
-  ativos: AssetRow[]; sinais: Signal[]; trocas: Swap[];
-  aporte: { partes: ContributionPart[]; compras: Record<string, Purchase[]> } | null;
-  renda: { proventos12m: number; dyCarteira: number | null };
-  registro: MonthRecord;
-  vendaveis: Sellable[];
-  semCotacao: string[]; // ativos sem valor agora: com eles fora da conta, o rebalanceamento sairia errado
+  values: Record<TargetClass, number>; rows: ClassRow[]; total: number;
+  subs: SubScore[]; overall: number | null; reserve: ReturnType<typeof reserve> & { liquid: number; months: number };
+  fgc: ReturnType<typeof fgc>; maturing: ReturnType<typeof maturities>;
+  assets: AssetRow[]; signals: Signal[]; swaps: Swap[];
+  contribution: { parts: ContributionPart[]; purchases: Record<string, Purchase[]> } | null;
+  income: { dividends12m: number; portfolioDy: number | null };
+  record: MonthRecord;
+  sellables: Sellable[];
+  unquoted: string[]; // ativos sem valor agora: com eles fora da conta, o rebalanceamento sairia errado
 };
 
 export const monthOfDate = (iso: string) => iso.slice(0, 7);
@@ -34,33 +34,33 @@ const ORDER = { alta: 0, media: 1, info: 2 } as const;
 const countsInReserve = (t: { tipo: string; liquidezDiaria?: boolean; venc?: string | null }, today: string): boolean =>
   (t.tipo === "Tesouro Selic" || !!t.liquidezDiaria) && !(t.venc && t.venc <= today);
 
-export function computeHealth({ comp: composition, itens: items, rates, hoje: today, custoFixo: fixedCost, prefs, operacoes: trades, proventos: dividends }: {
-  comp: Composition; itens: Record<string, FundamentalsItem>; rates: BcbRates | null; hoje: string; custoFixo: number | null;
-  prefs: HealthPrefs; operacoes: Trade[]; proventos: Dividend[];
+export function computeHealth({ composition, items, rates, today, fixedCost, prefs, trades, dividends }: {
+  composition: Composition; items: Record<string, FundamentalsItem>; rates: BcbRates | null; today: string; fixedCost: number | null;
+  prefs: HealthPrefs; trades: Trade[]; dividends: Dividend[];
 }): Health {
   const cdi = rates?.cdi ?? [];
   const values = {
-    rf: composition.vRf, acao: composition.vAcoes - composition.vExt, fii: composition.vFiis, exterior: composition.vExt, cripto: composition.vCripto,
+    rf: composition.fixedIncomeValue, acao: composition.stocksValue - composition.foreignValue, fii: composition.fiisValue, exterior: composition.foreignValue, cripto: composition.cryptoValue,
   } as Record<TargetClass, number>;
   const allocation = computeAllocation(values, prefs.metas);
   const total = allocation.total;
   const weight = (v: number) => total ? v / total : 0;
-  const { posicoes: positions, realizados: realizedItems } = processTrades(trades);
+  const { positions, realized: realizedItems } = processTrades(trades);
   const month = monthOfDate(today);
-  const monthStockSales = realizedItems.filter(r => r.classe === "acao" && !r.dayTrade && monthOfDate(r.data) === month).reduce((s, r) => s + r.venda, 0);
+  const monthStockSales = realizedItems.filter(r => r.assetClass === "acao" && !r.dayTrade && monthOfDate(r.date) === month).reduce((s, r) => s + r.sale, 0);
   const earlier = (t: string) => Object.keys(prefs.hist).filter(m => m < month).sort().reverse().map(m => prefs.hist[m].ativos[t]).filter((n): n is number => n != null);
 
   const analyze = (t: string) => {
     const it = items[t], f = it?.fund;
     if (!f) return null;
-    return f.kind === "fii" ? analyzeFii(f, { nome: it.name }) : analyzeStock(f);
+    return f.kind === "fii" ? analyzeFii(f, { name: it.name }) : analyzeStock(f);
   };
-  const classOf = (t: string, fallback: AssetClass): AssetClass => positions[t]?.classe ?? fallback;
+  const classOf = (t: string, fallback: AssetClass): AssetClass => positions[t]?.assetClass ?? fallback;
   const SEVERE = ["dy", "ffo", "pvp", "nota"];
 
   const assets: AssetRow[] = [];
   const sellables: Sellable[] = [];
-  for (const r of [...composition.rv, ...composition.cr]) {
+  for (const r of [...composition.equities, ...composition.cryptoRows]) {
     if (!r.value) continue;
     const crypto = r.kind === "cr", fii = r.type === "FII", ext = r.type === "Exterior";
     const kind: AssetRow["kind"] = crypto ? "cripto" : fii ? "fii" : ext ? "exterior" : "acao";
@@ -68,87 +68,87 @@ export function computeHealth({ comp: composition, itens: items, rates, hoje: to
     const hasOps = trades.some(o => o.ativo === r.t);
     const assetClass = classOf(r.t, crypto ? "cripto" : fii ? "fii" : ext ? "exterior" : "acao");
     // sem ops, o custo é desconhecido; com ops, o IR de vender hoje (sem a isenção) desconta do valor para comparar com o CDI líquido
-    const sale = hasOps && position ? costToSell(assetClass, position.custo, r.value, Infinity) : null;
-    const { fluxos: cashFlows, incompleto: incomplete } = assetCashFlows(trades, dividends, r.t);
-    const av = hasOps && sale ? evaluateCashFlows(cashFlows, sale.liquido, cdi, today) : null;
+    const sale = hasOps && position ? costToSell(assetClass, position.cost, r.value, Infinity) : null;
+    const { cashFlows, incomplete } = assetCashFlows(trades, dividends, r.t);
+    const av = hasOps && sale ? evaluateCashFlows(cashFlows, sale.net, cdi, today) : null;
     const score = a?.nota ?? null;
     const signals = assetSignals({
-      ticker: r.t, kind: fii ? "fii" : crypto || ext ? "outro" : "acao", nota: score, notasAnteriores: earlier(r.t), peso: weight(r.value),
-      fund: it?.fund ?? null, preco: r.price, av,
+      ticker: r.t, kind: fii ? "fii" : crypto || ext ? "outro" : "acao", score, previousScores: earlier(r.t), weight: weight(r.value),
+      fund: it?.fund ?? null, price: r.price, evaluation: av,
     });
     sellables.push({
-      id: r.t, nome: r.t, classe: kind as TargetClass, valor: r.value, nota: score, unidades: r.q, fracionavel: crypto, classeIR: assetClass,
-      custo: hasOps && position ? position.custo : null, irRetido: 0, reserva: false, bloqueio: null,
-      aviso: incomplete ? "o preço médio vem do saldo inicial lançado: confira antes de vender" : null,
+      id: r.t, name: r.t, assetClass: kind as TargetClass, value: r.value, score, units: r.q, fractional: crypto, taxClass: assetClass,
+      cost: hasOps && position ? position.cost : null, withheldTax: 0, reserve: false, block: null,
+      warning: incomplete ? "o preço médio vem do saldo inicial lançado: confira antes de vender" : null,
     });
-    assets.push({ ticker: r.t, nome: it?.name ?? r.t, kind, valor: r.value, peso: weight(r.value), nota: score, cobertura: a?.cobertura ?? null, av, semOperacoes: !hasOps, incompleto: incomplete, sinais: signals, liquidoVenda: sale?.liquido ?? null });
+    assets.push({ ticker: r.t, name: it?.name ?? r.t, kind, value: r.value, weight: weight(r.value), score, coverage: a?.cobertura ?? null, evaluation: av, withoutTrades: !hasOps, incomplete, signals, netSaleValue: sale?.net ?? null });
   }
 
-  for (const t of composition.rf) {
+  for (const t of composition.fixedIncomeRows) {
     if (!t.calc) continue;
-    const amount = t.calc.liquido;
-    const av = evaluateCashFlows([{ data: t.data, valor: -t.aplicado }], amount, cdi, today);
+    const amount = t.calc.net;
+    const av = evaluateCashFlows([{ date: t.data, amount: -t.aplicado }], amount, cdi, today);
     const signals = rates ? fixedIncomeSignals(t, rates, today, amount) : [];
     const matured = !!t.venc && t.venc <= today, treasury = t.tipo.startsWith("Tesouro");
     sellables.push({
-      id: t.id, nome: t.nome, classe: "rf", valor: amount, nota: null, unidades: null, fracionavel: false, classeIR: null, custo: null,
-      irRetido: t.calc.ir, reserva: countsInReserve(t, today),
-      bloqueio: matured || treasury || t.liquidezDiaria ? null : "título sem liquidez diária (só sai no vencimento)",
-      aviso: !matured && treasury && t.tipo !== "Tesouro Selic" ? "valor na curva: antes do vencimento o preço é o de mercado (veja Marcação a mercado)" : null,
+      id: t.id, name: t.nome, assetClass: "rf", value: amount, score: null, units: null, fractional: false, taxClass: null, cost: null,
+      withheldTax: t.calc.tax, reserve: countsInReserve(t, today),
+      block: matured || treasury || t.liquidezDiaria ? null : "título sem liquidez diária (só sai no vencimento)",
+      warning: !matured && treasury && t.tipo !== "Tesouro Selic" ? "valor na curva: antes do vencimento o preço é o de mercado (veja Marcação a mercado)" : null,
     });
-    assets.push({ ticker: t.nome, nome: t.nome, kind: "rf", valor: amount, peso: weight(amount), nota: null, cobertura: null, av, semOperacoes: false, incompleto: false, sinais: signals, liquidoVenda: amount });
+    assets.push({ ticker: t.nome, name: t.nome, kind: "rf", value: amount, weight: weight(amount), score: null, coverage: null, evaluation: av, withoutTrades: false, incomplete: false, signals, netSaleValue: amount });
   }
 
   const rv = assets.filter(a => a.kind === "acao" || a.kind === "fii" || a.kind === "exterior" || a.kind === "cripto");
-  const largestAsset = Math.max(0, ...rv.map(a => a.peso));
+  const largestAsset = Math.max(0, ...rv.map(a => a.weight));
   const bySector = new Map<string, number>();
   for (const a of assets.filter(x => x.kind === "acao")) {
     const s = items[a.ticker]?.sector;
-    if (s) bySector.set(s, (bySector.get(s) ?? 0) + a.peso);
+    if (s) bySector.set(s, (bySector.get(s) ?? 0) + a.weight);
   }
   const [maxSector, largestSector] = [...bySector.entries()].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
 
-  const liquidity = composition.rf.filter(t => t.calc && countsInReserve(t, today)).reduce((s, t) => s + t.calc!.liquido, 0);
-  const res = { ...reserve(liquidity, fixedCost ?? 0, prefs.meses), liquidez: liquidity, meses: prefs.meses };
-  const fg = fgc(composition.rf.filter(t => t.calc).map(t => ({ instituicao: t.instituicao, tipo: t.tipo, valor: t.calc!.liquido })));
-  const maturity = maturities(composition.rf.filter(t => t.calc).map(t => ({ venc: t.venc, valor: t.calc!.liquido })));
-  const withScore = assets.filter(a => a.nota != null);
-  const scoreValue = withScore.reduce((s, a) => s + a.valor, 0);
-  const quality = scoreValue ? Math.round(withScore.reduce((s, a) => s + a.nota! * a.valor, 0) / scoreValue) : null;
+  const liquidity = composition.fixedIncomeRows.filter(t => t.calc && countsInReserve(t, today)).reduce((s, t) => s + t.calc!.net, 0);
+  const res = { ...reserve(liquidity, fixedCost ?? 0, prefs.meses), liquid: liquidity, months: prefs.meses };
+  const fg = fgc(composition.fixedIncomeRows.filter(t => t.calc).map(t => ({ instituicao: t.instituicao, tipo: t.tipo, valor: t.calc!.net })));
+  const maturity = maturities(composition.fixedIncomeRows.filter(t => t.calc).map(t => ({ venc: t.venc, valor: t.calc!.net })));
+  const withScore = assets.filter(a => a.score != null);
+  const scoreValue = withScore.reduce((s, a) => s + a.value, 0);
+  const quality = scoreValue ? Math.round(withScore.reduce((s, a) => s + a.score! * a.value, 0) / scoreValue) : null;
   const coveredScore = total ? scoreValue / total : 0;
 
   const R = (v: number) => "R$ " + v.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
   const P = (v: number) => (v * 100).toFixed(0) + "%";
   const subs: SubScore[] = [
     {
-      id: "reserva", nome: "Reserva de emergência", peso: 20, nota: fixedCost ? res.nota : null,
-      resumo: fixedCost ? `${res.atual!.toFixed(1).replace(".", ",")} de ${prefs.meses} meses dos custos fixos (${R(fixedCost)}/mês) em liquidez diária` : "Sem custos fixos no Orçamento para medir",
-      acao: fixedCost ? (res.falta > 0 ? `Faltam ${R(res.falta)} em Tesouro Selic ou título com liquidez diária.` : null) : "Lance seus custos fixos no Orçamento (área Custos fixos).",
+      id: "reserva", name: "Reserva de emergência", weight: 20, score: fixedCost ? res.nota : null,
+      summary: fixedCost ? `${res.atual!.toFixed(1).replace(".", ",")} de ${prefs.meses} meses dos custos fixos (${R(fixedCost)}/mês) em liquidez diária` : "Sem custos fixos no Orçamento para medir",
+      action: fixedCost ? (res.falta > 0 ? `Faltam ${R(res.falta)} em Tesouro Selic ou título com liquidez diária.` : null) : "Lance seus custos fixos no Orçamento (área Custos fixos).",
     },
     {
-      id: "concentracao", nome: "Concentração", peso: 20, nota: rv.length ? concentrationScore(largestAsset, largestSector) : null,
-      resumo: rv.length ? `Maior ativo: ${P(largestAsset)} da carteira${maxSector ? `; maior setor de ações: ${maxSector}, ${P(largestSector)}` : ""}` : "Sem renda variável",
-      acao: largestAsset > 0.15 ? `Um ativo passa de 15%: direcione os aportes para outros.` : largestSector > 0.35 ? `O setor ${maxSector} passa de 35% da carteira.` : null,
+      id: "concentracao", name: "Concentração", weight: 20, score: rv.length ? concentrationScore(largestAsset, largestSector) : null,
+      summary: rv.length ? `Maior ativo: ${P(largestAsset)} da carteira${maxSector ? `; maior setor de ações: ${maxSector}, ${P(largestSector)}` : ""}` : "Sem renda variável",
+      action: largestAsset > 0.15 ? `Um ativo passa de 15%: direcione os aportes para outros.` : largestSector > 0.35 ? `O setor ${maxSector} passa de 35% da carteira.` : null,
     },
     {
-      id: "metas", nome: "Alinhamento às metas", peso: 15, nota: total ? targetsScore(allocation.linhas) : null,
-      resumo: total ? `Desvio médio de ${(allocation.linhas.reduce((s, l) => s + Math.abs(l.desvio), 0) / allocation.linhas.length).toFixed(1).replace(".", ",")} p.p. entre as classes` : "Carteira vazia",
-      acao: total ? "Aportes novos corrigem o desvio sem vender nada (veja “Onde aportar”)." : null,
+      id: "metas", name: "Alinhamento às metas", weight: 15, score: total ? targetsScore(allocation.rows) : null,
+      summary: total ? `Desvio médio de ${(allocation.rows.reduce((s, l) => s + Math.abs(l.deviation), 0) / allocation.rows.length).toFixed(1).replace(".", ",")} p.p. entre as classes` : "Carteira vazia",
+      action: total ? "Aportes novos corrigem o desvio sem vender nada (veja “Onde aportar”)." : null,
     },
     {
-      id: "qualidade", nome: "Qualidade dos ativos", peso: 20, nota: quality,
-      resumo: quality != null ? `Nota média ${quality} (ponderada pelo valor; ${P(coveredScore)} da carteira tem nota)` : "Nenhum ativo com indicadores do Fundamentus",
-      acao: quality != null && quality < 60 ? "Veja os ativos de nota baixa em “Quem está compensando” e “Trocas”." : null,
+      id: "qualidade", name: "Qualidade dos ativos", weight: 20, score: quality,
+      summary: quality != null ? `Nota média ${quality} (ponderada pelo valor; ${P(coveredScore)} da carteira tem nota)` : "Nenhum ativo com indicadores do Fundamentus",
+      action: quality != null && quality < 60 ? "Veja os ativos de nota baixa em “Quem está compensando” e “Trocas”." : null,
     },
     {
-      id: "fgc", nome: "Limite do FGC", peso: 15, nota: fg.coberto > 0 ? Math.round(linearScore(fg.excesso / fg.coberto, 0.3, 0)) : null,
-      resumo: fg.coberto > 0 ? (fg.excesso > 0 ? `${R(fg.excesso)} acima de R$ 250 mil em ${fg.linhas.filter(l => l.excesso > 0).length} instituição(ões)` : "Nenhuma instituição passa de R$ 250 mil") + (fg.semInstituicao ? `; ${R(fg.semInstituicao)} sem instituição informada` : "") : "Sem CDB, LCI ou LCA",
-      acao: fg.excesso > 0 ? "Divida o excedente em outra instituição ou use Tesouro Direto, que não depende do FGC." : fg.semInstituicao ? "Informe o banco de cada título para checar o limite." : null,
+      id: "fgc", name: "Limite do FGC", weight: 15, score: fg.coberto > 0 ? Math.round(linearScore(fg.excesso / fg.coberto, 0.3, 0)) : null,
+      summary: fg.coberto > 0 ? (fg.excesso > 0 ? `${R(fg.excesso)} acima de R$ 250 mil em ${fg.linhas.filter(l => l.excessAmount > 0).length} instituição(ões)` : "Nenhuma instituição passa de R$ 250 mil") + (fg.semInstituicao ? `; ${R(fg.semInstituicao)} sem instituição informada` : "") : "Sem CDB, LCI ou LCA",
+      action: fg.excesso > 0 ? "Divida o excedente em outra instituição ou use Tesouro Direto, que não depende do FGC." : fg.semInstituicao ? "Informe o banco de cada título para checar o limite." : null,
     },
     {
-      id: "vencimentos", nome: "Vencimentos", peso: 10, nota: maturity.titulos >= 2 ? Math.round(linearScore(maturity.maior, 1, 0.4)) : null,
-      resumo: maturity.titulos >= 2 ? `Maior ano de vencimento concentra ${P(maturity.maior)} da renda fixa` : "Menos de 2 títulos com vencimento",
-      acao: maturity.maior > 0.6 && maturity.titulos >= 2 ? "Espalhe os próximos vencimentos (escada) para não reaplicar tudo numa taxa só." : null,
+      id: "vencimentos", name: "Vencimentos", weight: 10, score: maturity.titulos >= 2 ? Math.round(linearScore(maturity.maior, 1, 0.4)) : null,
+      summary: maturity.titulos >= 2 ? `Maior ano de vencimento concentra ${P(maturity.maior)} da renda fixa` : "Menos de 2 títulos com vencimento",
+      action: maturity.maior > 0.6 && maturity.titulos >= 2 ? "Espalhe os próximos vencimentos (escada) para não reaplicar tudo numa taxa só." : null,
     },
   ];
   const overall = overallScore(subs);
@@ -161,39 +161,39 @@ export function computeHealth({ comp: composition, itens: items, rates, hoje: to
     const kind: "acao" | "fii" = f.kind === "fii" ? "fii" : "acao";
     const held = assets.find(x => x.ticker === t);
     const position = positions[t];
-    const signals = held?.sinais ?? assetSignals({ ticker: t, kind, nota: a?.nota ?? null, peso: 0, fund: f, preco: it.price });
+    const signals = held?.signals ?? assetSignals({ ticker: t, kind, score: a?.nota ?? null, weight: 0, fund: f, price: it.price });
     return [{
-      ticker: t, kind, setor: it.sector ?? null, tipoFii: kind === "fii" ? fiiType(f.segmento, { imoveis: f.imoveis, nome: it.name }) : null,
-      nota: a?.nota ?? null, dy: f.dy ?? 0, preco: it.price ?? 0, valor: held?.valor ?? 0, custo: position?.custo ?? held?.valor ?? 0,
-      classe: classOf(t, kind), graves: signals.filter(s => SEVERE.some(g => s.id.endsWith("-" + g))).length, peso: held?.peso ?? 0,
-      tem: !!held, veredicto: held?.av?.veredicto, semCusto: !!held && (held.semOperacoes || !position),
+      ticker: t, kind, sector: it.sector ?? null, fiiType: kind === "fii" ? fiiType(f.segmento, { imoveis: f.imoveis, nome: it.name }) : null,
+      score: a?.nota ?? null, dy: f.dy ?? 0, price: it.price ?? 0, value: held?.value ?? 0, cost: position?.cost ?? held?.value ?? 0,
+      assetClass: classOf(t, kind), severe: signals.filter(s => SEVERE.some(g => s.id.endsWith("-" + g))).length, weight: held?.weight ?? 0,
+      owned: !!held, verdict: held?.evaluation?.verdict, noCost: !!held && (held.withoutTrades || !position),
       pvp: f.pvp ?? null, margemGraham: kind === "acao" && f.pl && f.pvp && it.price ? grahamPrice(it.price, f.pl, f.pvp)?.margem ?? null : null,
     }];
   });
   const swaps = suggestSwaps(analyzed, monthStockSales);
 
   const contributionAmount = Number(prefs.aporte.replace(",", "."));
-  let contribution: Health["aporte"] = null;
+  let contribution: Health["contribution"] = null;
   if (contributionAmount > 0 && total >= 0) {
     const parts = contributionPlan(contributionAmount, values, prefs.metas, res.falta);
     const purchases: Record<string, Purchase[]> = {};
     for (const k of ["acao", "fii"] as const) {
-      const part = parts.find(p => p.classe === k)!;
-      if (part.valor <= 0) continue;
+      const part = parts.find(p => p.assetClass === k)!;
+      if (part.amount <= 0) continue;
       const candidates: Candidate[] = analyzed.filter(x => x.kind === k).map(x => ({
-        ticker: x.ticker, kind: x.kind, nota: x.nota, preco: x.preco, peso: x.peso, graves: x.graves, setor: x.setor, margemGraham: x.margemGraham, pvp: x.pvp, tem: x.tem,
+        ticker: x.ticker, kind: x.kind, score: x.score, price: x.price, weight: x.weight, severe: x.severe, sector: x.sector, grahamMargin: x.margemGraham, pvp: x.pvp, owned: x.owned,
       }));
-      purchases[k] = chooseAssets(candidates, part.valor);
+      purchases[k] = chooseAssets(candidates, part.amount);
     }
-    contribution = { partes: parts, compras: purchases };
+    contribution = { parts, purchases };
   }
 
-  const equityValue = composition.vAcoes + composition.vFiis;
-  const income = { proventos12m: composition.div12, dyCarteira: equityValue ? composition.div12 / equityValue * 100 : null };
+  const equityValue = composition.stocksValue + composition.fiisValue;
+  const income = { dividends12m: composition.div12, portfolioDy: equityValue ? composition.div12 / equityValue * 100 : null };
 
-  const signals = assets.flatMap(a => a.sinais).sort((a, b) => ORDER[a.severidade] - ORDER[b.severidade]);
-  const record: MonthRecord = { geral: overall, ativos: Object.fromEntries(assets.filter(a => a.nota != null).map(a => [a.ticker, a.nota!])) };
+  const signals = assets.flatMap(a => a.signals).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  const record: MonthRecord = { geral: overall, ativos: Object.fromEntries(assets.filter(a => a.score != null).map(a => [a.ticker, a.score!])) };
   void has; void TARGET_CLASSES;
-  const unquoted = [...[...composition.rv, ...composition.cr].filter(r => r.q > 0 && r.value == null).map(r => r.t), ...composition.rf.filter(t => !t.calc).map(t => t.nome)];
-  return { valores: values, linhas: allocation.linhas, total, subs, geral: overall, reserva: res, fgc: fg, venc: maturity, ativos: assets, sinais: signals, trocas: swaps, aporte: contribution, renda: income, registro: record, vendaveis: sellables, semCotacao: unquoted };
+  const unquoted = [...[...composition.equities, ...composition.cryptoRows].filter(r => r.q > 0 && r.value == null).map(r => r.t), ...composition.fixedIncomeRows.filter(t => !t.calc).map(t => t.nome)];
+  return { values, rows: allocation.rows, total, subs, overall, reserve: res, fgc: fg, maturing: maturity, assets, signals, swaps, contribution, income, record, sellables, unquoted };
 }

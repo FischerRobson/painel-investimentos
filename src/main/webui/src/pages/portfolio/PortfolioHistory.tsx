@@ -63,7 +63,7 @@ export function PortfolioHistory({ history: gross, kinds }: { history: Record<st
   const x = (d: string) => new Date(d + "T12:00:00").getTime();
   const marked = new Set(days.flatMap((d, i) => snapshotScore(hist[d]) ? [i] : []));
   const withPositions = [...(dates.data ?? [])].reverse();
-  const twr = returnWithoutContributions(days.map(d => ({ data: d, valor: hist[d].i })), doc);
+  const twr = returnWithoutContributions(days.map(d => ({ date: d, value: hist[d].i })), doc);
 
   return (
     <div className="panel"><h2>Evolução do patrimônio</h2>
@@ -81,7 +81,7 @@ export function PortfolioHistory({ history: gross, kinds }: { history: Record<st
           ], {
             fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230,
             tipFooter: i => { const n = snapshotScore(hist[days[i]]); return n ? "⚠ " + n : "Clique para ver as posições"; },
-            aoClicar: i => setDay(days[i]),
+            onClick: i => setDay(days[i]),
           })} />
       {flagged.length > 0 && <>
         <div className="hint" style={{ marginTop: 8 }}>Quando uma cotação falha na hora da foto, o painel usa o último valor conhecido e marca o dia:</div>
@@ -101,9 +101,9 @@ export function PortfolioHistory({ history: gross, kinds }: { history: Record<st
 
 // Retorno da carteira sem contar o dinheiro que entrou ou saiu (compras, vendas, proventos, aplicações e resgates).
 // Só faz sentido com as operações lançadas: sem elas, cada compra pareceria rendimento.
-function returnWithoutContributions(points: { data: string; valor: number }[], doc: ReturnType<typeof usePortfolio>["doc"]) {
+function returnWithoutContributions(points: { date: string; value: number }[], doc: ReturnType<typeof usePortfolio>["doc"]) {
   if (!doc?.operacoes?.length) return { total: null };
-  const withOps = governed(doc.operacoes).rf;
+  const withOps = governed(doc.operacoes).fixedIncome;
   const rf = ((doc.rendaFixa ?? []) as FixedIncomeHolding[]).filter(t => !withOps.has(t.id)).map(t => ({ data: t.data, aplicado: t.aplicado }));
   return profitability(points, cashFlowsFromTrades(doc.operacoes, doc.proventos ?? [], rf));
 }
@@ -127,7 +127,7 @@ const grossNet = (gross: number | undefined, netValue: number) => gross != null 
 
 function PositionsTable({ d, previous, kinds }: { d: DayPositionsData; previous?: DayPositionsData; kinds: Record<string, string> }) {
   const { doc } = usePortfolio();
-  const classes = Object.fromEntries(Object.values(processTrades(doc?.operacoes ?? []).posicoes).map(p => [p.ativo, p.classe]));
+  const classes = Object.fromEntries(Object.values(processTrades(doc?.operacoes ?? []).positions).map(p => [p.asset, p.assetClass]));
   const groups = groupPositions(d.positions, classes, kinds);
   const before = new Map((previous?.positions ?? []).map(l => [l.key, l]));
   // o bruto do dia anterior vem do arquivo daquele dia (0 se o título ainda não existia)
@@ -138,16 +138,16 @@ function PositionsTable({ d, previous, kinds }: { d: DayPositionsData; previous?
       <thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço</th><th>PV</th><th>PPV</th><th>PnL do dia</th></tr></thead>
       {groups.map(g => {
         const rf = g.id === "rf";
-        const total = (f: (l: PositionRow) => number | undefined) => g.linhas.every(l => f(l) != null) ? g.linhas.reduce((t, l) => t + f(l)!, 0) : undefined;
+        const total = (f: (l: PositionRow) => number | undefined) => g.rows.every(l => f(l) != null) ? g.rows.reduce((t, l) => t + f(l)!, 0) : undefined;
         return (
-          <tbody key={g.id} aria-label={g.nome}>
+          <tbody key={g.id} aria-label={g.name}>
             <tr className="grupo">
-              <th scope="rowgroup" colSpan={3}>{g.nome}</th>
+              <th scope="rowgroup" colSpan={3}>{g.name}</th>
               <th>{rf ? grossNet(total(l => l.gross), g.pv) : money(g.pv)}</th>
               <th>{rf ? grossNet(total(grossBefore), g.ppv) : money(g.ppv)}</th>
               <th><SignedMoney value={g.pnl} /></th>
             </tr>
-            {g.linhas.map(l => {
+            {g.rows.map(l => {
               const taxChanged = rf && l.taxRate != null && bandBefore.get(l.key) != null && bandBefore.get(l.key) !== l.taxRate;
               return (
                 <tr key={l.key}>

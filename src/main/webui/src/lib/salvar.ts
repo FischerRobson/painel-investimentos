@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from "react";
 
-export type SaveState = { estado: "" | "pendente" | "ok" | "erro"; msg?: string };
+export type SaveState = { status: "" | "pendente" | "ok" | "erro"; msg?: string };
 
-let current: SaveState = { estado: "" };
+let current: SaveState = { status: "" };
 let okTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
 export const saveStore = {
   get: (): SaveState => current,
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
-  definir(s: SaveState): void {
+  set(s: SaveState): void {
     clearTimeout(okTimer);
     current = s;
     listeners.forEach(fn => fn());
-    if (s.estado === "ok") okTimer = setTimeout(() => { if (current === s) saveStore.definir({ estado: "" }); }, 2500);
+    if (s.status === "ok") okTimer = setTimeout(() => { if (current === s) saveStore.set({ status: "" }); }, 2500);
   },
 };
 
@@ -27,11 +27,11 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushPendingWrites(); });
   window.addEventListener("beforeunload", e => {
     flushPendingWrites();
-    if (current.estado === "pendente") e.preventDefault();
+    if (current.status === "pendente") e.preventDefault();
   });
 }
 
 export const useSaveStatus = (): SaveState => useSyncExternalStore(saveStore.subscribe, saveStore.get);
 
 export const saveText = (s: SaveState): string =>
-  ({ pendente: "Salvando…", ok: "Salvo ✓", erro: "Erro ao salvar: " + (s.msg ?? ""), "": "" })[s.estado];
+  ({ pendente: "Salvando…", ok: "Salvo ✓", erro: "Erro ao salvar: " + (s.msg ?? ""), "": "" })[s.status];

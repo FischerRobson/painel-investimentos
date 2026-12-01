@@ -37,7 +37,7 @@ export function App({ session }: { session: Session }) {
       <Route element={<Layout session={session} />}>
         <Route index element={<Navigate to="/carteira" replace />} />
         {PAGES.map(p => (
-          <Route key={p.id} path={p.caminho} element={PAGE[p.id]} />
+          <Route key={p.id} path={p.path} element={PAGE[p.id]} />
         ))}
         <Route path="/orcamento/vr" element={<MealVoucher />} />
         <Route path="/orcamento/:mes/fechamento" element={<MonthlyClosing />} />

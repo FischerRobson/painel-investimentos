@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { registerFlush, saveStore } from "./salvar";
 
-afterEach(() => saveStore.definir({ estado: "" }));
+afterEach(() => saveStore.set({ status: "" }));
 
 const leave = () => {
   const event = new Event("beforeunload", { cancelable: true });
@@ -12,7 +12,7 @@ const leave = () => {
 it("flushes pending writes and asks before leaving while a save is pending", () => {
   const flush = vi.fn();
   registerFlush(flush);
-  saveStore.definir({ estado: "pendente" });
+  saveStore.set({ status: "pendente" });
   expect(leave().defaultPrevented).toBe(true);
   expect(flush).toHaveBeenCalled();
 });

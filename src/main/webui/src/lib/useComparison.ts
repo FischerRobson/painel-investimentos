@@ -23,13 +23,13 @@ export function useComparison(c: Composition, range: string, asset: boolean, rea
     },
   });
   // A conta usa os pesos de agora: mudar uma quantidade já muda o resultado
-  const weights = JSON.stringify([c.rv.map(r => [r.t, r.value, r.cur, r.type]), c.cr.map(r => [r.t, r.value]), c.mo.map(r => [r.c, r.value]),
-    c.rf.map(r => [r.id, r.calc?.liquido, r.idx, r.taxa]), readyItems?.map(i => [i.ticker, i.points?.length, i.points?.at(-1)?.[1]])]);
-  const calc = useMemo((): { d: Comparison | null; erro: string | null } => {
-    if (!q.data) return { d: null, erro: q.isError ? ERROR : null };
-    try { return { d: computeComparison(q.data.bench, readyItems ?? q.data.items, c), erro: null }; }
-    catch { return { d: null, erro: ERROR }; }
+  const weights = JSON.stringify([c.equities.map(r => [r.t, r.value, r.cur, r.type]), c.cryptoRows.map(r => [r.t, r.value]), c.currencyRows.map(r => [r.c, r.value]),
+    c.fixedIncomeRows.map(r => [r.id, r.calc?.net, r.idx, r.taxa]), readyItems?.map(i => [i.ticker, i.points?.length, i.points?.at(-1)?.[1]])]);
+  const calc = useMemo((): { d: Comparison | null; error: string | null } => {
+    if (!q.data) return { d: null, error: q.isError ? ERROR : null };
+    try { return { d: computeComparison(q.data.bench, readyItems ?? q.data.items, c), error: null }; }
+    catch { return { d: null, error: ERROR }; }
     // c muda junto com pesos; a conta só refaz quando os pesos ou os dados mudam
   }, [q.data, q.isError, weights]);
-  return { ...calc, carregando: asset && !calc.d && !calc.erro, versao: `${range}|${q.dataUpdatedAt}|${weights}` };
+  return { ...calc, carregando: asset && !calc.d && !calc.error, versao: `${range}|${q.dataUpdatedAt}|${weights}` };
 }

@@ -63,12 +63,12 @@ export function reversal(o: Trade, { id, data, motivo: reason }: { id: string; d
 }
 const HAS_DAY_TRADE: AssetClass[] = ["acao", "fii", "etf", "bdr"];
 
-export type Position = { ativo: string; classe: AssetClass; qtd: number; custo: number; pm: number; realizado: number };
+export type Position = { asset: string; assetClass: AssetClass; qty: number; cost: number; averagePrice: number; realized: number };
 export type Realized = {
-  data: string; ativo: string; classe: AssetClass; qtd: number;
-  venda: number;   // valor bruto da venda (qtd × preço × câmbio): é o que conta para os limites de isenção
-  liquido: number; // venda − taxas
-  custo: number; lucro: number; dayTrade: boolean;
+  date: string; asset: string; assetClass: AssetClass; qty: number;
+  sale: number;   // valor bruto da venda (qtd × preço × câmbio): é o que conta para os limites de isenção
+  net: number; // venda − taxas
+  cost: number; profit: number; dayTrade: boolean;
 };
 
 const EPS = 1e-9;
@@ -77,7 +77,7 @@ const inBrl = (o: Trade) => (o.preco ?? 0) * (o.cambio ?? 1);
 // Percorre as operações em ordem de data e devolve as posições, as vendas realizadas e os avisos (vender mais do que tem).
 // ate: considera só as operações até essa data (inclusive), para a posição em 31/12.
 // Só ações, FIIs, ETFs, BDRs, exterior e cripto; estornos e operações estornadas ficam de fora.
-export function processTrades(allOnes: Trade[], until?: string): { posicoes: Record<string, Position>; realizados: Realized[]; alertas: string[] } {
+export function processTrades(allOnes: Trade[], until?: string): { positions: Record<string, Position>; realized: Realized[]; alerts: string[] } {
   const ops = effectiveTrades(allOnes).filter(isEquity) as EquityTrade[];
   const positions: Record<string, Position> = {};
   const realizedItems: Realized[] = [];
@@ -92,13 +92,13 @@ export function processTrades(allOnes: Trade[], until?: string): { posicoes: Rec
     const day = byDay.get(k)!;
     const { data, ativo: asset } = day[0];
     const assetClass = day[day.length - 1].classe;
-    const p = positions[asset] ??= { ativo: asset, classe: assetClass, qtd: 0, custo: 0, pm: 0, realizado: 0 };
-    p.classe = assetClass;
+    const p = positions[asset] ??= { asset, assetClass, qty: 0, cost: 0, averagePrice: 0, realized: 0 };
+    p.assetClass = assetClass;
     // eventos valem antes dos negócios do dia
     for (const o of day) {
-      if (o.tipo === "desdobramento" && o.fator) p.qtd *= o.fator;
-      if (o.tipo === "grupamento" && o.fator) p.qtd /= o.fator;
-      if (o.tipo === "bonificacao") { p.qtd += o.qtd ?? 0; p.custo += (o.qtd ?? 0) * inBrl(o); }
+      if (o.tipo === "desdobramento" && o.fator) p.qty *= o.fator;
+      if (o.tipo === "grupamento" && o.fator) p.qty /= o.fator;
+      if (o.tipo === "bonificacao") { p.qty += o.qtd ?? 0; p.cost += (o.qtd ?? 0) * inBrl(o); }
     }
     const purchases = day.filter(o => o.tipo === "compra"), sales = day.filter(o => o.tipo === "venda");
     let bq = total(purchases, o => o.qtd ?? 0), bCost = total(purchases, o => (o.qtd ?? 0) * inBrl(o) + (o.taxas ?? 0));
@@ -107,61 +107,61 @@ export function processTrades(allOnes: Trade[], until?: string): { posicoes: Rec
     const dt = HAS_DAY_TRADE.includes(assetClass) ? Math.min(bq, sq) : 0;
     if (dt > EPS) {
       const cost = bCost * dt / bq, sale = grossBalance * dt / sq, netValue = (grossBalance - ratesSlice) * dt / sq;
-      realizedItems.push({ data, ativo: asset, classe: assetClass, qtd: dt, venda: sale, liquido: netValue, custo: cost, lucro: netValue - cost, dayTrade: true });
-      p.realizado += netValue - cost;
+      realizedItems.push({ date: data, asset, assetClass, qty: dt, sale, net: netValue, cost, profit: netValue - cost, dayTrade: true });
+      p.realized += netValue - cost;
       bCost -= cost; bq -= dt; grossBalance -= sale; ratesSlice -= (ratesSlice * dt / sq); sq -= dt;
     }
-    if (bq > EPS) { p.qtd += bq; p.custo += bCost; }
+    if (bq > EPS) { p.qty += bq; p.cost += bCost; }
     if (sq > EPS) {
       let q = sq;
-      if (q > p.qtd + EPS) {
-        alerts.push(`${asset} em ${data.split("-").reverse().join("/")}: venda de ${formatQty(q)} com só ${formatQty(p.qtd)} em carteira`);
-        const factor = p.qtd / q; grossBalance *= factor; ratesSlice *= factor; q = p.qtd;
+      if (q > p.qty + EPS) {
+        alerts.push(`${asset} em ${data.split("-").reverse().join("/")}: venda de ${formatQty(q)} com só ${formatQty(p.qty)} em carteira`);
+        const factor = p.qty / q; grossBalance *= factor; ratesSlice *= factor; q = p.qty;
       }
       if (q > EPS) {
-        const pm = p.qtd ? p.custo / p.qtd : 0, cost = pm * q, netValue = grossBalance - ratesSlice;
-        realizedItems.push({ data, ativo: asset, classe: assetClass, qtd: q, venda: grossBalance, liquido: netValue, custo: cost, lucro: netValue - cost, dayTrade: false });
-        p.realizado += netValue - cost;
-        p.qtd -= q; p.custo -= cost;
+        const pm = p.qty ? p.cost / p.qty : 0, cost = pm * q, netValue = grossBalance - ratesSlice;
+        realizedItems.push({ date: data, asset, assetClass, qty: q, sale: grossBalance, net: netValue, cost, profit: netValue - cost, dayTrade: false });
+        p.realized += netValue - cost;
+        p.qty -= q; p.cost -= cost;
       }
     }
-    if (p.qtd < EPS) { p.qtd = 0; p.custo = 0; }
-    p.pm = p.qtd ? p.custo / p.qtd : 0;
+    if (p.qty < EPS) { p.qty = 0; p.cost = 0; }
+    p.averagePrice = p.qty ? p.cost / p.qty : 0;
   }
-  return { posicoes: positions, realizados: realizedItems, alertas: alerts };
+  return { positions, realized: realizedItems, alerts };
 }
 
 const total = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
 const formatQty = (q: number) => (+q.toFixed(8)).toLocaleString("pt-BR", { maximumFractionDigits: 8 });
 
 export type TaxMonth = {
-  mes: string; // AAAA-MM
-  vendasAcoes: number; lucroAcoes: number; acoesIsentas: boolean;
-  lucroEtfBdr: number; lucroDayTrade: number; lucroFii: number;
-  vendasCripto: number; lucroCripto: number; criptoIsenta: boolean;
-  baseComum: number; baseDayTrade: number; baseFii: number; baseCripto: number;
-  impostoRV: number; irrf: number; darfRV: number; acumuladoRV: number; // darfRV: a pagar neste mês (≥ R$ 10)
-  impostoCripto: number; darfCripto: number; acumuladoCripto: number;
-  prejuizoComum: number; prejuizoDayTrade: number; prejuizoFii: number; // saldo a compensar depois do mês
-  vencimento: string;
+  month: string; // AAAA-MM
+  stockSales: number; stockProfit: number; exemptStocks: boolean;
+  etfBdrProfit: number; dayTradeProfit: number; fiiProfit: number;
+  cryptoSales: number; cryptoProfit: number; exemptCrypto: boolean;
+  commonBase: number; dayTradeBase: number; fiiBase: number; cryptoBase: number;
+  equityTax: number; withholdingTax: number; equityDarf: number; equityAccum: number; // darfRV: a pagar neste mês (≥ R$ 10)
+  cryptoTax: number; cryptoDarf: number; cryptoAccum: number;
+  commonLoss: number; dayTradeLoss: number; fiiLoss: number; // saldo a compensar depois do mês
+  dueDate: string;
 };
 export const STOCKS_LIMIT = 20_000, CRYPTO_LIMIT = 35_000, MIN_DARF = 10;
 
 export function computeIncomeTax(realizedItems: Realized[]): TaxMonth[] {
-  const months = [...new Set(realizedItems.filter(r => r.classe !== "exterior").map(r => r.data.slice(0, 7)))].sort();
+  const months = [...new Set(realizedItems.filter(r => r.assetClass !== "exterior").map(r => r.date.slice(0, 7)))].sort();
   let pCommon = 0, pDT = 0, pFii = 0, irrfCredit = 0, equityAccum = 0, cryptoAccum = 0;
   const out: TaxMonth[] = [];
   for (const month of months) {
-    const rs = realizedItems.filter(r => r.classe !== "exterior" && r.data.startsWith(month));
+    const rs = realizedItems.filter(r => r.assetClass !== "exterior" && r.date.startsWith(month));
     const commons = rs.filter(r => !r.dayTrade);
-    const stocks = commons.filter(r => r.classe === "acao"), etfBdr = commons.filter(r => r.classe === "etf" || r.classe === "bdr");
-    const stockSales = total(stocks, r => r.venda), stockProfit = total(stocks, r => r.lucro);
+    const stocks = commons.filter(r => r.assetClass === "acao"), etfBdr = commons.filter(r => r.assetClass === "etf" || r.assetClass === "bdr");
+    const stockSales = total(stocks, r => r.sale), stockProfit = total(stocks, r => r.profit);
     const exemptStocks = stockSales <= STOCKS_LIMIT;
-    const etfBdrProfit = total(etfBdr, r => r.lucro);
-    const dayTradeProfit = total(rs.filter(r => r.dayTrade && r.classe !== "fii"), r => r.lucro);
-    const fiiProfit = total(rs.filter(r => r.classe === "fii"), r => r.lucro);
-    const crypto = rs.filter(r => r.classe === "cripto");
-    const cryptoSales = total(crypto, r => r.venda), cryptoProfit = total(crypto, r => r.lucro);
+    const etfBdrProfit = total(etfBdr, r => r.profit);
+    const dayTradeProfit = total(rs.filter(r => r.dayTrade && r.assetClass !== "fii"), r => r.profit);
+    const fiiProfit = total(rs.filter(r => r.assetClass === "fii"), r => r.profit);
+    const crypto = rs.filter(r => r.assetClass === "cripto");
+    const cryptoSales = total(crypto, r => r.sale), cryptoProfit = total(crypto, r => r.profit);
     const exemptCrypto = cryptoSales <= CRYPTO_LIMIT;
 
     // operações comuns: lucro isento de ações fica fora; prejuízo de ações entra mesmo em mês isento
@@ -173,8 +173,8 @@ export function computeIncomeTax(realizedItems: Realized[]): TaxMonth[] {
     [fiiBase, pFii] = worthIt(fiiProfit, pFii);
     const equityTax = commonBase * 0.15 + dayTradeBase * 0.20 + fiiBase * 0.20;
     // IRRF retido pela corretora: 0,005% das vendas comuns e 1% do lucro de day trade; abate o imposto (o que sobra fica de crédito)
-    const totalDayTradeProfit = total(rs.filter(r => r.dayTrade), r => r.lucro);
-    const withholdingTax = 0.00005 * total(commons.filter(r => r.classe !== "cripto"), r => r.venda) + 0.01 * Math.max(0, totalDayTradeProfit);
+    const totalDayTradeProfit = total(rs.filter(r => r.dayTrade), r => r.profit);
+    const withholdingTax = 0.00005 * total(commons.filter(r => r.assetClass !== "cripto"), r => r.sale) + 0.01 * Math.max(0, totalDayTradeProfit);
     irrfCredit += withholdingTax;
     const offset = Math.min(irrfCredit, equityTax);
     irrfCredit -= offset;
@@ -189,85 +189,85 @@ export function computeIncomeTax(realizedItems: Realized[]): TaxMonth[] {
     cryptoAccum = cryptoDue >= MIN_DARF ? 0 : cryptoDue;
 
     out.push({
-      mes: month, vendasAcoes: stockSales, lucroAcoes: stockProfit, acoesIsentas: exemptStocks, lucroEtfBdr: etfBdrProfit, lucroDayTrade: dayTradeProfit, lucroFii: fiiProfit, vendasCripto: cryptoSales, lucroCripto: cryptoProfit, criptoIsenta: exemptCrypto,
-      baseComum: commonBase, baseDayTrade: dayTradeBase, baseFii: fiiBase, baseCripto: cryptoBase, impostoRV: equityTax, irrf: withholdingTax, darfRV: equityDarf, acumuladoRV: equityAccum,
-      impostoCripto: cryptoTax, darfCripto: cryptoDarf, acumuladoCripto: cryptoAccum,
-      prejuizoComum: pCommon, prejuizoDayTrade: pDT, prejuizoFii: pFii, vencimento: lastBusinessDay(nextMonth(month)),
+      month, stockSales, stockProfit, exemptStocks, etfBdrProfit, dayTradeProfit, fiiProfit, cryptoSales, cryptoProfit, exemptCrypto,
+      commonBase, dayTradeBase, fiiBase, cryptoBase, equityTax, withholdingTax, equityDarf, equityAccum,
+      cryptoTax, cryptoDarf, cryptoAccum,
+      commonLoss: pCommon, dayTradeLoss: pDT, fiiLoss: pFii, dueDate: lastBusinessDay(nextMonth(month)),
     });
   }
   return out;
 }
 
 // Exterior: ganho do ano em reais, compensando perdas de anos anteriores
-export type ForeignYear = { ano: number; lucro: number; base: number; imposto: number; prejuizo: number };
+export type ForeignYear = { year: number; profit: number; base: number; tax: number; loss: number };
 export function computeForeignTax(realizedItems: Realized[]): ForeignYear[] {
-  const years = [...new Set(realizedItems.filter(r => r.classe === "exterior").map(r => +r.data.slice(0, 4)))].sort();
+  const years = [...new Set(realizedItems.filter(r => r.assetClass === "exterior").map(r => +r.date.slice(0, 4)))].sort();
   let loss = 0;
   return years.map(year => {
-    const profit = total(realizedItems.filter(r => r.classe === "exterior" && r.data.startsWith(String(year))), r => r.lucro);
+    const profit = total(realizedItems.filter(r => r.assetClass === "exterior" && r.date.startsWith(String(year))), r => r.profit);
     const base = profit > 0 ? profit - Math.min(profit, loss) : 0;
     loss = profit > 0 ? loss - Math.min(profit, loss) : loss - profit;
-    return { ano: year, lucro: profit, base, imposto: base * 0.15, prejuizo: loss };
+    return { year, profit, base, tax: base * 0.15, loss };
   });
 }
 
-export type TaxAsset = { ativo: string; classe: AssetClass; grupo: string; codigo: string; qtdAntes: number; custoAntes: number; qtd: number; custo: number; discriminacao: string };
+export type TaxAsset = { asset: string; assetClass: AssetClass; group: string; code: string; qtyBefore: number; costBefore: number; qty: number; cost: number; description: string };
 const STABLES = ["USDT", "USDC"];
-export function assetCode(assetClass: AssetClass, asset: string): { grupo: string; codigo: string } {
+export function assetCode(assetClass: AssetClass, asset: string): { group: string; code: string } {
   switch (assetClass) {
-    case "acao": case "exterior": return { grupo: "03 – Participações societárias", codigo: "01 – Ações" };
-    case "fii": return { grupo: "07 – Fundos", codigo: "03 – Fundos de investimento imobiliário (FII)" };
-    case "etf": return { grupo: "07 – Fundos", codigo: "confira no programa (fundo de índice/ETF)" };
-    case "bdr": return { grupo: "04 – Aplicações e investimentos", codigo: "04 – Ativos negociados em bolsa no Brasil (BDR)" };
-    case "cripto": return asset === "BTC" ? { grupo: "08 – Criptoativos", codigo: "01 – Bitcoin" }
-      : STABLES.includes(asset) ? { grupo: "08 – Criptoativos", codigo: "03 – Stablecoins" } : { grupo: "08 – Criptoativos", codigo: "02 – Outras criptomoedas (altcoins)" };
+    case "acao": case "exterior": return { group: "03 – Participações societárias", code: "01 – Ações" };
+    case "fii": return { group: "07 – Fundos", code: "03 – Fundos de investimento imobiliário (FII)" };
+    case "etf": return { group: "07 – Fundos", code: "confira no programa (fundo de índice/ETF)" };
+    case "bdr": return { group: "04 – Aplicações e investimentos", code: "04 – Ativos negociados em bolsa no Brasil (BDR)" };
+    case "cripto": return asset === "BTC" ? { group: "08 – Criptoativos", code: "01 – Bitcoin" }
+      : STABLES.includes(asset) ? { group: "08 – Criptoativos", code: "03 – Stablecoins" } : { group: "08 – Criptoativos", code: "02 – Outras criptomoedas (altcoins)" };
   }
 }
 
 // Bens e direitos: situação em 31/12 do ano anterior e do ano, pelo custo de aquisição
 export function taxAssets(ops: Trade[], year: number): TaxAsset[] {
-  const before = processTrades(ops, `${year - 1}-12-31`).posicoes, now = processTrades(ops, `${year}-12-31`).posicoes;
+  const before = processTrades(ops, `${year - 1}-12-31`).positions, now = processTrades(ops, `${year}-12-31`).positions;
   const assets = [...new Set([...Object.keys(before), ...Object.keys(now)])].sort();
   return assets.map(asset => {
     const a = before[asset], z = now[asset];
-    const assetClass = (z ?? a).classe;
-    const { grupo: group, codigo: code } = assetCode(assetClass, asset);
-    const qty = z?.qtd ?? 0, cost = z?.custo ?? 0;
+    const assetClass = (z ?? a).assetClass;
+    const { group, code } = assetCode(assetClass, asset);
+    const qty = z?.qty ?? 0, cost = z?.cost ?? 0;
     const unit = assetClass === "fii" ? "cotas" : assetClass === "cripto" ? "unidades" : "ações";
     const taxDescription = qty
       ? `${formatQty(qty)} ${unit} de ${asset}${assetClass === "exterior" ? " (exterior)" : ""}, custo médio de R$ ${(cost / qty).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Corretora/CNPJ: ____`
       : `${asset}: vendido durante o ano`;
-    return { ativo: asset, classe: assetClass, grupo: group, codigo: code, qtdAntes: a?.qtd ?? 0, custoAntes: a?.custo ?? 0, qtd: qty, custo: cost, discriminacao: taxDescription };
-  }).filter(b => b.qtd || b.qtdAntes);
+    return { asset, assetClass, group, code, qtyBefore: a?.qty ?? 0, costBefore: a?.cost ?? 0, qty, cost, description: taxDescription };
+  }).filter(b => b.qty || b.qtyBefore);
 }
 
 // Rendimentos do ano para a declaração: isentos e de tributação exclusiva
 export type YearIncome = {
-  dividendos: { ativo: string; valor: number }[];
-  rendimentosFii: { ativo: string; valor: number }[];
-  jcp: { ativo: string; valor: number; irRetido: number }[];
-  outros: { ativo: string; valor: number }[];
-  lucroIsentoAcoes: number;  // vendas de ações até R$ 20 mil no mês
-  lucroIsentoCripto: number; // vendas de cripto até R$ 35 mil no mês
+  dividends: { asset: string; amount: number }[];
+  fiiIncome: { asset: string; amount: number }[];
+  jcp: { asset: string; amount: number; withheldTax: number }[];
+  others: { asset: string; amount: number }[];
+  exemptStockProfit: number;  // vendas de ações até R$ 20 mil no mês
+  exemptCryptoProfit: number; // vendas de cripto até R$ 35 mil no mês
 };
 export function yearIncomeOf(dividends: Dividend[], realizedItems: Realized[], year: number): YearIncome {
   const ofYear = dividends.filter(p => p.data.startsWith(String(year)));
   const byAsset = (kind: DividendType) => {
-    const m = new Map<string, { valor: number; irRetido: number }>();
+    const m = new Map<string, { amount: number; withheldTax: number }>();
     for (const p of ofYear.filter(x => x.tipo === kind)) {
-      const v = m.get(p.ativo) ?? { valor: 0, irRetido: 0 };
-      m.set(p.ativo, { valor: v.valor + p.valor, irRetido: v.irRetido + (p.irRetido ?? 0) });
+      const v = m.get(p.ativo) ?? { amount: 0, withheldTax: 0 };
+      m.set(p.ativo, { amount: v.amount + p.valor, withheldTax: v.withheldTax + (p.irRetido ?? 0) });
     }
-    return [...m.entries()].sort((a, b) => b[1].valor - a[1].valor).map(([asset, v]) => ({ ativo: asset, ...v }));
+    return [...m.entries()].sort((a, b) => b[1].amount - a[1].amount).map(([asset, v]) => ({ asset, ...v }));
   };
-  const months = computeIncomeTax(realizedItems).filter(m => m.mes.startsWith(String(year)));
+  const months = computeIncomeTax(realizedItems).filter(m => m.month.startsWith(String(year)));
   return {
-    dividendos: byAsset("dividendo").map(({ ativo: asset, valor: amount }) => ({ ativo: asset, valor: amount })),
-    rendimentosFii: byAsset("rendimento").map(({ ativo: asset, valor: amount }) => ({ ativo: asset, valor: amount })),
+    dividends: byAsset("dividendo").map(({ asset, amount }) => ({ asset, amount })),
+    fiiIncome: byAsset("rendimento").map(({ asset, amount }) => ({ asset, amount })),
     jcp: byAsset("jcp"),
-    outros: byAsset("outro").map(({ ativo: asset, valor: amount }) => ({ ativo: asset, valor: amount })),
-    lucroIsentoAcoes: total(months.filter(m => m.acoesIsentas && m.lucroAcoes > 0), m => m.lucroAcoes),
-    lucroIsentoCripto: total(months.filter(m => m.criptoIsenta && m.lucroCripto > 0), m => m.lucroCripto),
+    others: byAsset("outro").map(({ asset, amount }) => ({ asset, amount })),
+    exemptStockProfit: total(months.filter(m => m.exemptStocks && m.stockProfit > 0), m => m.stockProfit),
+    exemptCryptoProfit: total(months.filter(m => m.exemptCrypto && m.cryptoProfit > 0), m => m.cryptoProfit),
   };
 }
 
@@ -279,10 +279,10 @@ export function suggestDividends(ops: Trade[], history: Record<string, { date: s
   for (const [asset, payments] of Object.entries(history)) {
     for (const pg of payments) {
       const eve = addDaysTo(pg.date, -1);
-      const p = processTrades(ops.filter(o => o.ativo === asset), eve).posicoes[asset];
-      if (!p?.qtd) continue;
-      if (ja.some(x => x.ativo === asset && Math.abs(daysBetweenDates(x.data, pg.date)) <= 40 && Math.abs(x.valor - p.qtd * pg.amount) < 0.02 * p.qtd * pg.amount + 0.01)) continue;
-      out.push({ id: `sug-${asset}-${pg.date}`, data: pg.date, ativo: asset, tipo: p.classe === "fii" ? "rendimento" : "dividendo", valor: +(p.qtd * pg.amount).toFixed(2) });
+      const p = processTrades(ops.filter(o => o.ativo === asset), eve).positions[asset];
+      if (!p?.qty) continue;
+      if (ja.some(x => x.ativo === asset && Math.abs(daysBetweenDates(x.data, pg.date)) <= 40 && Math.abs(x.valor - p.qty * pg.amount) < 0.02 * p.qty * pg.amount + 0.01)) continue;
+      out.push({ id: `sug-${asset}-${pg.date}`, data: pg.date, ativo: asset, tipo: p.assetClass === "fii" ? "rendimento" : "dividendo", valor: +(p.qty * pg.amount).toFixed(2) });
     }
   }
   return out.sort((a, b) => b.data.localeCompare(a.data));
@@ -293,15 +293,15 @@ export function suggestDividends(ops: Trade[], history: Record<string, { date: s
 // renda fixa contam como dinheiro entrando; vendas e proventos, como dinheiro saindo (o painel não acompanha o caixa).
 // Aplicações em renda fixa contam pela data delas mesmo quando eram saldo inicial (a data é a da aplicação de verdade).
 // titulosSemOperacao: títulos antigos que ainda não viraram operação (contam como aplicados na data deles).
-export type CashFlow = { data: string; valor: number };
+export type CashFlow = { date: string; amount: number };
 export function cashFlowsFromTrades(allOnes: Trade[], dividends: Dividend[], bondsWithoutTrade: { data: string; aplicado: number }[] = []): CashFlow[] {
   const ops = effectiveTrades(allOnes);
   return [
     ...ops.filter(o => (o.tipo === "compra" && !o.inicial) || o.tipo === "venda" || o.tipo === "resgate" || o.tipo === "aplicacao").map(o => ({
-      data: o.data, valor: (o.tipo === "compra" || o.tipo === "aplicacao" ? 1 : -1) * tradeAmount(o),
+      date: o.data, amount: (o.tipo === "compra" || o.tipo === "aplicacao" ? 1 : -1) * tradeAmount(o),
     })),
-    ...dividends.map(p => ({ data: p.data, valor: -p.valor })),
-    ...bondsWithoutTrade.map(a => ({ data: a.data, valor: a.aplicado })),
+    ...dividends.map(p => ({ date: p.data, amount: -p.valor })),
+    ...bondsWithoutTrade.map(a => ({ date: a.data, amount: a.aplicado })),
   ];
 }
 
@@ -313,18 +313,18 @@ export function tradeAmount(o: Trade): number {
   const gross = (o.qtd ?? 0) * inBrl(o);
   return o.tipo === "compra" ? gross + (o.taxas ?? 0) : o.tipo === "venda" ? gross - (o.taxas ?? 0) : gross;
 }
-export function profitability(points: { data: string; valor: number }[], cashFlows: CashFlow[]): { serie: { data: string; acumulado: number }[]; total: number | null } {
-  const ps = [...points].sort((a, b) => a.data.localeCompare(b.data));
-  if (ps.length < 2) return { serie: [], total: null };
+export function profitability(points: { date: string; value: number }[], cashFlows: CashFlow[]): { series: { date: string; accumulated: number }[]; total: number | null } {
+  const ps = [...points].sort((a, b) => a.date.localeCompare(b.date));
+  if (ps.length < 2) return { series: [], total: null };
   let f = 1;
-  const series = [{ data: ps[0].data, acumulado: 0 }];
+  const series = [{ date: ps[0].date, accumulated: 0 }];
   for (let i = 1; i < ps.length; i++) {
     const prev = ps[i - 1], at = ps[i];
-    const cameIn = total(cashFlows.filter(x => x.data > prev.data && x.data <= at.data), x => x.valor);
-    if (prev.valor > 0) f *= (at.valor - cameIn) / prev.valor;
-    series.push({ data: at.data, acumulado: (f - 1) * 100 });
+    const cameIn = total(cashFlows.filter(x => x.date > prev.date && x.date <= at.date), x => x.amount);
+    if (prev.value > 0) f *= (at.value - cameIn) / prev.value;
+    series.push({ date: at.date, accumulated: (f - 1) * 100 });
   }
-  return { serie: series, total: (f - 1) * 100 };
+  return { series, total: (f - 1) * 100 };
 }
 
 const nextMonth = (month: string) => { const [y, m] = month.split("-").map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; };
@@ -359,9 +359,9 @@ export function lastBusinessDay(month: string): string {
 // Carteira
 // A carteira inteira sai das operações. Para os ativos com pelo menos uma operação (mesmo estornada), a lista da
 // carteira é a calculada aqui; ativos sem nenhuma operação (de antes do painel guardar operações) ficam como estão.
-export function governed(ops: Trade[]): { rv: Set<string>; rf: Set<string>; moedas: Set<string> } {
-  const g = { rv: new Set<string>(), rf: new Set<string>(), moedas: new Set<string>() };
-  for (const o of ops) (o.classe === "rf" ? g.rf : o.classe === "moeda" ? g.moedas : g.rv).add(o.ativo);
+export function governed(ops: Trade[]): { equities: Set<string>; fixedIncome: Set<string>; currencies: Set<string> } {
+  const g = { equities: new Set<string>(), fixedIncome: new Set<string>(), currencies: new Set<string>() };
+  for (const o of ops) (o.classe === "rf" ? g.fixedIncome : o.classe === "moeda" ? g.currencies : g.equities).add(o.ativo);
   return g;
 }
 
@@ -405,15 +405,15 @@ export function presentValueBefore(ops: Trade[], o: Trade): number {
   let qty: number;
   if (o.classe === "moeda") qty = portfolioCurrencies(ops, o.data)[o.ativo] ?? 0;
   else {
-    const p = processTrades(ops.filter(x => x.ativo === o.ativo), o.data).posicoes[o.ativo];
-    qty = p?.qtd ?? 0;
+    const p = processTrades(ops.filter(x => x.ativo === o.ativo), o.data).positions[o.ativo];
+    qty = p?.qty ?? 0;
   }
   return round(qty * price, 2);
 }
 // Quantidades que a carteira deve ter para os ativos com operações (ações/FIIs/ETFs/BDRs/exterior em acoesFiis; cripto em cripto)
 export function portfolioQuantities(ops: Trade[]): { acoesFiis: Record<string, number>; cripto: Record<string, number> } {
-  const { posicoes: positions } = processTrades(ops);
+  const { positions } = processTrades(ops);
   const stocksAndFiis: Record<string, number> = {}, crypto: Record<string, number> = {};
-  for (const p of Object.values(positions)) (p.classe === "cripto" ? crypto : stocksAndFiis)[p.ativo] = +p.qtd.toFixed(8);
+  for (const p of Object.values(positions)) (p.assetClass === "cripto" ? crypto : stocksAndFiis)[p.asset] = +p.qty.toFixed(8);
   return { acoesFiis: stocksAndFiis, cripto: crypto };
 }

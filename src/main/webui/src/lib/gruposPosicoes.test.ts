@@ -10,8 +10,8 @@ describe("agrupaPosicoes", () => {
     l("fixedIncome", "CDB", 100), l("crypto", "BTC", 50), l("fx", "USD", 7, { pnl: null })];
   const g = groupPositions(rows, { IVVB11: "etf" }, { HGLG11: "FII" });
   it("separa por tipo, na ordem fixa, com os subtotais", () => {
-    expect(g.map(x => x.nome)).toEqual(["Renda fixa", "Ações", "FIIs", "ETFs e BDRs", "Exterior", "Cripto", "Moedas"]);
-    expect(g.map(x => x.linhas[0].asset)).toEqual(["CDB", "ITSA4", "HGLG11", "IVVB11", "AAPL", "BTC", "USD"]);
+    expect(g.map(x => x.name)).toEqual(["Renda fixa", "Ações", "FIIs", "ETFs e BDRs", "Exterior", "Cripto", "Moedas"]);
+    expect(g.map(x => x.rows[0].asset)).toEqual(["CDB", "ITSA4", "HGLG11", "IVVB11", "AAPL", "BTC", "USD"]);
     expect(g.reduce((s, x) => s + x.pv, 0)).toBe(222);
   });
   it("grupo sem nenhum PnL fica sem subtotal de PnL", () => expect(g.at(-1)!.pnl).toBeNull());

@@ -13,12 +13,12 @@ export type Benchmarks = {
 export type SeriesKey = "carteira" | "CDI" | "IBOV" | "IFIX";
 export type SeriesClass = "acao" | "fii" | "exterior" | "cripto" | "rf" | "moeda";
 // serie: 1 no começo do período, na mesma grade de datas da carteira
-export type AssetSeries = { id: string; nome: string; classe: SeriesClass; valor: number; serie: Series; ret: number };
+export type AssetSeries = { id: string; name: string; assetClass: SeriesClass; value: number; series: Series; ret: number };
 export type Comparison = {
-  ativos: AssetSeries[];
+  assets: AssetSeries[];
   series: Record<SeriesKey, Series>;
   ret: Record<SeriesKey, number | null>;
-  fora: string[]; avisos: string[]; vazia: boolean;
+  excluded: string[]; warnings: string[]; isEmpty: boolean;
 };
 
 // Valor da série no instante t: o último ponto até t (ou o primeiro, se t vier antes da série)
@@ -34,11 +34,11 @@ const endOfDay = (t: number) => Math.floor(t / 864e5) * 864e5 + 864e5 - 1;
 const byDay = (s: Series | undefined): Series => (s || []).map(([t, v]) => [endOfDay(t), v]);
 
 export function comparisonRequest(c: Composition) {
-  const foreign = c.rv.filter(r => r.value && r.cur && r.cur !== "BRL").map(r => r.cur);
+  const foreign = c.equities.filter(r => r.value && r.cur && r.cur !== "BRL").map(r => r.cur);
   return {
-    fx: [...new Set([...c.mo.filter(m => m.value).map(m => m.c), ...foreign])],
-    coins: c.cr.filter(x => x.value).map(x => x.t),
-    tickers: c.rv.filter(r => r.value).map(r => r.t),
+    fx: [...new Set([...c.currencyRows.filter(m => m.value).map(m => m.c), ...foreign])],
+    coins: c.cryptoRows.filter(x => x.value).map(x => x.t),
+    tickers: c.equities.filter(r => r.value).map(r => r.t),
   };
 }
 
@@ -51,25 +51,25 @@ export function computeComparison(bench: Benchmarks, items: AssetItem[], c: Comp
   // o CDI de hoje só sai amanhã: o período vai até o dado mais recente das outras séries
   const last = Math.max(...[ind.IBOV, ind.IFIX].filter((s): s is Series => !!s?.length).map(s => s[s.length - 1][0]));
   if (last > gridLines[gridLines.length - 1]) gridLines.push(last);
-  const assets: { id: string; nome: string; classe: SeriesClass; peso: number; serie: Series }[] = [], outside: string[] = [];
+  const assets: { id: string; name: string; assetClass: SeriesClass; weight: number; series: Series }[] = [], outside: string[] = [];
 
-  for (const r of c.rv.filter(r => r.value)) {
+  for (const r of c.equities.filter(r => r.value)) {
     const it = items.find(i => i.ticker === r.t);
     let pts = byDay(it?.points);
     if (pts.length && r.cur && r.cur !== "BRL") pts = dayFx[r.cur] ? multiply(pts, dayFx[r.cur]!) : [];
     const assetClass: SeriesClass = r.type === "FII" ? "fii" : r.type === "Exterior" ? "exterior" : "acao";
-    if (pts.length > 1) assets.push({ id: "rv:" + r.t, nome: r.t, classe: assetClass, peso: r.value!, serie: pts }); else outside.push(r.t);
+    if (pts.length > 1) assets.push({ id: "rv:" + r.t, name: r.t, assetClass, weight: r.value!, series: pts }); else outside.push(r.t);
   }
-  for (const x of c.cr.filter(x => x.value)) {
+  for (const x of c.cryptoRows.filter(x => x.value)) {
     const s = byDay(bench.crypto?.[x.t]);
-    if (s.length > 1) assets.push({ id: "cr:" + x.t, nome: x.t, classe: "cripto", peso: x.value!, serie: s }); else outside.push(x.t);
+    if (s.length > 1) assets.push({ id: "cr:" + x.t, name: x.t, assetClass: "cripto", weight: x.value!, series: s }); else outside.push(x.t);
   }
-  for (const m of c.mo.filter(m => m.value)) {
+  for (const m of c.currencyRows.filter(m => m.value)) {
     const s = dayFx[m.c];
-    if (s && s.length > 1) assets.push({ id: "mo:" + m.c, nome: m.c, classe: "moeda", peso: m.value!, serie: s }); else outside.push(m.c);
+    if (s && s.length > 1) assets.push({ id: "mo:" + m.c, name: m.c, assetClass: "moeda", weight: m.value!, series: s }); else outside.push(m.c);
   }
   const ipcaOfMonth = Object.fromEntries((bench.ipca || []).map(([d, v]) => [d.slice(0, 7), v]));
-  for (const r of c.rf.filter(r => r.calc?.liquido)) {
+  for (const r of c.fixedIncomeRows.filter(r => r.calc?.net)) {
     if (cdi.length < 2) { outside.push(r.nome); continue; }
     const series: Series = [[cdi[0][0], 1]];
     let f = 1;
@@ -83,20 +83,20 @@ export function computeComparison(bench: Benchmarks, items: AssetItem[], c: Comp
       }
       series.push([cdi[i][0], f]);
     }
-    assets.push({ id: "rf:" + r.id, nome: r.nome, classe: "rf", peso: r.calc!.liquido, serie: series });
+    assets.push({ id: "rf:" + r.id, name: r.nome, assetClass: "rf", weight: r.calc!.net, series });
   }
 
-  const totalWeight = assets.reduce((a, x) => a + x.peso, 0);
+  const totalWeight = assets.reduce((a, x) => a + x.weight, 0);
   const t0 = gridLines[0];
   const portfolio: Series = totalWeight
-    ? gridLines.map(t => [t, assets.reduce((a, x) => a + x.peso * valueAt(x.serie, t) / valueAt(x.serie, t0), 0) / totalWeight])
+    ? gridLines.map(t => [t, assets.reduce((a, x) => a + x.weight * valueAt(x.series, t) / valueAt(x.series, t0), 0) / totalWeight])
     : [];
   const norm = (s: Series | undefined): Series => s?.length ? gridLines.map(t => [t, valueAt(s, t) / valueAt(s, t0)]) : [];
   const series: Record<SeriesKey, Series> = { carteira: portfolio, CDI: norm(cdi), IBOV: norm(ind.IBOV), IFIX: norm(ind.IFIX) };
   const ret = Object.fromEntries(Object.entries(series).map(([k, s]) => [k, s.length ? (s[s.length - 1][1] - 1) * 100 : null])) as Record<SeriesKey, number | null>;
   const byAsset: AssetSeries[] = assets.map(a => {
-    const series = norm(a.serie);
-    return { id: a.id, nome: a.nome, classe: a.classe, valor: a.peso, serie: series, ret: (series[series.length - 1][1] - 1) * 100 };
-  }).sort((a, b) => b.valor - a.valor);
-  return { ativos: byAsset, series, ret, fora: outside, avisos: bench.warnings || [], vazia: !assets.length };
+    const series = norm(a.series);
+    return { id: a.id, name: a.name, assetClass: a.assetClass, value: a.weight, series, ret: (series[series.length - 1][1] - 1) * 100 };
+  }).sort((a, b) => b.value - a.value);
+  return { assets: byAsset, series, ret, excluded: outside, warnings: bench.warnings || [], isEmpty: !assets.length };
 }

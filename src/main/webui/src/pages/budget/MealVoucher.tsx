@@ -31,9 +31,9 @@ const CATEGORIES = ["Restaurante", "Mercado", "Padaria", "Delivery", "Lanche", "
 
 export function MealVoucher() {
   usePageTitle("VR");
-  const { doc, erro: error } = useMealVoucher();
+  const { doc, error } = useMealVoucher();
   // passa pelo TanStack Query só para o "Atualizado às" do cabeçalho
-  useQuery({ queryKey: ["vr"], queryFn: () => voucherStore.carregar().then(() => true), staleTime: Infinity });
+  useQuery({ queryKey: ["vr"], queryFn: () => voucherStore.load().then(() => true), staleTime: Infinity });
   const [accountId, setAccountId] = useState<string | null>(null);
 
   if (error) return <><BudgetTabs /><ErrorPanel>Não consegui carregar o VR ({error}). Recarregue a página em instantes.</ErrorPanel></>;
@@ -58,14 +58,14 @@ function VoucherAccount({ account, doc, accounts, onAccount }: { account: Vouche
   const ext = statement(account, ms, month);
   const summary = monthlySummary(account, ms, today.slice(0, 7));
   const lastOnes = summary.slice(-12);
-  const average = (xs: VoucherMonthSummary[]) => xs.length ? xs.reduce((s, x) => s + x.gastos - x.estornos, 0) / xs.length : 0;
-  const closed = summary.filter(r => r.mes < today.slice(0, 7)).slice(-3);
+  const average = (xs: VoucherMonthSummary[]) => xs.length ? xs.reduce((s, x) => s + x.spending - x.reversals, 0) / xs.length : 0;
+  const closed = summary.filter(r => r.month < today.slice(0, 7)).slice(-3);
 
-  const post = (m: VoucherMovement) => voucherStore.atualizar(d => ({ ...d, movimentos: d.movimentos.some(x => x.id === m.id) ? d.movimentos.map(x => x.id === m.id ? m : x) : [...d.movimentos, m] }));
+  const post = (m: VoucherMovement) => voucherStore.update(d => ({ ...d, movimentos: d.movimentos.some(x => x.id === m.id) ? d.movimentos.map(x => x.id === m.id ? m : x) : [...d.movimentos, m] }));
   const remove = (m: VoucherMovement) => {
     if (!confirm(`Remover "${m.descricao || TYPES.find(t => t[0] === m.tipo)![1]}" (${money(m.valor)}) de ${isoBR(m.data)}?`)) return;
     if (editing?.id === m.id) setEditing(null);
-    voucherStore.atualizar(d => ({ ...d, movimentos: d.movimentos.filter(x => x.id !== m.id) }));
+    voucherStore.update(d => ({ ...d, movimentos: d.movimentos.filter(x => x.id !== m.id) }));
   };
   const check = (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,8 +133,8 @@ function VoucherAccount({ account, doc, accounts, onAccount }: { account: Vouche
       <Table>
         <thead><tr><th>Mês</th><th>Créditos</th><th>Gastos</th><th>Estornos e ajustes</th><th>Sobrou</th><th>Saldo</th></tr></thead>
         <tbody>{[...lastOnes].reverse().map(r => (
-          <tr key={r.mes}><td>{monthTitle(r.mes)}</td><td>{money(r.creditos)}</td><td>{money(r.gastos)}</td><td><SignedMoney value={r.estornos + r.ajustes} /></td>
-            <td><SignedMoney value={r.creditos + r.estornos + r.ajustes - r.gastos} /></td><td>{money(r.saldo)}</td></tr>
+          <tr key={r.month}><td>{monthTitle(r.month)}</td><td>{money(r.credits)}</td><td>{money(r.spending)}</td><td><SignedMoney value={r.reversals + r.adjustments} /></td>
+            <td><SignedMoney value={r.credits + r.reversals + r.adjustments - r.spending} /></td><td>{money(r.balance)}</td></tr>
         ))}</tbody>
       </Table>
     </div>}
@@ -190,7 +190,7 @@ function NewAccountForm({ isFirst: first = false }: { isFirst?: boolean }) {
       id: newId(), nome: f.nome.trim() || "VR", saldoInicial: Number(f.saldoInicial) || 0, dataInicio: f.dataInicio,
       ...(Number(f.creditoMensal) > 0 ? { creditoMensal: Number(f.creditoMensal), diaCredito: Math.min(31, Math.max(1, Number(f.diaCredito) || 1)) } : {}),
     };
-    voucherStore.atualizar(d => ({ ...d, contas: [...d.contas, account] }));
+    voucherStore.update(d => ({ ...d, contas: [...d.contas, account] }));
     setIsOpen(false);
   };
   const form = (
@@ -229,11 +229,11 @@ function AccountSettings({ account }: { account: VoucherAccountData }) {
       id: account.id, nome: f.nome.trim() || account.nome, saldoInicial: Number(f.saldoInicial) || 0, dataInicio: f.dataInicio,
       ...(Number(f.creditoMensal) > 0 ? { creditoMensal: Number(f.creditoMensal), diaCredito: Math.min(31, Math.max(1, Number(f.diaCredito) || 1)) } : {}),
     };
-    voucherStore.atualizar(d => ({ ...d, contas: d.contas.map(c => c.id === account.id ? newOne : c) }));
+    voucherStore.update(d => ({ ...d, contas: d.contas.map(c => c.id === account.id ? newOne : c) }));
   };
   const remove = () => {
     if (!confirm(`Remover o cartão "${account.nome}" e todos os lançamentos dele?`)) return;
-    voucherStore.atualizar(d => ({ contas: d.contas.filter(c => c.id !== account.id), movimentos: d.movimentos.filter(m => m.conta !== account.id) }));
+    voucherStore.update(d => ({ contas: d.contas.filter(c => c.id !== account.id), movimentos: d.movimentos.filter(m => m.conta !== account.id) }));
   };
   return (
     <div className="panel"><Accordion open={isOpen} onOpenChange={setIsOpen} summary={<summary><span className="acc-t">Configurações de {account.nome}</span>
@@ -256,10 +256,10 @@ function monthsChartConfig(r: VoucherMonthSummary[]): ChartConfiguration<"bar"> 
   return {
     type: "bar",
     data: {
-      labels: r.map(x => shortMonth(x.mes)),
+      labels: r.map(x => shortMonth(x.month)),
       datasets: [
-        bar("Créditos", r.map(x => x.creditos), "--s3"), bar("Gastos", r.map(x => x.gastos), "--s2"),
-        { type: "line", label: "Saldo", data: r.map(x => x.saldo), borderColor: css("--s1"), backgroundColor: css("--s1"), borderWidth: 2, pointRadius: 3, tension: 0.2, order: 1 },
+        bar("Créditos", r.map(x => x.credits), "--s3"), bar("Gastos", r.map(x => x.spending), "--s2"),
+        { type: "line", label: "Saldo", data: r.map(x => x.balance), borderColor: css("--s1"), backgroundColor: css("--s1"), borderWidth: 2, pointRadius: 3, tension: 0.2, order: 1 },
       ] as ChartConfiguration<"bar">["data"]["datasets"],
     },
     options: {

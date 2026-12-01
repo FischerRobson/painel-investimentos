@@ -94,7 +94,7 @@ describe("aviso de offline", () => {
     api.offlineStore.subscribe(() => warnings.push(api.offlineStore.get()));
     responses["/api/carteira"] = () => Response.json({}, { headers: { "X-Painel-Offline": "2026-11-10T15:30:00Z" } });
     await api.apiFetch("/api/carteira");
-    expect(api.offlineStore.get()?.salvoEm?.toISOString()).toBe("2026-11-10T15:30:00.000Z");
+    expect(api.offlineStore.get()?.savedAt?.toISOString()).toBe("2026-11-10T15:30:00.000Z");
     delete responses["/api/carteira"];
     await api.apiFetch("/api/carteira");
     expect(api.offlineStore.get()).toBeNull();

@@ -65,7 +65,7 @@ function ComparisonResult({ config: cfg }: { config: Required<Config> }) {
   const fixedRateName = `Prefixado ${brl(cfg.pre)}%`, ipcaName = `IPCA + ${brl(cfg.real)}%`;
   const term = cfg.anos === 1 ? "1 ano" : brl(cfg.anos, cfg.anos % 1 ? 1 : 0) + " anos";
   const wins = { pre: "Prefixado", ipca: "IPCA+", empate: "Empate" }[winner];
-  const base = Math.min(r.pre.liquido, r.ipca.liquido);
+  const base = Math.min(r.pre.net, r.ipca.net);
   // cenários de inflação: fixos + equilíbrio + o escolhido
   // o equilíbrio entra com o valor exato (arredondado mostraria uma diferença de centavos num "empate")
   const ipcaList = [...new Set([3, 4, 6, 8, cfg.ipca].map(v => Math.round(v * 100) / 100))].filter(v => !near(v)).concat(eq).sort((a, b) => a - b);
@@ -78,8 +78,8 @@ function ComparisonResult({ config: cfg }: { config: Required<Config> }) {
   return <>
     <Tiles>
       <Tile label="Inflação de equilíbrio" value={<>{brl(eq)}% a.a.</>} detail="acima disso o IPCA+ ganha; abaixo, o Prefixado" />
-      <Tile label={<>{fixedRateName} em {term}</>} value={money(r.pre.liquido)} detail={<>líquido de IR · {money(r.pre.real)} em reais de hoje</>} />
-      <Tile label={<>{ipcaName} com IPCA de {brl(cfg.ipca)}%</>} value={money(r.ipca.liquido)} detail={<>líquido de IR · {money(r.ipca.real)} em reais de hoje</>} />
+      <Tile label={<>{fixedRateName} em {term}</>} value={money(r.pre.net)} detail={<>líquido de IR · {money(r.pre.real)} em reais de hoje</>} />
+      <Tile label={<>{ipcaName} com IPCA de {brl(cfg.ipca)}%</>} value={money(r.ipca.net)} detail={<>líquido de IR · {money(r.ipca.real)} em reais de hoje</>} />
       <Tile label={<>Com IPCA de {brl(cfg.ipca)}%, quem ganha</>} value={wins} tone={winner === "empate" ? "" : "up"} detail={winner === "empate" ? "os dois rendem o mesmo" : `+${money(Math.abs(r.dif))} líquido (${pct(Math.abs(r.dif) / base * 100)})`} />
     </Tiles>
     <Legend items={[[fixedRateName, "var(--s1)"], [`${ipcaName} com IPCA de ${brl(cfg.ipca)}%`, "var(--s2)"], ["Valor investido", "var(--text-3)", true]]} />
@@ -98,7 +98,7 @@ function ComparisonResult({ config: cfg }: { config: Required<Config> }) {
         return (
           <tr key={ipca} className={on ? "on-row" : ""}>
             <td>{brl(ipca)}%{isEq && <> <span className="muted">equilíbrio</span></>}{on && !isEq && <> <span className="muted">sua escolha</span></>}</td>
-            <td>{money(x.pre.liquido)}</td><td>{money(x.ipca.liquido)}</td>
+            <td>{money(x.pre.net)}</td><td>{money(x.ipca.net)}</td>
             <td className={isEq ? "muted" : signCls(x.dif)}>{isEq ? "—" : (x.dif > 0 ? "+" : "−") + money(Math.abs(x.dif))}</td>
             <td><b>{who}</b></td>
           </tr>

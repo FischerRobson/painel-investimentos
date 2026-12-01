@@ -46,12 +46,12 @@ export type LineSeries = {
 export type LineOptions = {
   fmtY?: (v: number) => string; fmtTip?: (v: number) => string; fill?: boolean; height?: number;
   tipFooter?: ((i: number) => string) | null;
-  aoClicar?: (i: number) => void; // índice do ponto mais perto do clique (no eixo x)
+  onClick?: (i: number) => void; // índice do ponto mais perto do clique (no eixo x)
 };
 
 // Gráfico de linha simples (1 ou mais séries), com crosshair. null quando não há pontos.
 export function lineChartConfig(canvas: HTMLCanvasElement, datasets: LineSeries[],
-  { fmtY = v => brl(v), fmtTip: formatTooltip = v => brl(v), fill = true, height = 150, tipFooter: tooltipFooter = null, aoClicar: handleClick }: LineOptions = {}): ChartConfiguration<"line"> | null {
+  { fmtY = v => brl(v), fmtTip: formatTooltip = v => brl(v), fill = true, height = 150, tipFooter: tooltipFooter = null, onClick: handleClick }: LineOptions = {}): ChartConfiguration<"line"> | null {
   const all = datasets.flatMap(d => d.data);
   if (!all.length) return null;
   const min = Math.min(...all.map(p => p.x)), max = Math.max(...all.map(p => p.x));

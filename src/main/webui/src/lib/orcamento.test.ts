@@ -55,7 +55,7 @@ describe("orçamento", () => {
     const rules = [{ id: "a", match: "posto", description: "Posto" }, { id: "b", match: "Auto Posto Major", description: "Combustível", area: "fixedCosts" as const }];
     expect(ruleFor("auto posto major 123", rules)?.id).toBe("b");
     expect(ruleFor("mercado", rules)).toBeNull();
-    const { mes: newItem, changed } = applyRule(month, rules[1]);
+    const { month: newItem, changed } = applyRule(month, rules[1]);
     expect(changed).toBe(1);
     expect(newItem.expenses[1]).toMatchObject({ description: "Combustível", area: "fixedCosts" });
     expect(applyRule(newItem, rules[1]).changed).toBe(0);
@@ -82,31 +82,31 @@ describe("lançamentos recorrentes", () => {
   test("abrir o mês cria os lançamentos que faltam, uma vez só", () => {
     const d = doc([rent, salary]);
     const r = generateForMonth("2026-11", empty, d, "2026-11-23");
-    expect(r.criados).toBe(2);
-    expect(r.mes.expenses).toEqual([{ id: "rec-alug-2026-11", date: "2026-11-05", description: "Aluguel", amount: 2400, method: "bill", area: "fixedCosts" }]);
-    expect(r.mes.incomes[0]).toMatchObject({ id: "rec-sal-2026-11", date: "2026-11-30", amount: 9800 });
-    expect(r.regras.sort()).toEqual(["alug", "sal"]);
+    expect(r.created).toBe(2);
+    expect(r.month.expenses).toEqual([{ id: "rec-alug-2026-11", date: "2026-11-05", description: "Aluguel", amount: 2400, method: "bill", area: "fixedCosts" }]);
+    expect(r.month.incomes[0]).toMatchObject({ id: "rec-sal-2026-11", date: "2026-11-30", amount: 9800 });
+    expect(r.rules.sort()).toEqual(["alug", "sal"]);
     // de novo, com o que já foi gerado: nada muda
-    const again = generateForMonth("2026-11", r.mes, doc([rent, salary], { "2026-11": r.regras }), "2026-11-23");
-    expect(again.criados).toBe(0);
-    expect(again.mes).toBe(r.mes);
+    const again = generateForMonth("2026-11", r.month, doc([rent, salary], { "2026-11": r.rules }), "2026-11-23");
+    expect(again.created).toBe(0);
+    expect(again.month).toBe(r.month);
   });
 
   test("lançamento apagado não volta; marcação perdida só registra se o lançamento já existe", () => {
     const deleted = generateForMonth("2026-11", empty, doc([rent], { "2026-11": ["alug"] }), "2026-11-23");
-    expect(deleted.criados).toBe(0);
-    expect(deleted.mes.expenses).toEqual([]);
+    expect(deleted.created).toBe(0);
+    expect(deleted.month.expenses).toEqual([]);
     const alreadyExists: Month = { incomes: [], expenses: [{ id: "rec-alug-2026-11", date: "2026-11-05", description: "Aluguel", amount: 2500, area: "fixedCosts" }] };
     const r = generateForMonth("2026-11", alreadyExists, doc([rent]), "2026-11-23");
-    expect(r.criados).toBe(0);
-    expect(r.regras).toEqual(["alug"]);
-    expect(r.mes.expenses[0].amount).toBe(2500); // não sobrescreve o valor que o usuário ajustou
+    expect(r.created).toBe(0);
+    expect(r.rules).toEqual(["alug"]);
+    expect(r.month.expenses[0].amount).toBe(2500); // não sobrescreve o valor que o usuário ajustou
   });
 
   test("mês futuro não é criado (é só previsto); meses antes do começo da regra também não", () => {
-    expect(generateForMonth("2026-12", empty, doc([rent]), "2026-11-23").criados).toBe(0);
-    expect(generateForMonth("2026-08", empty, doc([rent]), "2026-11-23").criados).toBe(0);
-    expect(generateForMonth("2026-10", empty, doc([rent]), "2026-11-23").criados).toBe(1); // mês passado ainda não aberto
+    expect(generateForMonth("2026-12", empty, doc([rent]), "2026-11-23").created).toBe(0);
+    expect(generateForMonth("2026-08", empty, doc([rent]), "2026-11-23").created).toBe(0);
+    expect(generateForMonth("2026-10", empty, doc([rent]), "2026-11-23").created).toBe(1); // mês passado ainda não aberto
   });
 
   test("previsão dos próximos meses: parcelas, recorrentes lançados e previstos, sem contar duas vezes", () => {
@@ -119,11 +119,11 @@ describe("lançamentos recorrentes", () => {
         { id: "x1", date: "2026-12-20", description: "Presente", amount: 100, area: "pleasures" },
       ],
     };
-    expect(projectRecurring(d, "2026-12", month)).toEqual({ entradas: 9800, saidas: 2400 });
-    expect(committedThisMonth("2026-12", month, d)).toMatchObject({ parcelas: 608.9, qtdParcelas: 2, recorrentes: 2400, outros: 100, total: 3108.9, entradas: 9800 });
+    expect(projectRecurring(d, "2026-12", month)).toEqual({ inflows: 9800, outflows: 2400 });
+    expect(committedThisMonth("2026-12", month, d)).toMatchObject({ installments: 608.9, installmentCount: 2, recurring: 2400, others: 100, total: 3108.9, inflows: 9800 });
     // o aluguel já lançado no mês não entra de novo como previsto
     const withRent: Month = { ...month, expenses: [...month.expenses, { id: "rec-alug-2026-12", date: "2026-12-05", description: "Aluguel", amount: 2400, area: "fixedCosts" }] };
-    expect(committedThisMonth("2026-12", withRent, d)).toMatchObject({ recorrentes: 2400, total: 3108.9 });
+    expect(committedThisMonth("2026-12", withRent, d)).toMatchObject({ recurring: 2400, total: 3108.9 });
   });
 });
 
@@ -139,18 +139,18 @@ describe("avisos de gasto", () => {
   test("passou da meta, já usou 80% e ritmo acima da meta, do mais grave para o menos", () => {
     const { areas, ref } = areasWith({ comfort: 1200, pleasures: 850, education: 390 }); // metas: 1000, 1000 e 500
     const warnings = spendingAlerts(areas, ref, "2026-11-23", "2026-11");
-    expect(warnings.map(a => [a.area, a.nivel])).toEqual([["comfort", "estourou"], ["pleasures", "quase"], ["education", "ritmo"]]);
-    expect(warnings[0].texto).toContain("R$ 200,00 acima");
-    expect(warnings[0].texto).toContain("faltam 7 dias");
-    expect(warnings[1].texto).toContain("85% da meta");
-    expect(warnings[2].texto).toContain("projeção de R$ 508,70");
+    expect(warnings.map(a => [a.area, a.level])).toEqual([["comfort", "estourou"], ["pleasures", "quase"], ["education", "ritmo"]]);
+    expect(warnings[0].text).toContain("R$ 200,00 acima");
+    expect(warnings[0].text).toContain("faltam 7 dias");
+    expect(warnings[1].text).toContain("85% da meta");
+    expect(warnings[2].text).toContain("projeção de R$ 508,70");
   });
 
   test("custos fixos não geram aviso de ritmo, mas estourar vale; só no mês atual e com renda", () => {
     const { areas, ref } = areasWith({ fixedCosts: 2500 }); // metade da meta no dia 10: ritmo seria alto, mas é custo fixo
     expect(spendingAlerts(areas, ref, "2026-11-10", "2026-11")).toEqual([]);
     const blewBudget = areasWith({ fixedCosts: 5200 });
-    expect(spendingAlerts(blewBudget.areas, blewBudget.ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "fixedCosts", nivel: "estourou" });
+    expect(spendingAlerts(blewBudget.areas, blewBudget.ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "fixedCosts", level: "estourou" });
     expect(spendingAlerts(blewBudget.areas, blewBudget.ref, "2026-12-01", "2026-11")).toEqual([]); // mês que já passou
     const noIncome = areasWith({});
     expect(spendingAlerts(noIncome.areas, { income: 0, source: null }, "2026-11-10", "2026-11")).toEqual([]);
@@ -159,7 +159,7 @@ describe("avisos de gasto", () => {
   test("ritmo só depois do quinto dia e com gasto", () => {
     const { areas, ref } = areasWith({ pleasures: 400 });
     expect(spendingAlerts(areas, ref, "2026-11-04", "2026-11")).toEqual([]);
-    expect(spendingAlerts(areas, ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "pleasures", nivel: "ritmo" }); // 400 em 10 dias = 1.200 no mês
+    expect(spendingAlerts(areas, ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "pleasures", level: "ritmo" }); // 400 em 10 dias = 1.200 no mês
   });
 });
 
@@ -179,15 +179,15 @@ describe("investimentos do mês", () => {
 
   test("lista só as movimentações do mês, sem estornos nem saldo inicial, da mais recente", () => {
     const r = monthInvestments(ops, "2026-03");
-    expect(r.itens.map(o => o.id)).toEqual(["r1", "v1", "a1", "c1"]);
+    expect(r.items.map(o => o.id)).toEqual(["r1", "v1", "a1", "c1"]);
   });
 
   test("aportes, resgates e líquido", () => {
     const r = monthInvestments(ops, "2026-03");
-    expect(r).toMatchObject({ aportes: 1500, resgates: 500, liquido: 1000 });
+    expect(r).toMatchObject({ contributions: 1500, redemptions: 500, net: 1000 });
   });
 
   test("mês sem operações", () => {
-    expect(monthInvestments(ops, "2025-01")).toEqual({ itens: [], aportes: 0, resgates: 0, liquido: 0 });
+    expect(monthInvestments(ops, "2025-01")).toEqual({ items: [], contributions: 0, redemptions: 0, net: 0 });
   });
 });

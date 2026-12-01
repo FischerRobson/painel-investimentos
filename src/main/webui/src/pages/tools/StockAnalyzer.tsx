@@ -12,7 +12,7 @@ import { Table } from "../../components/ui/Table";
 
 type ApiItem = { ticker: string; name?: string; sector?: string; industry?: string; price?: number; fund?: (Fundamentals & { kind?: string }) | null; error?: string };
 type Analysis = ReturnType<typeof analyzeStock> | ReturnType<typeof analyzeFii>;
-type Result = { ticker: string; nome?: string; setor?: string; industria?: string; preco?: number; fund?: Fundamentals | null; erro: string | null; analise: Analysis | null };
+type Result = { ticker: string; name?: string; sector?: string; industry?: string; price?: number; fund?: Fundamentals | null; error: string | null; analysis: Analysis | null };
 
 const formatCriterion = (v: number | null, f: CriterionFormat) => v == null ? "—" : f === "%" ? brl(v * 100, 1) + "%" : f === "R$" ? "R$ " + big(v) : brl(v, f === "n" ? 0 : 2);
 const scoreColor = (n: number | null | undefined) => n == null ? "" : n >= 70 ? "up" : n >= 50 ? "" : "down";
@@ -23,10 +23,10 @@ async function runAnalysis(tickers: string): Promise<Result[]> {
   const data: { items: ApiItem[] } = await r.json();
   return data.items.map(it => {
     const f = it.fund;
-    const analysis = f ? (f.kind === "fii" ? analyzeFii(f, { nome: it.name }) : analyzeStock(f)) : null;
-    return { ticker: it.ticker, nome: it.name, setor: it.sector, industria: it.industry, preco: it.price, fund: f,
-      erro: it.error || (f ? null : "sem indicadores no Fundamentus"), analise: analysis };
-  }).sort((a, b) => (b.analise?.nota ?? -1) - (a.analise?.nota ?? -1));
+    const analysis = f ? (f.kind === "fii" ? analyzeFii(f, { name: it.name }) : analyzeStock(f)) : null;
+    return { ticker: it.ticker, name: it.name, sector: it.sector, industry: it.industry, price: it.price, fund: f,
+      error: it.error || (f ? null : "sem indicadores no Fundamentus"), analysis };
+  }).sort((a, b) => (b.analysis?.nota ?? -1) - (a.analysis?.nota ?? -1));
 }
 
 export function StockAnalyzer() {
@@ -68,11 +68,11 @@ export function StockAnalyzer() {
 
 function AnalysisResults({ results: res }: { results: Result[] }) {
   // Comparação dentro do setor (AUVP, Módulo 4.1): só faz sentido entre concorrentes
-  const stocks = res.filter(x => x.analise?.kind === "acao");
+  const stocks = res.filter(x => x.analysis?.kind === "acao");
   // "Energia" no Yahoo junta petróleo e elétricas, que não são concorrentes: nesse caso o grupo é a indústria
   const groupOf = (x: Result) => {
-    if (!x.setor || !/^energia$/i.test(x.setor.trim()) || !x.industria) return x.setor;
-    return /petr|g[aá]s|combust/i.test(x.industria) ? "Energia · petróleo e gás" : /el[eé]tric/i.test(x.industria) ? "Energia · energia elétrica" : `Energia · ${x.industria}`;
+    if (!x.sector || !/^energia$/i.test(x.sector.trim()) || !x.industry) return x.sector;
+    return /petr|g[aá]s|combust/i.test(x.industry) ? "Energia · petróleo e gás" : /el[eé]tric/i.test(x.industry) ? "Energia · energia elétrica" : `Energia · ${x.industry}`;
   };
   const groups = compareSector(stocks.map(x => ({ ticker: x.ticker, setor: groupOf(x), fund: x.fund })));
   const formatIndicator = (v: unknown, f: string) => v == null || v === 0 ? "—" : f === "%" ? brl(Number(v) * 100, 1) + "%" : brl(Number(v), 2);
@@ -81,12 +81,12 @@ function AnalysisResults({ results: res }: { results: Result[] }) {
     <Table>
       <thead><tr><th>Ativo</th><th>Tipo</th><th>Nota</th><th>Faixa</th><th>Cobertura</th></tr></thead>
       <tbody>{res.map(x => {
-        const a = x.analise;
+        const a = x.analysis;
         return (
-          <tr key={x.ticker}><td><b>{x.ticker}</b><div className="muted">{x.nome || ""}</div></td>
+          <tr key={x.ticker}><td><b>{x.ticker}</b><div className="muted">{x.name || ""}</div></td>
             <td>{a ? <>{a.tipo}{a.kind === "fii" && a.segmento && <div className="muted">{a.segmento}</div>}</> : "—"}</td>
             <td><b className={scoreColor(a?.nota)}>{a?.nota ?? "—"}</b></td>
-            <td>{a ? a.faixa : x.erro || "sem dados"}</td>
+            <td>{a ? a.faixa : x.error || "sem dados"}</td>
             <td>{a ? Math.round(a.cobertura * 100) + "%" : "—"}</td></tr>
         );
       })}</tbody>
@@ -95,12 +95,12 @@ function AnalysisResults({ results: res }: { results: Result[] }) {
       <div key={g.setor} className="panel"><h3>Comparação no setor: {g.setor}</h3>
         <div className="hint">O AUVP compara sempre dentro do mesmo setor. Em destaque, o melhor valor de cada indicador entre as empresas que você analisou.</div>
         <Table>
-          <thead><tr><th>Ativo</th>{SECTOR_INDICATORS.map(i => <th key={i.id}>{i.nome}</th>)}</tr></thead>
+          <thead><tr><th>Ativo</th>{SECTOR_INDICATORS.map(i => <th key={i.id}>{i.name}</th>)}</tr></thead>
           <tbody>{g.tickers.map(t => {
             const f = res.find(x => x.ticker === t)!.fund!;
             return <tr key={t}><td><b>{t}</b></td>{SECTOR_INDICATORS.map(i => {
               const best = g.melhores[i.id]?.includes(t);
-              return <td key={i.id} className={best ? "up" : ""}>{best ? <b>{formatIndicator(f[i.campo], i.fmt)}</b> : formatIndicator(f[i.campo], i.fmt)}</td>;
+              return <td key={i.id} className={best ? "up" : ""}>{best ? <b>{formatIndicator(f[i.field], i.fmt)}</b> : formatIndicator(f[i.field], i.fmt)}</td>;
             })}</tr>;
           })}</tbody>
         </Table>
@@ -111,14 +111,14 @@ function AnalysisResults({ results: res }: { results: Result[] }) {
 }
 
 function AnalysisCard({ analyzed: x, single }: { analyzed: Result; single: boolean }) {
-  const a = x.analise;
-  if (!a) return <div className="panel"><b>{x.ticker}</b><div className="hint">{x.erro || "Sem dados para pontuar."}</div></div>;
+  const a = x.analysis;
+  if (!a) return <div className="panel"><b>{x.ticker}</b><div className="hint">{x.error || "Sem dados para pontuar."}</div></div>;
   // Referências do AUVP (Módulos 4.1 e 4.2): não entram na nota, porque dependem da tese de cada investidor
   const rel = (m: number) => `${brl(Math.abs(m) * 100, 0)}% ${m >= 0 ? "acima" : "abaixo"} do preço atual`;
   const extras: { cls?: string; conteudo: React.ReactNode }[] = [];
-  const price = x.preco ?? 0, fund = x.fund ?? {};
+  const price = x.price ?? 0, fund = x.fund ?? {};
   if (a.kind === "acao") {
-    const set = classifySector(x.setor, x.industria);
+    const set = classifySector(x.sector, x.industry);
     if (set.texto) extras.push({ cls: set.tipo === "perene" ? "up" : set.tipo === "ciclico" ? "down" : "", conteudo: set.texto });
     const g = grahamPrice(price, fund.pl ?? 0, fund.pvp ?? 0);
     if (g) extras.push({ conteudo: <>Preço justo de Graham, √(22,5 × LPA × VPA): <b>R$ {brl(g.justo)}</b>, {rel(g.margem)}.</> });
@@ -131,15 +131,15 @@ function AnalysisCard({ analyzed: x, single }: { analyzed: Result; single: boole
   const segment = a.kind === "fii" ? a.segmento : null;
   return (
     <details className="panel ana-card" open={single}>
-      <summary><b>{x.ticker}</b> · {x.nome || ""} <span className="muted">{x.preco != null ? "R$ " + brl(x.preco) : ""}</span>
+      <summary><b>{x.ticker}</b> · {x.name || ""} <span className="muted">{x.price != null ? "R$ " + brl(x.price) : ""}</span>
         <span className="ana-nota">{a.nota ?? "—"}</span></summary>
       <div className="ana-bar"><span style={{ width: (a.nota ?? 0) + "%" }} /></div>
-      <div className="hint">{a.tipo}{segment ? " · " + segment : ""}{x.setor && a.kind === "acao" ? " · " + x.setor : ""} · cobertura {Math.round(a.cobertura * 100)}%{a.cobertura < 0.6 ? " (poucos dados para uma nota firme)" : ""}</div>
+      <div className="hint">{a.tipo}{segment ? " · " + segment : ""}{x.sector && a.kind === "acao" ? " · " + x.sector : ""} · cobertura {Math.round(a.cobertura * 100)}%{a.cobertura < 0.6 ? " (poucos dados para uma nota firme)" : ""}</div>
       {extras.length > 0 && <ul className="ana-extras">{extras.map((e, i) => <li key={i} className={e.cls || undefined}>{e.conteudo}</li>)}</ul>}
       {a.alertas.length > 0 && <ul className="ana-alertas">{a.alertas.map((t, i) => <li key={i}>{t}</li>)}</ul>}
       <Table>
         <thead><tr><th>Critério</th><th>Valor</th><th>Nota</th><th>Peso</th></tr></thead>
-        <tbody>{a.criterios.map(c => <Fragment key={c.id}><tr><td>{c.nome}</td><td>{formatCriterion(c.valor, c.fmt)}</td><td>{c.nota ?? "sem dado"}</td><td>{c.peso}</td></tr></Fragment>)}</tbody>
+        <tbody>{a.criterios.map(c => <Fragment key={c.id}><tr><td>{c.name}</td><td>{formatCriterion(c.value, c.fmt)}</td><td>{c.score ?? "sem dado"}</td><td>{c.weight}</td></tr></Fragment>)}</tbody>
       </Table>
     </details>
   );

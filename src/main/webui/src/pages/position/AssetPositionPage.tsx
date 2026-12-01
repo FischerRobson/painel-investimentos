@@ -18,9 +18,9 @@ import { Segmented } from "../../components/ui/Segmented";
 import { Legend } from "../../components/Fields";
 import { todayIso } from "../../lib/todayIso";
 
-const PERIODS: { id: string; nome: string; meses: number | null }[] = [
-  { id: "3", nome: "3 meses", meses: 3 }, { id: "6", nome: "6 meses", meses: 6 },
-  { id: "12", nome: "12 meses", meses: 12 }, { id: "tudo", nome: "Desde o início", meses: null },
+const PERIODS: { id: string; name: string; months: number | null }[] = [
+  { id: "3", name: "3 meses", months: 3 }, { id: "6", name: "6 meses", months: 6 },
+  { id: "12", name: "12 meses", months: 12 }, { id: "tudo", name: "Desde o início", months: null },
 ];
 
 export function AssetPositionPage() {
@@ -30,12 +30,12 @@ export function AssetPositionPage() {
   const [chosenItem, setChosenItem] = useState<string | null>(null);
   const [period, setPeriod] = useState("12");
 
-  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   if (!portfolio.doc) return <PanelSkeleton tiles={0} rows={4} />;
   const ops = portfolio.doc.operacoes ?? [], dividends = portfolio.doc.proventos ?? [];
   const assets = assetsWithTrades(ops);
-  const asset = chosenItem && assets.some(a => a.ativo === chosenItem) ? chosenItem : assets.find(a => a.qtd > 0)?.ativo ?? assets[0]?.ativo ?? null;
-  const kinds = Object.fromEntries(assets.map(a => [a.ativo, CLASS_NAME[a.classe as keyof typeof CLASS_NAME] ?? a.classe]));
+  const asset = chosenItem && assets.some(a => a.asset === chosenItem) ? chosenItem : assets.find(a => a.qty > 0)?.asset ?? assets[0]?.asset ?? null;
+  const kinds = Object.fromEntries(assets.map(a => [a.asset, CLASS_NAME[a.assetClass as keyof typeof CLASS_NAME] ?? a.assetClass]));
 
   return <>
     <div className="panel">
@@ -45,9 +45,9 @@ export function AssetPositionPage() {
       {!assets.length ? <div className="status">Nenhuma operação de ação, FII, ETF ou BDR da B3 lançada ainda.</div>
         : <div className="legend leg-ativos" role="group" aria-label="Ativos">
           {assets.map(a => (
-            <button key={a.ativo} type="button" className={a.ativo === asset ? undefined : "off"} aria-pressed={a.ativo === asset}
-              onClick={() => setChosenItem(a.ativo)}>
-              <b>{a.ativo}</b> <span className="muted">{a.qtd > 0 ? `${a.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} un.` : "zerado"}</span>
+            <button key={a.asset} type="button" className={a.asset === asset ? undefined : "off"} aria-pressed={a.asset === asset}
+              onClick={() => setChosenItem(a.asset)}>
+              <b>{a.asset}</b> <span className="muted">{a.qty > 0 ? `${a.qty.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} un.` : "zerado"}</span>
             </button>
           ))}
         </div>}
@@ -55,7 +55,7 @@ export function AssetPositionPage() {
 
     {asset && <div className="panel">
       <h2>{asset}</h2>
-      <Segmented label="Período" options={PERIODS.map(p => [p.id, p.nome] as const)} value={period} onChange={setPeriod} />
+      <Segmented label="Período" options={PERIODS.map(p => [p.id, p.name] as const)} value={period} onChange={setPeriod} />
       <AssetTimeline key={asset} asset={asset} trades={ops} dividends={dividends} period={period} />
     </div>}
 
@@ -73,20 +73,20 @@ function AssetTimeline({ asset, trades: ops, dividends, period }: { asset: strin
 
   const today = todayIso();
   const chosenPeriod = PERIODS.find(p => p.id === period);
-  const cutoff = chosenPeriod?.meses ? addMonthsTo(today.slice(0, 7), -chosenPeriod.meses) + "-01" : "0000-00-00";
-  const points = positionSeries(ops, dividends, q.data, asset).filter(p => p.data >= cutoff);
+  const cutoff = chosenPeriod?.months ? addMonthsTo(today.slice(0, 7), -chosenPeriod.months) + "-01" : "0000-00-00";
+  const points = positionSeries(ops, dividends, q.data, asset).filter(p => p.date >= cutoff);
   if (!points.length) return <div className="status">Sem posição neste período.</div>;
   const last = points[points.length - 1];
 
   return <>
     <Tiles>
-      <Tile label="Quantidade" value={last.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} detail={<>em {isoBR(last.data)}</>} />
-      <Tile label="Preço médio" value={money(last.pm)} detail={<>com proventos: {money(last.pmComProventos)}</>} />
-      <Tile label="Valor aplicado" value={money(last.custo)} detail={<>com proventos descontados: {money(last.descontado)}</>} />
-      <Tile label="Saldo bruto" value={money(last.saldo)} detail={<>recebido em proventos: {money(last.proventos)}</>} />
+      <Tile label="Quantidade" value={last.qty.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} detail={<>em {isoBR(last.date)}</>} />
+      <Tile label="Preço médio" value={money(last.averagePrice)} detail={<>com proventos: {money(last.averagePriceWithDividends)}</>} />
+      <Tile label="Valor aplicado" value={money(last.cost)} detail={<>com proventos descontados: {money(last.discounted)}</>} />
+      <Tile label="Saldo bruto" value={money(last.balance)} detail={<>recebido em proventos: {money(last.dividends)}</>} />
     </Tiles>
     <Legend items={[["Saldo bruto", "var(--s1)"], ["Valor aplicado", "var(--s2)"], ["Valor aplicado com desconto de proventos", "var(--s3)"], ["Proventos da posição", "var(--s4)"]]} />
-    <ChartBox style={{ height: 320 }} label={`Posição de ${asset} ao longo do tempo`} deps={[asset, period, points.length, last.data]}
+    <ChartBox style={{ height: 320 }} label={`Posição de ${asset} ao longo do tempo`} deps={[asset, period, points.length, last.date]}
         config={() => positionChartConfig(points)} />
     <div className="status">Saldo bruto = quantidade × fechamento do pregão (Yahoo). Valor aplicado = o que foi pago pelo custo médio das vendas.
       Cotações de até 2 anos, então o "desde o início" começa no mais antigo entre o primeiro aporte e esse limite.</div>
@@ -101,12 +101,12 @@ function positionChartConfig(points: PositionPoint[]): ChartConfiguration<"line"
   return {
     type: "line",
     data: {
-      labels: points.map(p => isoBR(p.data).slice(0, 5)),
+      labels: points.map(p => isoBR(p.date).slice(0, 5)),
       datasets: [
-        row("Saldo bruto", points.map(p => p.saldo), "--s1"),
-        row("Valor aplicado", points.map(p => p.custo), "--s2", [6, 4]),
-        row("Valor aplicado com desconto de proventos", points.map(p => p.descontado), "--s3"),
-        row("Proventos da posição", points.map(p => p.proventos), "--s4"),
+        row("Saldo bruto", points.map(p => p.balance), "--s1"),
+        row("Valor aplicado", points.map(p => p.cost), "--s2", [6, 4]),
+        row("Valor aplicado com desconto de proventos", points.map(p => p.discounted), "--s3"),
+        row("Proventos da posição", points.map(p => p.dividends), "--s4"),
       ],
     },
     options: {
@@ -120,8 +120,8 @@ function positionChartConfig(points: PositionPoint[]): ChartConfiguration<"line"
             label: i => `${i.dataset.label}: ${money(i.parsed.y ?? 0)}`,
             afterBody: items => {
               const p = points[items[0]?.dataIndex ?? 0];
-              return p ? [`Quantidade: ${p.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 8 })}`, `Preço médio: ${money(p.pm)}`,
-                `Preço médio com proventos: ${money(p.pmComProventos)}`] : [];
+              return p ? [`Quantidade: ${p.qty.toLocaleString("pt-BR", { maximumFractionDigits: 8 })}`, `Preço médio: ${money(p.averagePrice)}`,
+                `Preço médio com proventos: ${money(p.averagePriceWithDividends)}`] : [];
             },
           },
         },

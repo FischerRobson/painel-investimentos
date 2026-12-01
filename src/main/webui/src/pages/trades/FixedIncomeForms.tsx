@@ -79,7 +79,7 @@ export function RedemptionForm({ bonds, rates, initial, onSave, buttons }: {
   const title = bonds.find(t => t.id === id) ?? bonds[0]; // o escolhido pode ter saído (resgate total)
   if (!title) return <div className="hint">Nenhum título de renda fixa na carteira para resgatar.</div>;
 
-  const estimated = rates && data >= title.data ? +fixedIncomeCalc(title, rates, data).liquido.toFixed(2) : null;
+  const estimated = rates && data >= title.data ? +fixedIncomeCalc(title, rates, data).net.toFixed(2) : null;
   const vp = present !== "" ? Number(present) : estimated ?? 0;
   const received = amount !== "" ? Number(amount) : total ? vp : 0;
   const swapTitle = (newItem: string) => { setId(newItem); setPresent(""); setAmount(""); };

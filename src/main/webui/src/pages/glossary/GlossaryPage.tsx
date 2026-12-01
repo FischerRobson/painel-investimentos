@@ -14,20 +14,20 @@ type Term = {
   resumo: string; exemplo?: string; importa?: string; relacionados?: string[];
 };
 type Glossary = { aviso?: string; categorias: { id: string; nome: string }[]; termos: Term[] };
-type IndexedTerm = Term & { chave: string; texto: string };
+type IndexedTerm = Term & { key: string; text: string };
 
 const noAccent = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const byName = (a: Term, b: Term) => a.nome.localeCompare(b.nome, "pt-BR");
 
-async function loadGlossary(): Promise<{ g: Glossary; termos: IndexedTerm[] }> {
+async function loadGlossary(): Promise<{ g: Glossary; terms: IndexedTerm[] }> {
   const r = await fetch("/glossario.json");
   if (!r.ok) throw new Error("HTTP " + r.status);
   const g: Glossary = await r.json();
   const termList = g.termos.map(t => {
     const key = noAccent([t.nome, t.sigla, ...(t.outrosNomes || [])].join(" "));
-    return { ...t, chave: key, texto: key + " " + noAccent([t.resumo, t.exemplo, t.importa].join(" ")) };
+    return { ...t, key, text: key + " " + noAccent([t.resumo, t.exemplo, t.importa].join(" ")) };
   });
-  return { g, termos: termList };
+  return { g, terms: termList };
 }
 
 export function GlossaryPage() {
@@ -35,7 +35,7 @@ export function GlossaryPage() {
   const { data, isError } = useQuery({ queryKey: ["glossario"], queryFn: loadGlossary, staleTime: Infinity });
   if (isError) return <ErrorPanel>Não consegui carregar o glossário. Confira a conexão e recarregue a página.</ErrorPanel>;
   if (!data) return null;
-  return <GlossaryContent glossary={data.g} terms={data.termos} />;
+  return <GlossaryContent glossary={data.g} terms={data.terms} />;
 }
 
 function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary; terms: IndexedTerm[] }) {
@@ -50,7 +50,7 @@ function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary;
   const categoryName = useMemo(() => Object.fromEntries(g.categorias.map(c => [c.id, c.nome])), [g]);
   const byId = useMemo(() => Object.fromEntries(termList.map(t => [t.id, t])), [termList]);
   const words = noAccent(search).split(/\s+/).filter(Boolean);
-  const matches = termList.filter(t => (!cat || t.categoria === cat) && words.every(p => t.texto.includes(p)));
+  const matches = termList.filter(t => (!cat || t.categoria === cat) && words.every(p => t.text.includes(p)));
 
   // Rola até o termo do #hash; se o filtro o esconde, limpa o filtro antes
   useEffect(() => {
@@ -106,7 +106,7 @@ function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary;
     );
   } else if (words.length) {
     // na busca, quem bate no nome (ou sigla) vem antes de quem só cita a palavra no texto
-    const inName = (t: IndexedTerm) => words.every(p => t.chave.includes(p)) ? 0 : 1;
+    const inName = (t: IndexedTerm) => words.every(p => t.key.includes(p)) ? 0 : 1;
     const sortedItems = [...matches].sort((a, b) => inName(a) - inName(b) || byName(a, b));
     list = <>
       <div className="status g-conta">{sortedItems.length} {sortedItems.length === 1 ? "termo encontrado" : "termos encontrados"}</div>

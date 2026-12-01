@@ -17,14 +17,14 @@ const SERIES: [SeriesKey, string, string, boolean?][] = [["carteira", "Sua carte
 
 export function PortfolioVsMarket() {
   const { carteira: portfolio, composicao: composition, pronta: readyOne } = useComposition();
-  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   if (!composition) return <PanelSkeleton tiles={4} chart text="Carregando sua carteira…" />;
   return <PortfolioVsMarketPanel composition={composition} ready={readyOne} />;
 }
 
 function PortfolioVsMarketPanel({ composition: c, ready: readyOne }: { composition: Composition; ready: boolean }) {
   const [range, setRange] = useStoredState("cmpRange", "1y");
-  const { d, erro: error, carregando: loading, versao: version } = useComparison(c, range, readyOne && !c.vazia);
+  const { d, error, carregando: loading, versao: version } = useComparison(c, range, readyOne && !c.isEmpty);
 
   const pctCdi = d && d.ret.CDI != null && d.ret.CDI > 0 && d.ret.carteira != null ? d.ret.carteira / d.ret.CDI * 100 : null;
   const withData = d ? SERIES.filter(([k]) => d.series[k].length) : [];
@@ -32,7 +32,7 @@ function PortfolioVsMarketPanel({ composition: c, ready: readyOne }: { compositi
     <div className="panel">
       <h2>Carteira × CDI, Ibovespa e IFIX</h2>
       <div className="cmp-top"><Segmented label="Período" options={RANGES} value={range} onChange={setRange} /></div>
-      {c.vazia || d?.vazia ? <div className="hint" style={{ margin: "12px 0" }}>Cadastre ativos na carteira para comparar.</div>
+      {c.isEmpty || d?.isEmpty ? <div className="hint" style={{ margin: "12px 0" }}>Cadastre ativos na carteira para comparar.</div>
         : error ? <div className="err" style={{ margin: "12px 0" }}>{error}</div>
         : loading || !d ? <div style={{ margin: "12px 0" }}><ChartSkeleton height={320} text="Buscando os históricos…" /></div>
         : <>
@@ -47,7 +47,7 @@ function PortfolioVsMarketPanel({ composition: c, ready: readyOne }: { compositi
         </>}
           <div className="status">Simulação: como a sua composição de hoje (cada ativo pesando pelo valor atual) teria se saído no período.
             Não considera compras, vendas nem aportes; bens ficam de fora. IFIX aproximado pelo ETF XFIX11, que o replica.
-            {d?.fora.length ? ` Sem histórico no período: ${d.fora.join(", ")}.` : ""}{d?.avisos.length ? " " + d.avisos.join("; ") + "." : ""}</div>
+            {d?.excluded.length ? ` Sem histórico no período: ${d.excluded.join(", ")}.` : ""}{d?.warnings.length ? " " + d.warnings.join("; ") + "." : ""}</div>
     </div>
   );
 }

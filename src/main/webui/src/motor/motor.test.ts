@@ -21,42 +21,42 @@ test("inflação de equilíbrio: 12% pré × IPCA + 6,5% ≈ 5,16%", () => {
 test("no equilíbrio os dois títulos empatam, inclusive depois do IR", () => {
   const eq = Motor.breakEvenIpca(12, 6.5);
   const r = Motor.ipcaVsFixed({ valor: 10000, anos: 5, pre: 12, real: 6.5, ipca: eq });
-  near(r.pre.bruto, r.ipca.bruto);
-  near(r.pre.liquido, r.ipca.liquido);
+  near(r.pre.gross, r.ipca.gross);
+  near(r.pre.net, r.ipca.net);
   assert.equal(r.vencedor, "empate");
 });
 
 test("prefixado 12% por 5 anos: R$ 10.000 viram R$ 17.623 brutos, IR de 15%", () => {
   const r = Motor.ipcaVsFixed({ valor: 10000, anos: 5, pre: 12, real: 6.5, ipca: 3 });
-  near(r.pre.bruto, 17623.42);
-  near(r.pre.ir, 7623.42 * 0.15);
+  near(r.pre.gross, 17623.42);
+  near(r.pre.tax, 7623.42 * 0.15);
   assert.equal(r.vencedor, "pre");
 });
 
 test("inflação acima do equilíbrio favorece o IPCA+", () => {
   const r = Motor.ipcaVsFixed({ valor: 10000, anos: 5, pre: 12, real: 6.5, ipca: 6 });
-  near(r.ipca.bruto, 10000 * (1.06 * 1.065) ** 5);
+  near(r.ipca.gross, 10000 * (1.06 * 1.065) ** 5);
   assert.equal(r.vencedor, "ipca");
   assert.ok(r.dif > 0);
 });
 
 test("valor real desconta a inflação do período", () => {
   const r = Motor.ipcaVsFixed({ valor: 10000, anos: 2, pre: 10, real: 5, ipca: 4 });
-  near(r.pre.real, r.pre.liquido / 1.04 ** 2);
+  near(r.pre.real, r.pre.net / 1.04 ** 2);
 });
 
 test("simulador de aportes: sem rentabilidade, o saldo é a soma dos aportes", () => {
   const s = Motor.simulate({ inicial: 1000, aporte: 100, taxa: 0, inflacao: 0, real: false, meta: 2200, renda: 0 });
-  assert.equal(s.rows[12].saldo, 2200);
+  assert.equal(s.rows[12].balance, 2200);
   assert.equal(s.mMeta, 12);
   assert.equal(s.mRenda, null);
 });
 
 test("simulador de aportes: juros compostos mensais equivalentes à taxa anual", () => {
   const s = Motor.simulate({ inicial: 1000, aporte: 0, taxa: 12, inflacao: 4, real: false, meta: 0, renda: 0 });
-  near(s.rows[12].saldo, 1120);
+  near(s.rows[12].balance, 1120);
   const real = Motor.simulate({ inicial: 1000, aporte: 0, taxa: 12, inflacao: 4, real: true, meta: 0, renda: 0 });
-  near(real.rows[12].saldo, 1000 * 1.12 / 1.04);
+  near(real.rows[12].balance, 1000 * 1.12 / 1.04);
 });
 
 test("IPCA acumulado em 12 meses: 12 meses de 1% dão 12,68%", () => {
@@ -224,21 +224,21 @@ test("ação com dados completos: cobertura total e nota dentro de 0–100", () 
 test("banco: zeros do Fundamentus (EV/EBITDA, ROIC, margem, dívida) saem da média e a cobertura cai", () => {
   // ITUB4: sem dívida líquida, EV/EBITDA, ROIC e margem no formato do Fundamentus
   const r = Motor.analyzeStock(stock({ pl: 9.64, pvp: 2.06, dy: 0.0762, roe: 0.2137, roic: 0, margemLiq: 0, evEbitda: 0, divLiqPatrim: 0, crescRec5a: 0.0359, liquidez: 1635970000 }));
-  const used = r.criterios.filter(c => c.nota != null).map(c => c.id);
+  const used = r.criterios.filter(c => c.score != null).map(c => c.id);
   assert.deepEqual(used, ["pl", "pvp", "roe", "cresc", "dy"]);
   near(r.cobertura, 0.61, 1e-9);
 });
 
 test("ação com prejuízo: P/L negativo vale nota 0 e gera alerta", () => {
   const r = Motor.analyzeStock(stock({ pl: -3, pvp: 0.8, dy: 0.02, roe: -0.1, liquidez: 5000000 }));
-  assert.equal(r.criterios.find(c => c.id === "pl").nota, 0);
+  assert.equal(r.criterios.find(c => c.id === "pl").score, 0);
   assert.ok(r.alertas.some(a => a.includes("Prejuízo")));
 });
 
 test("dívida líquida negativa (caixa líquido) é a melhor nota; P/VP negativo é a pior", () => {
   const r = Motor.analyzeStock(stock({ divLiqPatrim: -1, pvp: -0.5 }));
-  assert.equal(r.criterios.find(c => c.id === "divida").nota, 100);
-  assert.equal(r.criterios.find(c => c.id === "pvp").nota, 0);
+  assert.equal(r.criterios.find(c => c.id === "divida").score, 100);
+  assert.equal(r.criterios.find(c => c.id === "pvp").score, 0);
 });
 
 test("faixas da nota: tudo no melhor dá alta, tudo no pior dá baixa", () => {
@@ -270,9 +270,9 @@ test("FII de papel não é avaliado por vacância nem cap rate", () => {
 test("FII de tijolo usa vacância e cap rate; vacância zero (sem dado) fica de fora", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Logística", dy: 0.1361, pvp: 0.94, ffoYield: 0.1019, liquidez: 28518200, vacancia: 0, capRate: 0, imoveis: 18 }));
   assert.equal(r.tipo, "Tijolo");
-  assert.equal(r.criterios.find(c => c.id === "vacancia").nota, null);   // listado como "sem dado", fora da média
-  assert.equal(r.criterios.find(c => c.id === "capRate").nota, null);
-  assert.notEqual(r.criterios.find(c => c.id === "imoveis").nota, null);
+  assert.equal(r.criterios.find(c => c.id === "vacancia").score, null);   // listado como "sem dado", fora da média
+  assert.equal(r.criterios.find(c => c.id === "capRate").score, null);
+  assert.notEqual(r.criterios.find(c => c.id === "imoveis").score, null);
   near(r.cobertura, 0.75, 1e-9);   // sem vacância (15) e cap rate (10) de 100
 });
 
@@ -352,12 +352,12 @@ test("comparador: investimento que já existe paga IR pelo prazo total desde a a
 // ---------- Regras do AUVP (material da AUVP Escola) ----------
 test("AUVP M7: R$ 200 mil + R$ 1.250/mês por 28 anos a 8% real chegam a R$ 3.207.211,51", () => {
   const s = Motor.simulate({ inicial: 200000, aporte: 1250, taxa: 8, inflacao: 0, real: false });
-  near(s.rows[28 * 12].saldo, 3207211.51, 0.01);
+  near(s.rows[28 * 12].balance, 3207211.51, 0.01);
 });
 
 test("AUVP M2: R$ 1 milhão a 8% ao ano rende R$ 6.434 no primeiro mês", () => {
   const s = Motor.simulate({ inicial: 1000000, aporte: 0, taxa: 8, inflacao: 0, real: false });
-  near(s.rows[1].saldo - 1000000, 6434, 0.5);
+  near(s.rows[1].balance - 1000000, 6434, 0.5);
 });
 
 test("simulador: renda possível desconta a margem de 25% dos juros do mês", () => {
@@ -402,17 +402,17 @@ test("nota por faixa: zero fora, sobe até a faixa ideal, cai depois dela", () =
 
 test("FII armadilha (perfil do HCTR11): P/VP 0,09 e DY 33% não ganham nota; viram alertas", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Multicategoria", imoveis: 0, vacancia: 0, capRate: 0, dy: 0.3324, ffoYield: 0.3653, pvp: 0.09, liquidez: 3000000 }),
-    { nome: "Fundo de Investimento Imobiliario Hectare CE" });
+    { name: "Fundo de Investimento Imobiliario Hectare CE" });
   assert.equal(r.tipo, "Papel / fundo de fundos");
-  assert.equal(r.criterios.find(c => c.id === "pvp").nota, 0);
-  assert.equal(r.criterios.find(c => c.id === "dy").nota, 0);
+  assert.equal(r.criterios.find(c => c.id === "pvp").score, 0);
+  assert.equal(r.criterios.find(c => c.id === "dy").score, 0);
   assert.ok(r.alertas.some(a => a.includes("muito alto")));
   assert.ok(r.alertas.some(a => a.includes("muito baixo")));
 });
 
 test("FII sólido (perfil do KNRI11): híbrido com imóveis é tijolo e tem nota alta", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Multicategoria", imoveis: 17, vacancia: 0.0007, capRate: 0.0834, dy: 0.0898, ffoYield: 0.0743, pvp: 0.9, liquidez: 5000000 }),
-    { nome: "Kinea Renda Imobiliaria" });
+    { name: "Kinea Renda Imobiliaria" });
   assert.equal(r.tipo, "Tijolo");
   assert.ok(r.nota >= 70, `nota ${r.nota}`);
 });
@@ -465,9 +465,9 @@ test("setor perene x cíclico, com a indústria separando elétricas de petróle
 
 test("comparação no setor: melhor indicador entre empresas do mesmo setor, ignorando zeros", () => {
   const items = [
-    { ticker: "BBAS3", setor: "Serviços Financeiros", fund: { pl: 4.9, pvp: 0.8, dy: 0.095, roe: 0.17, margemLiq: 0.107, divLiqPatrim: 0 } },
-    { ticker: "ITUB4", setor: "Serviços Financeiros", fund: { pl: 9.6, pvp: 2.06, dy: 0.076, roe: 0.21, margemLiq: 0.126, divLiqPatrim: 0 } },
-    { ticker: "VALE3", setor: "Materiais Básicos", fund: { pl: 7, pvp: 1.5, dy: 0.08 } },
+    { ticker: "BBAS3", sector: "Serviços Financeiros", fund: { pl: 4.9, pvp: 0.8, dy: 0.095, roe: 0.17, margemLiq: 0.107, divLiqPatrim: 0 } },
+    { ticker: "ITUB4", sector: "Serviços Financeiros", fund: { pl: 9.6, pvp: 2.06, dy: 0.076, roe: 0.21, margemLiq: 0.126, divLiqPatrim: 0 } },
+    { ticker: "VALE3", sector: "Materiais Básicos", fund: { pl: 7, pvp: 1.5, dy: 0.08 } },
   ];
   const [g] = Motor.compareSector(items);
   assert.equal(Motor.compareSector(items).length, 1);

@@ -10,26 +10,26 @@ const onB3 = (o: Trade) => B3.includes(o.classe);
 export type ClosingPrice = { data: string; fechamento: number };
 
 export type PositionPoint = {
-  data: string;
-  qtd: number;
-  custo: number;             // valor aplicado: o que foi pago, pelo custo médio
-  pm: number;                // preço médio
-  preco: number;             // fechamento do pregão
-  saldo: number;             // quantidade × fechamento
-  proventos: number;         // recebidos até o dia
-  descontado: number;        // valor aplicado − proventos recebidos
-  pmComProventos: number;    // (valor aplicado − proventos) ÷ quantidade
+  date: string;
+  qty: number;
+  cost: number;             // valor aplicado: o que foi pago, pelo custo médio
+  averagePrice: number;                // preço médio
+  price: number;             // fechamento do pregão
+  balance: number;             // quantidade × fechamento
+  dividends: number;         // recebidos até o dia
+  discounted: number;        // valor aplicado − proventos recebidos
+  averagePriceWithDividends: number;    // (valor aplicado − proventos) ÷ quantidade
 };
 
 // Ativos da B3 com operação: quem ainda está na carteira vem antes, depois por ordem alfabética
-export function assetsWithTrades(allOnes: Trade[]): { ativo: string; classe: string; qtd: number; primeira: string }[] {
+export function assetsWithTrades(allOnes: Trade[]): { asset: string; assetClass: string; qty: number; firstDate: string }[] {
   const ops = effectiveTrades(allOnes).filter(onB3);
   const first = new Map<string, string>();
   for (const o of ops) if (!first.has(o.ativo) || o.data < first.get(o.ativo)!) first.set(o.ativo, o.data);
-  const { posicoes: positions } = processTrades(ops);
+  const { positions } = processTrades(ops);
   return [...first.keys()]
-    .map(asset => ({ ativo: asset, classe: positions[asset]?.classe ?? ops.find(o => o.ativo === asset)!.classe, qtd: positions[asset]?.qtd ?? 0, primeira: first.get(asset)! }))
-    .sort((a, b) => (b.qtd > 0 ? 1 : 0) - (a.qtd > 0 ? 1 : 0) || a.ativo.localeCompare(b.ativo));
+    .map(asset => ({ asset, assetClass: positions[asset]?.assetClass ?? ops.find(o => o.ativo === asset)!.classe, qty: positions[asset]?.qty ?? 0, firstDate: first.get(asset)! }))
+    .sort((a, b) => (b.qty > 0 ? 1 : 0) - (a.qty > 0 ? 1 : 0) || a.asset.localeCompare(b.asset));
 }
 
 // Uma linha por pregão, a partir da primeira operação do ativo. Os fechamentos vêm do Yahoo (série diária).
@@ -43,11 +43,11 @@ export function positionSeries(allOnes: Trade[], dividends: Dividend[], closingP
   for (const f of [...closingPrices].sort((a, b) => a.data.localeCompare(b.data))) {
     if (f.data < first) continue;
     while (i < receivedItems.length && receivedItems[i].data <= f.data) accumulated += receivedItems[i++].valor;
-    const position = processTrades(ops, f.data).posicoes[asset];
-    const qty = position?.qtd ?? 0, cost = position?.custo ?? 0;
+    const position = processTrades(ops, f.data).positions[asset];
+    const qty = position?.qty ?? 0, cost = position?.cost ?? 0;
     out.push({
-      data: f.data, qtd: qty, custo: cost, pm: qty ? cost / qty : 0, preco: f.fechamento, saldo: qty * f.fechamento,
-      proventos: accumulated, descontado: cost - accumulated, pmComProventos: qty ? (cost - accumulated) / qty : 0,
+      date: f.data, qty, cost, averagePrice: qty ? cost / qty : 0, price: f.fechamento, balance: qty * f.fechamento,
+      dividends: accumulated, discounted: cost - accumulated, averagePriceWithDividends: qty ? (cost - accumulated) / qty : 0,
     });
   }
   return out;

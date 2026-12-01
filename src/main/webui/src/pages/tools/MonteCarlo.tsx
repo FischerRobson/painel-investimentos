@@ -32,8 +32,8 @@ export function MonteCarlo() {
   for (const k of Object.keys(def) as (keyof typeof def)[]) if (saved?.[k] != null) c[k] = saved[k]!;
   const input: MonteCarloConfig = {
     inicial: c.inicial, aporte: c.aporte, anos: c.anos, meta: c.meta, pctCdi: c.pctCdi, taxaIpca: c.taxaIpca, taxaPre: c.taxaPre,
-    inflacao: { hoje: c.infHoje, media: c.infMedia, desvio: c.infDesvio, persistencia: c.infPersist },
-    juroReal: { hoje: c.realHoje, media: c.realMedia, desvio: c.realDesvio, persistencia: c.realPersist },
+    inflacao: { today: c.infHoje, average: c.infMedia, deviation: c.infDesvio, persistence: c.infPersist },
+    juroReal: { today: c.realHoje, average: c.realMedia, deviation: c.realDesvio, persistence: c.realPersist },
   };
   const key = JSON.stringify(input);
   // só refaz os sorteios quando uma premissa muda
@@ -45,7 +45,7 @@ export function MonteCarlo() {
   const start = new Date(); start.setDate(1);
   const tx = (year: number) => { const d = new Date(start); d.setFullYear(d.getFullYear() + year); return d.getTime(); };
   const v = r.estrategias[viewMode];
-  const series = (k: "p10" | "p50" | "p90") => [{ x: tx(0), y: c.inicial }, ...v.anos.map(a => ({ x: tx(a.ano), y: a[k] }))];
+  const series = (k: "p10" | "p50" | "p90") => [{ x: tx(0), y: c.inicial }, ...v.years.map(a => ({ x: tx(a.year), y: a[k] }))];
 
   return (
     <div className="panel">
@@ -79,8 +79,8 @@ export function MonteCarlo() {
       <div className="table-wrap" style={{ marginTop: 12 }}><table className="w-table">
         <thead><tr><th className="txt-sm">Em {r.anos} ano{r.anos > 1 ? "s" : ""}</th><th>Ruim (10%)</th><th>Do meio (50%)</th><th>Bom (90%)</th><th>Chance de bater a meta</th><th>Chance de perder da inflação</th><th>Foi o melhor dos três</th></tr></thead>
         <tbody>{STRATEGIES.map(e => { const x = r.estrategias[e]; return (
-          <tr key={e}><td className="txt-sm">{NAMES[e]}</td><td>{money(x.fim.p10)}</td><td><b>{money(x.fim.p50)}</b></td><td>{money(x.fim.p90)}</td>
-            <td>{x.chanceMeta != null ? pc(x.chanceMeta) : "—"}</td><td>{pc(x.chancePerder)}</td><td>{pc(x.chanceMelhor)}</td></tr>
+          <tr key={e}><td className="txt-sm">{NAMES[e]}</td><td>{money(x.end.p10)}</td><td><b>{money(x.end.p50)}</b></td><td>{money(x.end.p90)}</td>
+            <td>{x.goalChance != null ? pc(x.goalChance) : "—"}</td><td>{pc(x.lossChance)}</td><td>{pc(x.bestChance)}</td></tr>
         ); })}</tbody>
       </table></div>
       <div className="status">Aplicado no período, em reais de hoje: {money(r.investidoReal)}. Em 10% dos futuros o resultado fica abaixo da coluna “Ruim”, e em outros 10% acima da “Bom”.

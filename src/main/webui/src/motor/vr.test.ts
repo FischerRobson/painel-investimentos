@@ -26,9 +26,9 @@ describe("VR", () => {
 
   test("resumo mês a mês, com o saldo acumulado", () => {
     const r = monthlySummary(account, ms, "2026-11");
-    expect(r.map(x => x.mes)).toEqual(["2026-09", "2026-10", "2026-11"]);
-    expect(r[1]).toMatchObject({ creditos: 1000, gastos: 750, estornos: 30, saldo: 480 });
-    expect(r[2].saldo).toBeCloseTo(1074.5);
+    expect(r.map(x => x.month)).toEqual(["2026-09", "2026-10", "2026-11"]);
+    expect(r[1]).toMatchObject({ credits: 1000, spending: 750, reversals: 30, balance: 480 });
+    expect(r[2].balance).toBeCloseTo(1074.5);
   });
 
   test("crédito pendente: o dia já passou e o crédito do mês não foi lançado", () => {

@@ -27,11 +27,11 @@ export function Dividends({ trades, dividends, history }: {
     e.preventDefault();
     const asset = f.ativo.trim().toUpperCase(), amount = Number(f.valor);
     if (!asset || !(amount > 0)) return;
-    tradesStore.mudarProventos(ps => [...ps, { id: newId(), data: f.data, ativo: asset, tipo: f.tipo, valor: amount, ...(f.irRetido ? { irRetido: Number(f.irRetido) } : {}) }]);
+    tradesStore.changeDividends(ps => [...ps, { id: newId(), data: f.data, ativo: asset, tipo: f.tipo, valor: amount, ...(f.irRetido ? { irRetido: Number(f.irRetido) } : {}) }]);
     setF({ ...f, ativo: "", valor: "", irRetido: "" });
   };
-  const accept = (s: Dividend) => tradesStore.mudarProventos(ps => [...ps, { ...s, id: newId() }]);
-  const remove = (p: Dividend) => { if (confirm(`Remover o provento de ${p.ativo} de ${isoBR(p.data)} (${money(p.valor)})?`)) tradesStore.mudarProventos(ps => ps.filter(x => x.id !== p.id)); };
+  const accept = (s: Dividend) => tradesStore.changeDividends(ps => [...ps, { ...s, id: newId() }]);
+  const remove = (p: Dividend) => { if (confirm(`Remover o provento de ${p.ativo} de ${isoBR(p.data)} (${money(p.valor)})?`)) tradesStore.changeDividends(ps => ps.filter(x => x.id !== p.id)); };
 
   return (
     <div className="panel">

@@ -66,24 +66,24 @@ export function HealthPage() {
   const today = todayIso();
   const health: Health | null = useMemo(() => {
     if (!ready || !doc || !prefs) return null;
-    const composition = buildComposition({ doc, ativos: items as Record<string, AssetItem>, cripto: crypto.prices ?? {}, fx: exchange.data, rates: ratesData.data ?? null, hoje: today, valorBem: () => null });
-    return computeHealth({ comp: composition, itens: items, rates: ratesData.data ?? null, hoje: today, custoFixo: budget.data ?? null, prefs, operacoes: doc.operacoes ?? [], proventos: doc.proventos ?? [] });
+    const composition = buildComposition({ doc, assets: items as Record<string, AssetItem>, crypto: crypto.prices ?? {}, fx: exchange.data, rates: ratesData.data ?? null, today, belongingValue: () => null });
+    return computeHealth({ composition, items, rates: ratesData.data ?? null, today, fixedCost: budget.data ?? null, prefs, trades: doc.operacoes ?? [], dividends: doc.proventos ?? [] });
     // prefs vem de doc.preferencias: muda junto com doc
   }, [ready, doc, items, crypto.prices, exchange.data, ratesData.data, budget.data, today]);
 
   // Grava a nota do mês (uma por mês, atualizada se mudar) para o histórico e para saber há quantos meses um ativo está fraco
   // Com alguma fonte fora do ar (ou ainda mostrando a resposta anterior), a nota sai incompleta e não pode substituir a do mês
   const incompleteData = payload.isError || payload.isPlaceholderData || crypto.failed || crypto.stale || ratesData.isError || budget.isError
-    || (needsFx && exchange.isError) || !!health?.semCotacao.length;
+    || (needsFx && exchange.isError) || !!health?.unquoted.length;
   useEffect(() => {
-    if (!health || !prefs || incompleteData || health.geral == null) return;
+    if (!health || !prefs || incompleteData || health.overall == null) return;
     const month = monthOfDate(today), current = prefs.hist[month];
-    if (current && current.geral === health.registro.geral && JSON.stringify(current.ativos) === JSON.stringify(health.registro.ativos)) return;
-    setPrefs(p => ({ ...p, hist: { ...p.hist, [month]: health.registro } }));
+    if (current && current.geral === health.record.geral && JSON.stringify(current.ativos) === JSON.stringify(health.record.ativos)) return;
+    setPrefs(p => ({ ...p, hist: { ...p.hist, [month]: health.record } }));
     // só reage a um cálculo novo; prefs é lido da mesma versão do documento
   }, [health, incompleteData]);
 
-  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   if (!doc || !prefs) return <HealthSkeleton />;
   if (!stocks.length && !cryptoWeight.length && !(doc.rendaFixa ?? []).length) {
     return <div className="panel"><h2>Saúde da carteira</h2><div className="hint" style={{ margin: 0 }}>Adicione ativos em Carteira para ver a análise.</div></div>;

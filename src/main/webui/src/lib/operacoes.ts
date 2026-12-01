@@ -30,10 +30,10 @@ export function withTrades(doc: PortfolioDoc, trades: Trade[]): PortfolioDoc {
   const position = (target: Record<string, number>) => new Map(Object.entries(target).filter(([, q]) => q > 0).map(([t, q]) => [t, { t, q }]));
   return {
     ...doc, operacoes: trades,
-    acoesFiis: join((doc.acoesFiis ?? []) as Pos[], p => p.t, g.rv, position(stocksAndFiis)),
-    cripto: join((doc.cripto ?? []) as Pos[], p => p.t, g.rv, position(crypto)),
-    rendaFixa: join((doc.rendaFixa ?? []) as FixedIncomeHolding[], t => t.id, g.rf, new Map(portfolioBonds(trades).map(t => [t.id, t]))),
-    moedas: join((doc.moedas ?? []) as CurrencyHolding[], m => m.c, g.moedas, new Map(Object.entries(portfolioCurrencies(trades)).map(([c, q]) => [c, { c, q }]))),
+    acoesFiis: join((doc.acoesFiis ?? []) as Pos[], p => p.t, g.equities, position(stocksAndFiis)),
+    cripto: join((doc.cripto ?? []) as Pos[], p => p.t, g.equities, position(crypto)),
+    rendaFixa: join((doc.rendaFixa ?? []) as FixedIncomeHolding[], t => t.id, g.fixedIncome, new Map(portfolioBonds(trades).map(t => [t.id, t]))),
+    moedas: join((doc.moedas ?? []) as CurrencyHolding[], m => m.c, g.currencies, new Map(Object.entries(portfolioCurrencies(trades)).map(([c, q]) => [c, { c, q }]))),
   };
 }
 
@@ -47,25 +47,25 @@ export function complete(o: Trade, ops: Trade[]): Trade {
 
 export const tradesStore = {
   // Acrescenta operações (na ordem dada; cada uma vê as anteriores para o valor presente)
-  lancar(...newOnes: Trade[]): void {
-    portfolioStore.atualizar(d => {
+  post(...newOnes: Trade[]): void {
+    portfolioStore.update(d => {
       let ops = d.operacoes ?? [];
       // registrado aqui é só para a tela: o servidor grava a hora dele
       for (const o of newOnes) ops = [...ops, { ...complete(o, ops), registrado: new Date().toISOString() }];
       return withTrades(d, ops);
     });
   },
-  estornar(o: Trade, reason?: string): void {
-    portfolioStore.atualizar(d => withTrades(d, [...(d.operacoes ?? []), { ...reversal(o, { id: newId(), data: todayIso(), motivo: reason }), registrado: new Date().toISOString() }]));
+  reverse(o: Trade, reason?: string): void {
+    portfolioStore.update(d => withTrades(d, [...(d.operacoes ?? []), { ...reversal(o, { id: newId(), data: todayIso(), motivo: reason }), registrado: new Date().toISOString() }]));
   },
   // Converte os títulos antigos (idempotente: olha o documento do momento)
-  migrarTitulos(): void {
+  migrateBonds(): void {
     const d = portfolioStore.get().doc;
     if (!d || !investmentsFromLegacyBonds(d).length) return;
-    portfolioStore.atualizar(doc => withTrades(doc, [...(doc.operacoes ?? []), ...investmentsFromLegacyBonds(doc)]));
+    portfolioStore.update(doc => withTrades(doc, [...(doc.operacoes ?? []), ...investmentsFromLegacyBonds(doc)]));
   },
-  mudarProventos(fn: (ps: Dividend[]) => Dividend[]): void {
-    portfolioStore.atualizar(d => ({ ...d, proventos: fn(d.proventos ?? []) }));
+  changeDividends(fn: (ps: Dividend[]) => Dividend[]): void {
+    portfolioStore.update(d => ({ ...d, proventos: fn(d.proventos ?? []) }));
   },
 };
 
@@ -74,7 +74,7 @@ export const tradesStore = {
 export function investmentsFromLegacyBonds(doc: PortfolioDoc): Trade[] {
   const g = governed(doc.operacoes ?? []);
   return ((doc.rendaFixa ?? []) as FixedIncomeHolding[])
-    .filter(t => !g.rf.has(t.id) && /^[A-Za-z0-9^=\-._]{1,40}$/.test(t.id))
+    .filter(t => !g.fixedIncome.has(t.id) && /^[A-Za-z0-9^=\-._]{1,40}$/.test(t.id))
     .map(t => ({
       id: ("rf-" + t.id).slice(0, 40), data: t.data, tipo: "aplicacao", classe: "rf", ativo: t.id, qtd: t.aplicado, valor: t.aplicado,
       valorPresente: 0, inicial: true, obs: "título que já estava na carteira",
