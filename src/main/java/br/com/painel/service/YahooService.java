@@ -38,6 +38,12 @@ public class YahooService {
         return new YahooChart(res.path("meta"), points(res));
     }
 
+    // Fechamento de cada pregão dos últimos 2 anos (série diária, para a tela Posição)
+    @CacheResult(cacheName = "yahoo-closes")
+    public List<Point> closes(String symbol) {
+        return points(result(ProviderCall.run(PROVIDER, "closes " + symbol, () -> client.chart(symbol, "2y", "1d", "div"))));
+    }
+
     @CacheResult(cacheName = "yahoo-history")
     public YahooHistory history(String symbol) {
         JsonNode res = result(ProviderCall.run(PROVIDER, "history " + symbol, () -> client.chart(symbol, "2y", "1d", "div")));

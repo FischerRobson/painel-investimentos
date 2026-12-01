@@ -22,7 +22,6 @@ test.describe("app", () => {
     await expect(linha(page, "CDB Banco Exemplo")).toContainText("105% do CDI");
     await expect(linha(page, "LCI Banco Fictício")).toContainText("isento");
     await expect(tabela(page, "Bens")).toContainText("fora dos investimentos");
-    await expect(page.getByRole("heading", { name: "Evolução do patrimônio" })).toBeVisible();
     await expect(page.locator("header").getByText(/^Atualizado às \d\d:\d\d$/)).toBeVisible();
   });
 
@@ -151,7 +150,7 @@ test.describe("Evolução do patrimônio", () => {
   const painel = page => page.locator(".panel").filter({ has: page.getByRole("heading", { name: "Evolução do patrimônio" }) });
 
   test("mostra só os investimentos (sem bens)", async ({ page }) => {
-    await ir(page, "/carteira");
+    await ir(page, "/posicao");
     const p = painel(page);
     await expect(p.locator(".legend")).toContainText("Investimentos");
     await expect(p.locator(".legend")).not.toContainText("Patrimônio total");
@@ -160,7 +159,7 @@ test.describe("Evolução do patrimônio", () => {
   });
 
   test("escolher um dia mostra as posições, com PV, PPV e PnL", async ({ page }) => {
-    await ir(page, "/carteira");
+    await ir(page, "/posicao");
     const p = painel(page);
     const lista = p.getByRole("combobox", { name: "Posições do dia" });
     await expect(lista.locator("option").nth(1)).toBeAttached();
@@ -180,7 +179,7 @@ test.describe("Evolução do patrimônio", () => {
   });
 
   test("clicar no gráfico abre as posições daquele dia", async ({ page }) => {
-    await ir(page, "/carteira");
+    await ir(page, "/posicao");
     const canvas = painel(page).locator(".proj-box canvas");
     await expect(canvas).toBeVisible();
     const box = await canvas.boundingBox();
@@ -188,4 +187,19 @@ test.describe("Evolução do patrimônio", () => {
     await expect(painel(page).getByRole("heading", { name: /^Posições em \d\d\/\d\d\/\d{4}/ })).toBeVisible();
     await expect(painel(page).getByRole("row").filter({ hasText: "BTC" })).toBeVisible();
   });
+});
+
+test("Desempenho dos ativos: esconde todos e liga um ativo de cada vez", async ({ page }) => {
+  await ir(page, "/carteira");
+  const legenda = page.locator(".leg-ativos");
+  await expect(legenda.first()).toBeVisible();
+  const botoes = legenda.first().getByRole("button");
+  await page.getByRole("button", { name: "Esconder todos" }).click();
+  for (const b of await botoes.all()) await expect(b).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Mostrar todos" })).toBeVisible();
+  // o segundo botão é o primeiro ativo (o primeiro é a régua do total investido)
+  await botoes.nth(1).click();
+  await expect(botoes.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(botoes.nth(0)).toHaveAttribute("aria-pressed", "false");
+  await expect(botoes.nth(2)).toHaveAttribute("aria-pressed", "false");
 });

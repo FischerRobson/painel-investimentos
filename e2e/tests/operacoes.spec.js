@@ -102,8 +102,8 @@ test("declaração: bens e direitos pelo custo e rendimentos", async ({ page }) 
   await expect(d).toContainText("Lucros e dividendos recebidos");
 });
 
-test("Carteira mostra a rentabilidade sem aportes", async ({ page }) => {
-  await ir(page, "/carteira");
+test("Posição mostra a rentabilidade sem aportes", async ({ page }) => {
+  await ir(page, "/posicao");
   const evo = painel(page, "Evolução do patrimônio");
   await expect(evo.locator(".tile").filter({ hasText: "Rentabilidade sem aportes" })).toContainText(/[+−-]?[\d,]+%/);
 });

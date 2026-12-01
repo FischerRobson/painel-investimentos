@@ -7,6 +7,18 @@ const TERMOMETRO = readFileSync(new URL("../fixtures/termometro.json", import.me
 // Retrato do CSV do Tesouro Transparente de 19/11/2026 (Prefixado, IPCA+, IPCA+ com juros e Selic)
 export const TESOURO = readFileSync(new URL("../fixtures/tesouro.json", import.meta.url), "utf8");
 
+// Um pregão por dia útil dos últimos 2 anos, com o preço subindo devagar
+const PRECOS = (() => {
+  const out = [];
+  const hoje = new Date();
+  for (let i = 730; i >= 0; i--) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - i);
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    out.push({ data: d.toLocaleDateString("sv-SE"), fechamento: Math.round((20 + out.length * 0.01) * 100) / 100 });
+  }
+  return out;
+})();
+
 export const test = base.extend({
   page: async ({ page }, use) => {
     const erros = [];
@@ -20,6 +32,8 @@ export const test = base.extend({
     // O Termômetro fica fora do modo demonstração (dados públicos do BCB); aqui vem de um retrato fixo.
     await page.route("**/api/termometro", r => r.fulfill({ contentType: "application/json", body: TERMOMETRO }));
     await page.route("**/api/tesouro", r => r.fulfill({ contentType: "application/json", body: TESOURO }));
+    // Cotações da tela Posição: série diária fixa (sem ir ao Yahoo)
+    await page.route("**/api/precos/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(PRECOS) }));
     await use(page);
     expect(erros, "erros de JavaScript na página").toEqual([]);
   },

@@ -23,7 +23,6 @@ import { ErroCarteira } from "../../componentes/ErroCarteira";
 import { Distribuicao, type Categoria } from "./Distribuicao";
 import { useAberto } from "../../lib/useAberto";
 import { UltimosDias } from "./UltimosDias";
-import { Historico } from "./Historico";
 import { exportarBackup, importarBackup } from "./backup";
 import { Entrada } from "../../componentes/Campos";
 
@@ -59,7 +58,6 @@ export function Carteira() {
       historico={historico.data ?? {}} />
     {!c.vazia && <UltimosDias d={comparativo.d} erro={comparativo.erro} versao={comparativo.versao} />}
     {/* sem /api/historico (erro), o painel trata como histórico vazio */}
-    {!c.vazia && <Historico hist={historico.data ?? {}} tipos={Object.fromEntries(c.rv.map(r => [r.t, r.type]))} />}
   </>;
 }
 

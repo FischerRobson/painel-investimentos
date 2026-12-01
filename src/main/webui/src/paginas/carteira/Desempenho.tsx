@@ -25,17 +25,27 @@ export function Desempenho({ d, erro, versao }: { d: Comparativo | null; erro: s
         : !d ? <EsqueletoGrafico altura={300} texto="Buscando os históricos…" />
         : d.vazia || !d.series.carteira.length ? <div className="hint">Sem histórico para desenhar neste período.</div>
         : <Corpo d={d} escondidos={escondidos} versao={versao}
-          alternar={id => setEscondidos(h => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n; })} />}
+          alternar={id => setEscondidos(h => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n; })}
+          definirTodos={ocultar => setEscondidos(() => new Set(ocultar ? [TOTAL, ...idsDasLinhas(d)] : []))} />}
     </div>
   );
 }
 
-function Corpo({ d, escondidos, versao, alternar }: { d: Comparativo; escondidos: Set<string>; versao: string; alternar: (id: string) => void }) {
+// ids de todas as linhas do gráfico (ativos), sem a régua
+const idsDasLinhas = (d: Comparativo) => d.ativos.map(a => a.id);
+
+function Corpo({ d, escondidos, versao, alternar, definirTodos }: { d: Comparativo; escondidos: Set<string>; versao: string;
+  alternar: (id: string) => void; definirTodos: (ocultar: boolean) => void }) {
   // a cor segue o ativo: não muda ao esconder outro
   const linhas: Linha[] = d.ativos.map((a, i) => ({ ...a, cor: i }));
   const total = d.ret.carteira!;
   const acima = linhas.filter(l => l.ret > total).length;
+  // "Esconder todos" tira a régua e todos os ativos; daí cada um se liga pelo nome
+  const todosEscondidos = [TOTAL, ...linhas.map(l => l.id)].every(id => escondidos.has(id));
   return <>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}>
+      <button type="button" onClick={() => definirTodos(!todosEscondidos)}>{todosEscondidos ? "Mostrar todos" : "Esconder todos"}</button>
+    </div>
     <div className="legend leg-ativos">
       <button type="button" className={escondidos.has(TOTAL) ? "off" : undefined} aria-pressed={!escondidos.has(TOTAL)} onClick={() => alternar(TOTAL)}>
         <i className="regua" /><b>{TOTAL}</b> <b className={signCls(total)}>{pct(total, 1)}</b>
