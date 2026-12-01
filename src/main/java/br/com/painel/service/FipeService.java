@@ -5,10 +5,12 @@ import br.com.painel.dto.FipeMonth;
 import br.com.painel.dto.FipePrice;
 import br.com.painel.util.ProviderCall;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -28,9 +30,11 @@ public class FipeService {
     private static final String PROVIDER = "fipe";
 
     private final FipeClient client;
+    private final AssetCache cache;
 
-    public FipeService(@RestClient FipeClient client) {
+    public FipeService(@RestClient FipeClient client, AssetCache cache) {
         this.client = client;
+        this.cache = cache;
     }
 
     public Object query(String kind, String type, String brand, String model, String year) {
@@ -68,6 +72,11 @@ public class FipeService {
 
     @CacheResult(cacheName = "fipe-price")
     public FipePrice price(String type, String brand, String model, String year) {
+        return cache.get("fipe:price:" + type + "/" + brand + "/" + model + "/" + year, Duration.ofHours(12),
+                new TypeReference<FipePrice>() {}, () -> loadPrice(type, brand, model, year));
+    }
+
+    private FipePrice loadPrice(String type, String brand, String model, String year) {
         String vehicle = type + "/" + brand + "/" + model + "/" + year;
         JsonNode cur = ProviderCall.run(PROVIDER, "price " + vehicle, () -> client.price(type, brand, model, year, null));
         if (!cur.has("price")) {

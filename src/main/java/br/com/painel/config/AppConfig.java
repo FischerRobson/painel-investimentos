@@ -16,6 +16,8 @@ public interface AppConfig {
 
     Snapshot snapshot();
 
+    Cache cache();
+
     @WithDefault("cache_taxas.json")
     String ratesCacheFile();
 
@@ -39,6 +41,17 @@ public interface AppConfig {
 
         @WithDefault("default")
         String owner();
+    }
+
+    // Cópia das respostas das APIs externas (AssetCache). file = pasta local; s3 = bucket de cache (ver SAM template)
+    interface Cache {
+        @WithDefault("file")
+        String type();
+
+        @WithDefault("data/cache")
+        String dir();
+
+        Optional<String> bucket();
     }
 
     interface Brapi {

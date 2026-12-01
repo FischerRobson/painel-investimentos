@@ -9,12 +9,14 @@ import br.com.painel.dto.Point;
 import br.com.painel.util.PriceCleaner;
 import br.com.painel.util.ProviderCall;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,14 +29,16 @@ public class BrapiService {
 
     private final BrapiClient client;
     private final AppConfig config;
+    private final AssetCache assets;
 
     // The free plan allows one request at a time. The fair lock queues calls (a synchronous @Bulkhead would reject
     // instead of waiting); ReentrantLock instead of synchronized so virtual threads are not pinned.
     private final ReentrantLock lock = new ReentrantLock(true);
 
-    public BrapiService(@RestClient BrapiClient client, AppConfig config) {
+    public BrapiService(@RestClient BrapiClient client, AppConfig config, AssetCache assets) {
         this.client = client;
         this.config = config;
+        this.assets = assets;
     }
 
     public boolean enabled() {
@@ -81,12 +85,14 @@ public class BrapiService {
     // Cotação para exibir (carteira, comparativos): fica no cache "brapi-quote" por 6 horas, para não gastar a cota a cada tela
     @CacheResult(cacheName = "brapi-quote")
     public BrapiQuote quote(String ticker) {
-        return fetch(ticker);
+        return assets.get("brapi:quote:" + ticker, Duration.ofHours(6), new TypeReference<BrapiQuote>() {}, () -> fetch(ticker));
     }
 
     // Cotação sem cache: a foto diária (snapshot) precisa do preço do momento, não de uma consulta de horas antes
     public BrapiQuote fresh(String ticker) {
-        return fetch(ticker);
+        BrapiQuote quote = fetch(ticker);
+        assets.put("brapi:quote:" + ticker, quote);
+        return quote;
     }
 
     private BrapiQuote fetch(String ticker) {

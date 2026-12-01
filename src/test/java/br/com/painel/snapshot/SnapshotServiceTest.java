@@ -211,7 +211,7 @@ class SnapshotServiceTest {
                 return "AAPL".equals(ticker) ? new PriceQuote(200.0, "USD") : new PriceQuote(petr4, "BRL");
             }
         };
-        CryptoService crypto = new CryptoService(null) {
+        CryptoService crypto = new CryptoService(null, null) {
             @Override
             public Map<String, CryptoPrice> prices(List<String> symbols) {
                 down();
@@ -232,7 +232,7 @@ class SnapshotServiceTest {
                 return new RatesResponse(List.of(new RatePoint("2026-11-03", 0.05)), List.of(), null);
             }
         };
-        FipeService fipe = new FipeService(null) {
+        FipeService fipe = new FipeService(null, null) {
             @Override
             public FipePrice price(String type, String brand, String model, String year) {
                 down();
@@ -292,6 +292,10 @@ class SnapshotServiceTest {
 
             public String tesouroCacheFile() {
                 return dir.resolve("tesouro.json").toString();
+            }
+
+            public Cache cache() {
+                return null;
             }
         };
     }

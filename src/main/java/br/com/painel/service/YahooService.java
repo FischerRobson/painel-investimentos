@@ -9,10 +9,12 @@ import br.com.painel.util.Numbers;
 import br.com.painel.util.PriceCleaner;
 import br.com.painel.util.ProviderCall;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,13 +29,20 @@ public class YahooService {
     private static final long YEAR_MS = 365L * 86_400_000;
 
     private final YahooClient client;
+    private final AssetCache cache;
 
-    public YahooService(@RestClient YahooClient client) {
+    public YahooService(@RestClient YahooClient client, AssetCache cache) {
         this.client = client;
+        this.cache = cache;
     }
 
     @CacheResult(cacheName = "yahoo-chart")
     public YahooChart chart(String symbol, String range) {
+        return cache.get("yahoo:chart:" + symbol + ":" + range, Duration.ofMinutes(5), new TypeReference<YahooChart>() {},
+                () -> loadChart(symbol, range));
+    }
+
+    private YahooChart loadChart(String symbol, String range) {
         JsonNode res = result(ProviderCall.run(PROVIDER, "chart " + symbol + " " + range, () -> client.chart(symbol, range, RANGES.get(range), "div")));
         return new YahooChart(res.path("meta"), points(res));
     }
@@ -41,11 +50,21 @@ public class YahooService {
     // Fechamento de cada pregão dos últimos 2 anos (série diária, para a tela Posição)
     @CacheResult(cacheName = "yahoo-closes")
     public List<Point> closes(String symbol) {
+        return cache.get("yahoo:closes:" + symbol, Duration.ofHours(6), new TypeReference<List<Point>>() {},
+                () -> loadCloses(symbol));
+    }
+
+    private List<Point> loadCloses(String symbol) {
         return points(result(ProviderCall.run(PROVIDER, "closes " + symbol, () -> client.chart(symbol, "2y", "1d", "div"))));
     }
 
     @CacheResult(cacheName = "yahoo-history")
     public YahooHistory history(String symbol) {
+        return cache.get("yahoo:history:" + symbol, Duration.ofMinutes(30), new TypeReference<YahooHistory>() {},
+                () -> loadHistory(symbol));
+    }
+
+    private YahooHistory loadHistory(String symbol) {
         JsonNode res = result(ProviderCall.run(PROVIDER, "history " + symbol, () -> client.chart(symbol, "2y", "1d", "div")));
 
         List<Dividend> dividends = new ArrayList<>();
