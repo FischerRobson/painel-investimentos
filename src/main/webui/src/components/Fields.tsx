@@ -33,7 +33,7 @@ export function Checkbox({ label, className, style, ...remainder }: Omit<InputHT
 
 type BaseInput = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "defaultValue" | "onChange" | "type">;
 
-const blurNoEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
 };
 
@@ -60,7 +60,7 @@ export function NumberInput({ value: amount, onValue, onTyping: handleType = fal
       onFocus={() => { focused.current = true; }}
       onChange={e => { setDraft(e.target.value); if (handleType) apply(e.target.value); }}
       onBlur={e => { focused.current = false; if (!handleType) apply(e.target.value); else setDraft(text); }}
-      onKeyDown={blurNoEnter} />
+      onKeyDown={blurOnEnter} />
   );
 }
 
@@ -78,7 +78,7 @@ export function TextInput({ value: amount, onValue, type = "text", className, ..
       onFocus={() => { focused.current = true; }}
       onChange={e => { setDraft(e.target.value); if (type === "date" && e.target.value) onValue(e.target.value); }}
       onBlur={e => { focused.current = false; if (e.target.value !== amount) onValue(e.target.value); }}
-      onKeyDown={blurNoEnter} />
+      onKeyDown={blurOnEnter} />
   );
 }
 
