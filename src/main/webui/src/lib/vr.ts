@@ -1,84 +1,84 @@
 // VR (/api/budget/vr): um documento com as contas e os lançamentos, versionado por ETag. Alterações seguidas (400 ms)
 // viram um PUT só; se outro dispositivo salvou antes (412), a página recarrega. Mesmo protocolo da carteira.
 import { useEffect, useSyncExternalStore } from "react";
-import { apiFetch, textoDoErro } from "./api";
-import { registerFlush, salvarStore } from "./salvar";
-import type { ContaVR, MovimentoVR } from "../motor";
+import { apiFetch, errorText } from "./api";
+import { registerFlush, saveStore } from "./salvar";
+import type { VoucherAccountData, VoucherMovement } from "../motor";
 
-export type DocVR = { contas: ContaVR[]; movimentos: MovimentoVR[] };
-type Estado = { doc: DocVR | null; erro: string | null };
+export type VoucherDoc = { contas: VoucherAccountData[]; movimentos: VoucherMovement[] };
+type State = { doc: VoucherDoc | null; erro: string | null };
 
-let estado: Estado = { doc: null, erro: null };
+let state: State = { doc: null, erro: null };
 let etag: string | null = null;
-let carregando: Promise<void> | null = null;
+let loading: Promise<void> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let fila: Promise<void> = Promise.resolve();
-const ouvintes = new Set<() => void>();
+let queue: Promise<void> = Promise.resolve();
+const listeners = new Set<() => void>();
 
-export const efeitosVR = {
+export const voucherSideEffects = {
   conflito: () => {
     alert("O VR foi alterado em outro dispositivo. A página vai recarregar com a versão mais recente.");
     location.reload();
   },
 };
 
-const mudar = (p: Partial<Estado>) => { estado = { ...estado, ...p }; ouvintes.forEach(fn => fn()); };
-const etagDe = (r: Response) => (r.headers.get("ETag") || "").replace(/"/g, "") || null;
+const change = (p: Partial<State>) => { state = { ...state, ...p }; listeners.forEach(fn => fn()); };
+const etagOf = (r: Response) => (r.headers.get("ETag") || "").replace(/"/g, "") || null;
 
-export const vrStore = {
-  get: () => estado,
-  subscribe(fn: () => void) { ouvintes.add(fn); return () => { ouvintes.delete(fn); }; },
+export const voucherStore = {
+  get: () => state,
+  subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
   carregar(): Promise<void> {
-    carregando ??= (async () => {
+    loading ??= (async () => {
       try {
         const r = await apiFetch("/api/budget/vr");
-        if (!r.ok) throw new Error(await textoDoErro(r));
-        etag = etagDe(r);
-        const j = await r.json() as Partial<DocVR>;
-        mudar({ doc: { contas: j.contas ?? [], movimentos: j.movimentos ?? [] }, erro: null });
+        if (!r.ok) throw new Error(await errorText(r));
+        etag = etagOf(r);
+        const j = await r.json() as Partial<VoucherDoc>;
+        change({ doc: { contas: j.contas ?? [], movimentos: j.movimentos ?? [] }, erro: null });
       } catch (e) {
-        carregando = null;
-        mudar({ erro: e instanceof Error ? e.message : String(e) });
+        loading = null;
+        change({ erro: e instanceof Error ? e.message : String(e) });
       }
     })();
-    return carregando;
+    return loading;
   },
-  atualizar(fn: (d: DocVR) => DocVR): void {
-    if (!estado.doc) return;
-    mudar({ doc: fn(estado.doc) });
+  atualizar(fn: (d: VoucherDoc) => VoucherDoc): void {
+    if (!state.doc) return;
+    change({ doc: fn(state.doc) });
     clearTimeout(timer); timer = undefined;
-    salvarStore.definir({ estado: "pendente" });
-    timer = setTimeout(enfileirar, 400);
+    saveStore.definir({ estado: "pendente" });
+    timer = setTimeout(enqueue, 400);
   },
-  _reiniciar(): void { clearTimeout(timer); timer = undefined; estado = { doc: null, erro: null }; etag = null; carregando = null; fila = Promise.resolve(); },
+  _reiniciar(): void { clearTimeout(timer); timer = undefined; state = { doc: null, erro: null }; etag = null; loading = null; queue = Promise.resolve(); },
 };
 
-function enfileirar(): void {
+function enqueue(): void {
   timer = undefined;
-  fila = fila.then(gravar);
+  queue = queue.then(persist);
 }
 
 registerFlush(() => {
   if (timer === undefined) return;
   clearTimeout(timer);
-  enfileirar();
+  enqueue();
 });
 
-async function gravar(): Promise<void> {
+async function persist(): Promise<void> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(etag ? { "If-Match": `"${etag}"` } : { "If-None-Match": "*" }) };
   try {
-    const r = await apiFetch("/api/budget/vr", { method: "PUT", headers, body: JSON.stringify(estado.doc) });
-    if (r.status === 412) { salvarStore.definir({ estado: "erro", msg: "conflito" }); efeitosVR.conflito(); return; }
-    if (!r.ok) throw new Error(await textoDoErro(r));
-    etag = etagDe(r);
-    salvarStore.definir({ estado: "ok" });
+    const r = await apiFetch("/api/budget/vr", { method: "PUT", headers, body: JSON.stringify(state.doc) });
+    if (r.status === 412) { saveStore.definir({ estado: "erro", msg: "conflito" }); voucherSideEffects.conflito(); return; }
+    if (!r.ok) throw new Error(await errorText(r));
+    etag = etagOf(r);
+    saveStore.definir({ estado: "ok" });
   } catch (e) {
-    salvarStore.definir({ estado: "erro", msg: e instanceof Error ? e.message : String(e) });
+    saveStore.definir({ estado: "erro", msg: e instanceof Error ? e.message : String(e) });
   }
 }
 
-export function useMealVoucher(): Estado {
-  useEffect(() => { void vrStore.carregar(); }, []);
-  return useSyncExternalStore(vrStore.subscribe, vrStore.get);
+export function useMealVoucher(): State {
+  useEffect(() => { void voucherStore.carregar(); }, []);
+  return useSyncExternalStore(voucherStore.subscribe, voucherStore.get);
 }
 

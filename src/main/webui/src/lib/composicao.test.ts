@@ -1,13 +1,13 @@
 // Composição da carteira e comparativo com o mercado.
 import { describe, expect, test } from "vitest";
-import { montarComposicao } from "./composicao";
-import { calcularComparativo, pedidoComparativo, valorEm } from "./comparativo";
-import type { Cambio } from "./cambio";
+import { buildComposition } from "./composicao";
+import { computeComparison, comparisonRequest, valueAt } from "./comparativo";
+import type { ExchangeRates } from "./cambio";
 
-const DIA = 864e5;
-const fx = { quotes: { USD: { bid: 5, pct: 1, low: 5, high: 5, name: "Dólar", time: 0 } }, history: {}, fetchedAt: 0 } as Cambio;
+const DAY_MS = 864e5;
+const fx = { quotes: { USD: { bid: 5, pct: 1, low: 5, high: 5, name: "Dólar", time: 0 } }, history: {}, fetchedAt: 0 } as ExchangeRates;
 
-const base = (doc = {}) => montarComposicao({
+const base = (doc = {}) => buildComposition({
   doc: {
     acoesFiis: [{ t: "ITSA4", q: 100 }, { t: "KNRI11", q: 10 }, { t: "AAPL", q: 2 }, { t: "XXXX3", q: 5 }],
     cripto: [{ t: "BTC", q: 0.5 }], moedas: [{ c: "USD", q: 100 }],
@@ -47,7 +47,7 @@ describe("montarComposicao", () => {
   });
 
   test("sem câmbio, ação do exterior e moedas ficam sem valor", () => {
-    const c = montarComposicao({
+    const c = buildComposition({
       doc: { acoesFiis: [{ t: "AAPL", q: 2 }], moedas: [{ c: "USD", q: 100 }] },
       ativos: { AAPL: { ticker: "AAPL", price: 200, currency: "USD" } }, cripto: {}, fx: null, rates: null, hoje: "2026-11-23", valorBem: () => null,
     });
@@ -57,7 +57,7 @@ describe("montarComposicao", () => {
   });
 
   test("carteira vazia", () => {
-    const c = montarComposicao({ doc: {}, ativos: {}, cripto: {}, fx: null, rates: null, hoje: "2026-11-23", valorBem: () => null });
+    const c = buildComposition({ doc: {}, ativos: {}, cripto: {}, fx: null, rates: null, hoje: "2026-11-23", valorBem: () => null });
     expect(c.vazia).toBe(true);
     expect(c.dayPct).toBeNull();
   });
@@ -66,20 +66,20 @@ describe("montarComposicao", () => {
 describe("comparativo", () => {
   test("valorEm pega o último ponto até t (ou o primeiro)", () => {
     const s: [number, number][] = [[10, 1], [20, 2], [30, 3]];
-    expect(valorEm(s, 5)).toBe(1);
-    expect(valorEm(s, 25)).toBe(2);
-    expect(valorEm(s, 99)).toBe(3);
+    expect(valueAt(s, 5)).toBe(1);
+    expect(valueAt(s, 25)).toBe(2);
+    expect(valueAt(s, 99)).toBe(3);
   });
 
   test("carteira de um ativo acompanha o ativo; quem não tem histórico fica de fora", () => {
     const t0 = Date.UTC(2026, 0, 5, 21);
-    const dias = [0, 1, 2].map(i => t0 + i * DIA);
+    const days = [0, 1, 2].map(i => t0 + i * DAY_MS);
     const c = base({ acoesFiis: [{ t: "ITSA4", q: 100 }, { t: "KNRI11", q: 10 }], cripto: [], moedas: [] });
-    const pedido = pedidoComparativo(c);
-    expect(pedido).toEqual({ fx: [], coins: [], tickers: ["ITSA4", "KNRI11"] });
-    const r = calcularComparativo(
-      { indices: { CDI: dias.map((t, i) => [t, 1 + i * 0.001]), IBOV: dias.map((t, i) => [t, 100 + i * 10]) } },
-      [{ ticker: "ITSA4", points: dias.map((t, i) => [t, 10 * (1 + i * 0.1)]) }],
+    const requested = comparisonRequest(c);
+    expect(requested).toEqual({ fx: [], coins: [], tickers: ["ITSA4", "KNRI11"] });
+    const r = computeComparison(
+      { indices: { CDI: days.map((t, i) => [t, 1 + i * 0.001]), IBOV: days.map((t, i) => [t, 100 + i * 10]) } },
+      [{ ticker: "ITSA4", points: days.map((t, i) => [t, 10 * (1 + i * 0.1)]) }],
       c,
     );
     expect(r.fora).toEqual(["KNRI11"]);
@@ -90,6 +90,6 @@ describe("comparativo", () => {
   });
 
   test("sem séries de mercado, falha (a página mostra o erro)", () => {
-    expect(() => calcularComparativo({}, [], base())).toThrow();
+    expect(() => computeComparison({}, [], base())).toThrow();
   });
 });

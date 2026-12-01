@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { tituloDaPagina } from "../rotas";
+import { pageTitle } from "../rotas";
 
-export function usePageTitle(titulo: string): void {
-  useEffect(() => { document.title = tituloDaPagina(titulo); }, [titulo]);
+export function usePageTitle(title: string): void {
+  useEffect(() => { document.title = pageTitle(title); }, [title]);
 }

@@ -3,14 +3,14 @@
 // Dias em que uma cotação falhou usam o último valor conhecido e ficam marcados no gráfico.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { addDays, fatorCdi, fluxosDasOperacoes, governados, processar, rentabilidade, type TituloRF } from "../../motor";
-import { agrupaPosicoes } from "../../lib/gruposPosicoes";
+import { addDays, cdiFactor, cashFlowsFromTrades, governed, handle, profitability, type FixedIncomeHolding } from "../../motor";
+import { groupPositions } from "../../lib/gruposPosicoes";
 import { getJson } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
-import { isoBR, usePositionDates, usePositions, type DiaPosicoes, type LinhaPosicao } from "../../lib/dados";
+import { isoBR, usePositionDates, usePositions, type DayPositionsData, type PositionRow } from "../../lib/dados";
 import { big, brl, money, pct, signCls } from "../../lib/formato";
 import { FX_SYM } from "../../lib/cambio";
-import { configLinha, css } from "../../lib/graficos";
+import { lineChartConfig, css } from "../../lib/graficos";
 import { Legend, Select, Field } from "../../components/Fields";
 import { RowsSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
@@ -19,12 +19,12 @@ import { Tile, Tiles } from "../../components/ui/Tiles";
 import { SignedMoney } from "../../components/ui/SignedMoney";
 import { todayIso } from "../../lib/todayIso";
 
-type Foto = { t: number; i: number; stale?: { asset: string; since?: string }[]; missing?: string[] };
+type Snapshot = { t: number; i: number; stale?: { asset: string; since?: string }[]; missing?: string[] };
 
 // "valor anterior para PETR4 (de 20/11/2026); sem valor para BTC"
-export function notaDaFoto(f: Foto): string {
-  const desde = (d?: string) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? isoBR(d) : d;
-  const stale = (f.stale || []).map(s => s.asset + (s.since ? ` (de ${desde(s.since)})` : ""));
+export function snapshotScore(f: Snapshot): string {
+  const since = (d?: string) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? isoBR(d) : d;
+  const stale = (f.stale || []).map(s => s.asset + (s.since ? ` (de ${since(s.since)})` : ""));
   const missing = f.missing || [];
   return [stale.length ? "valor anterior para " + stale.join(", ") : "", missing.length ? "sem valor para " + missing.join(", ") : ""]
     .filter(Boolean).join("; ");
@@ -36,34 +36,34 @@ function Delta({ a, b }: { a: number; b: number }) {
 }
 
 // tipos: o tipo de hoje de cada ticker (FII, Exterior...), para separar as posições
-export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, unknown>; tipos: Record<string, string> }) {
-  const hist = bruto as Record<string, Foto>;
+export function PortfolioHistory({ hist: gross, tipos: kinds }: { hist: Record<string, unknown>; tipos: Record<string, string> }) {
+  const hist = gross as Record<string, Snapshot>;
   const days = Object.keys(hist).sort();
-  const [dia, setDia] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   const { doc } = usePortfolio();
-  const temOperacoes = !!doc?.operacoes?.length;
+  const hasTrades = !!doc?.operacoes?.length;
   const cdi = useQuery({
-    queryKey: ["cdi-periodo", days[0], days.at(-1)], enabled: temOperacoes && days.length > 1, retry: false, staleTime: Infinity,
+    queryKey: ["cdi-periodo", days[0], days.at(-1)], enabled: hasTrades && days.length > 1, retry: false, staleTime: Infinity,
     queryFn: async () => {
-      const { cdi: serie } = await getJson<{ cdi: [string, number][] }>(`/api/rates?from=${days[0]}`);
-      return (fatorCdi(serie, days[0], days.at(-1)!) - 1) * 100;
+      const { cdi: series } = await getJson<{ cdi: [string, number][] }>(`/api/rates?from=${days[0]}`);
+      return (cdiFactor(series, days[0], days.at(-1)!) - 1) * 100;
     },
   });
-  const datas = usePositionDates();
+  const dates = usePositionDates();
   const intro = "O painel tira uma foto dos seus investimentos às 18h (horário de Brasília) nos dias de pregão da B3, mesmo sem você abrir a página.";
   if (days.length < 2) return (
     <div className="panel"><h2>Evolução do patrimônio</h2>
       <div className="hint" style={{ marginTop: 6 }}>{intro} {days.length ? `A primeira foi em ${isoBR(days[0])}; o gráfico aparece a partir do segundo dia.` : "A primeira sai no próximo dia de pregão, às 18h."}</div>
-      {days.length === 1 && <DayPositions dia={days[0]} tipos={tipos} primeiraComPosicoes={datas.data?.[0]} />}
+      {days.length === 1 && <DayPositions dia={days[0]} tipos={kinds} primeiraComPosicoes={dates.data?.[0]} />}
     </div>
   );
   const first = hist[days[0]], last = hist[days[days.length - 1]];
   const d30 = days.filter(d => d <= addDays(todayIso(), -30)).pop();
-  const flagged = days.filter(d => notaDaFoto(hist[d])).slice(-5).reverse();
+  const flagged = days.filter(d => snapshotScore(hist[d])).slice(-5).reverse();
   const x = (d: string) => new Date(d + "T12:00:00").getTime();
-  const marked = new Set(days.flatMap((d, i) => notaDaFoto(hist[d]) ? [i] : []));
-  const comPosicoes = [...(datas.data ?? [])].reverse();
-  const twr = rentabilidadeSemAportes(days.map(d => ({ data: d, valor: hist[d].i })), doc);
+  const marked = new Set(days.flatMap((d, i) => snapshotScore(hist[d]) ? [i] : []));
+  const withPositions = [...(dates.data ?? [])].reverse();
+  const twr = returnWithoutContributions(days.map(d => ({ data: d, valor: hist[d].i })), doc);
 
   return (
     <div className="panel"><h2>Evolução do patrimônio</h2>
@@ -76,87 +76,87 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
       </Tiles>
       <Legend itens={[["Investimentos", "var(--s1)"], ...(flagged.length ? [["Usou valor anterior", "var(--s4)"] as [string, string]] : [])]} />
       <ChartBox rotulo="Evolução dos investimentos; clique num dia para ver as posições" deps={[JSON.stringify(hist)]}
-          config={canvas => configLinha(canvas, [
+          config={canvas => lineChartConfig(canvas, [
             { label: "Investimentos", color: css("--s1"), data: days.map(d => ({ x: x(d), y: hist[d].i })), marked, markColor: css("--s4") },
           ], {
             fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230,
-            tipFooter: i => { const n = notaDaFoto(hist[days[i]]); return n ? "⚠ " + n : "Clique para ver as posições"; },
-            aoClicar: i => setDia(days[i]),
+            tipFooter: i => { const n = snapshotScore(hist[days[i]]); return n ? "⚠ " + n : "Clique para ver as posições"; },
+            aoClicar: i => setDay(days[i]),
           })} />
       {flagged.length > 0 && <>
         <div className="hint" style={{ marginTop: 8 }}>Quando uma cotação falha na hora da foto, o painel usa o último valor conhecido e marca o dia:</div>
-        <ul className="hint" style={{ margin: "4px 0 0 18px" }}>{flagged.map(d => <li key={d}>{isoBR(d)}: {notaDaFoto(hist[d])}</li>)}</ul>
+        <ul className="hint" style={{ margin: "4px 0 0 18px" }}>{flagged.map(d => <li key={d}>{isoBR(d)}: {snapshotScore(hist[d])}</li>)}</ul>
       </>}
       <div className="w-add" style={{ marginTop: 12 }}>
-        <Field inline rotulo="Posições do dia"><Select value={dia ?? ""} onChange={e => setDia(e.target.value || null)} aria-label="Posições do dia">
-            <option value="">{comPosicoes.length ? "escolha um dia" : "nenhum dia salvo ainda"}</option>
-            {comPosicoes.map(d => <option key={d} value={d}>{isoBR(d)}</option>)}
+        <Field inline rotulo="Posições do dia"><Select value={day ?? ""} onChange={e => setDay(e.target.value || null)} aria-label="Posições do dia">
+            <option value="">{withPositions.length ? "escolha um dia" : "nenhum dia salvo ainda"}</option>
+            {withPositions.map(d => <option key={d} value={d}>{isoBR(d)}</option>)}
           </Select></Field>
-        {!dia && <span className="status">ou clique num ponto do gráfico.</span>}
+        {!day && <span className="status">ou clique num ponto do gráfico.</span>}
       </div>
-      {dia && <DayPositions dia={dia} tipos={tipos} primeiraComPosicoes={datas.data?.[0]} onFechar={() => setDia(null)} />}
+      {day && <DayPositions dia={day} tipos={kinds} primeiraComPosicoes={dates.data?.[0]} onFechar={() => setDay(null)} />}
     </div>
   );
 }
 
 // Retorno da carteira sem contar o dinheiro que entrou ou saiu (compras, vendas, proventos, aplicações e resgates).
 // Só faz sentido com as operações lançadas: sem elas, cada compra pareceria rendimento.
-function rentabilidadeSemAportes(pontos: { data: string; valor: number }[], doc: ReturnType<typeof usePortfolio>["doc"]) {
+function returnWithoutContributions(points: { data: string; valor: number }[], doc: ReturnType<typeof usePortfolio>["doc"]) {
   if (!doc?.operacoes?.length) return { total: null };
-  const comOps = governados(doc.operacoes).rf;
-  const rf = ((doc.rendaFixa ?? []) as TituloRF[]).filter(t => !comOps.has(t.id)).map(t => ({ data: t.data, aplicado: t.aplicado }));
-  return rentabilidade(pontos, fluxosDasOperacoes(doc.operacoes, doc.proventos ?? [], rf));
+  const withOps = governed(doc.operacoes).rf;
+  const rf = ((doc.rendaFixa ?? []) as FixedIncomeHolding[]).filter(t => !withOps.has(t.id)).map(t => ({ data: t.data, aplicado: t.aplicado }));
+  return profitability(points, cashFlowsFromTrades(doc.operacoes, doc.proventos ?? [], rf));
 }
 
-function DayPositions({ dia, tipos, primeiraComPosicoes, onFechar }: { dia: string; tipos: Record<string, string>; primeiraComPosicoes?: string; onFechar?: () => void }) {
-  const q = usePositions(dia);
-  const anterior = usePositions(q.data?.previousDate); // para marcar a troca de faixa do IR na renda fixa
-  const cabecalho = (
+function DayPositions({ dia: day, tipos: kinds, primeiraComPosicoes: firstWithPositions, onFechar: onClose }: { dia: string; tipos: Record<string, string>; primeiraComPosicoes?: string; onFechar?: () => void }) {
+  const q = usePositions(day);
+  const previous = usePositions(q.data?.previousDate); // para marcar a troca de faixa do IR na renda fixa
+  const header = (
     <div className="w-head" style={{ marginTop: 14 }}>
-      <h3 style={{ margin: 0 }}>Posições em {isoBR(dia)}{q.data?.previousDate && <span className="muted" style={{ fontWeight: 400 }}> · comparadas com {isoBR(q.data.previousDate)}</span>}</h3>
-      {onFechar && <button type="button" className="link" onClick={onFechar}>Fechar</button>}
+      <h3 style={{ margin: 0 }}>Posições em {isoBR(day)}{q.data?.previousDate && <span className="muted" style={{ fontWeight: 400 }}> · comparadas com {isoBR(q.data.previousDate)}</span>}</h3>
+      {onClose && <button type="button" className="link" onClick={onClose}>Fechar</button>}
     </div>
   );
-  if (q.isPending) return <>{cabecalho}<RowsSkeleton n={5} texto="Carregando as posições…" /></>;
-  if (q.isError) return <>{cabecalho}<div className="hint">Sem posições salvas neste dia{primeiraComPosicoes && primeiraComPosicoes > dia ? ` (o painel guarda as posições desde ${isoBR(primeiraComPosicoes)})` : ""}.</div></>;
-  return <>{cabecalho}<PositionsTable d={q.data} anterior={anterior.data} tipos={tipos} /></>;
+  if (q.isPending) return <>{header}<RowsSkeleton n={5} texto="Carregando as posições…" /></>;
+  if (q.isError) return <>{header}<div className="hint">Sem posições salvas neste dia{firstWithPositions && firstWithPositions > day ? ` (o painel guarda as posições desde ${isoBR(firstWithPositions)})` : ""}.</div></>;
+  return <>{header}<PositionsTable d={q.data} anterior={previous.data} tipos={kinds} /></>;
 }
 
 // Renda fixa: "valor bruto (valor líquido)"
-const brutoLiquido = (bruto: number | undefined, liquido: number) => bruto != null ? `${money(bruto)} (${money(liquido)})` : money(liquido);
+const grossNet = (gross: number | undefined, netValue: number) => gross != null ? `${money(gross)} (${money(netValue)})` : money(netValue);
 
-function PositionsTable({ d, anterior, tipos }: { d: DiaPosicoes; anterior?: DiaPosicoes; tipos: Record<string, string> }) {
+function PositionsTable({ d, anterior: previous, tipos: kinds }: { d: DayPositionsData; anterior?: DayPositionsData; tipos: Record<string, string> }) {
   const { doc } = usePortfolio();
-  const classes = Object.fromEntries(Object.values(processar(doc?.operacoes ?? []).posicoes).map(p => [p.ativo, p.classe]));
-  const grupos = agrupaPosicoes(d.positions, classes, tipos);
-  const antes = new Map((anterior?.positions ?? []).map(l => [l.key, l]));
+  const classes = Object.fromEntries(Object.values(handle(doc?.operacoes ?? []).posicoes).map(p => [p.ativo, p.classe]));
+  const groups = groupPositions(d.positions, classes, kinds);
+  const before = new Map((previous?.positions ?? []).map(l => [l.key, l]));
   // o bruto do dia anterior vem do arquivo daquele dia (0 se o título ainda não existia)
-  const brutoAntes = (l: LinhaPosicao) => l.ppv === 0 ? 0 : antes.get(l.key)?.gross;
-  const faixaAntes = new Map((anterior?.positions ?? []).map(l => [l.key, l.taxRate]));
+  const grossBefore = (l: PositionRow) => l.ppv === 0 ? 0 : before.get(l.key)?.gross;
+  const bandBefore = new Map((previous?.positions ?? []).map(l => [l.key, l.taxRate]));
   return <>
     <Table>
       <thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço</th><th>PV</th><th>PPV</th><th>PnL do dia</th></tr></thead>
-      {grupos.map(g => {
+      {groups.map(g => {
         const rf = g.id === "rf";
-        const soma = (f: (l: LinhaPosicao) => number | undefined) => g.linhas.every(l => f(l) != null) ? g.linhas.reduce((t, l) => t + f(l)!, 0) : undefined;
+        const total = (f: (l: PositionRow) => number | undefined) => g.linhas.every(l => f(l) != null) ? g.linhas.reduce((t, l) => t + f(l)!, 0) : undefined;
         return (
           <tbody key={g.id} aria-label={g.nome}>
             <tr className="grupo">
               <th scope="rowgroup" colSpan={3}>{g.nome}</th>
-              <th>{rf ? brutoLiquido(soma(l => l.gross), g.pv) : money(g.pv)}</th>
-              <th>{rf ? brutoLiquido(soma(brutoAntes), g.ppv) : money(g.ppv)}</th>
+              <th>{rf ? grossNet(total(l => l.gross), g.pv) : money(g.pv)}</th>
+              <th>{rf ? grossNet(total(grossBefore), g.ppv) : money(g.ppv)}</th>
               <th><SignedMoney value={g.pnl} /></th>
             </tr>
             {g.linhas.map(l => {
-              const mudouIr = rf && l.taxRate != null && faixaAntes.get(l.key) != null && faixaAntes.get(l.key) !== l.taxRate;
+              const taxChanged = rf && l.taxRate != null && bandBefore.get(l.key) != null && bandBefore.get(l.key) !== l.taxRate;
               return (
                 <tr key={l.key}>
                   <td><span className="tk">{l.asset}</span></td>
-                  <td>{quantidade(l)}</td>
-                  <td>{preco(l)}{l.missing ? <> <span className="muted">sem preço</span></> : l.staleSince != null && <> <span className="muted" title="A cotação falhou na hora da foto: valor anterior">(de {l.staleSince ? isoBR(l.staleSince) : "antes"})</span></>}</td>
-                  <td>{rf ? brutoLiquido(l.gross, l.pv) : money(l.pv)}</td>
-                  <td>{rf ? brutoLiquido(brutoAntes(l), l.ppv) : money(l.ppv)}</td>
-                  <td><SignedMoney value={l.pnl} />{mudouIr && <> <span className="muted" title={`IR passou de ${brl(faixaAntes.get(l.key)! * 100, 1)}% para ${brl(l.taxRate! * 100, 1)}%`}>mudou a faixa de IR</span></>}</td>
+                  <td>{quantity(l)}</td>
+                  <td>{price(l)}{l.missing ? <> <span className="muted">sem preço</span></> : l.staleSince != null && <> <span className="muted" title="A cotação falhou na hora da foto: valor anterior">(de {l.staleSince ? isoBR(l.staleSince) : "antes"})</span></>}</td>
+                  <td>{rf ? grossNet(l.gross, l.pv) : money(l.pv)}</td>
+                  <td>{rf ? grossNet(grossBefore(l), l.ppv) : money(l.ppv)}</td>
+                  <td><SignedMoney value={l.pnl} />{taxChanged && <> <span className="muted" title={`IR passou de ${brl(bandBefore.get(l.key)! * 100, 1)}% para ${brl(l.taxRate! * 100, 1)}%`}>mudou a faixa de IR</span></>}</td>
                 </tr>
               );
             })}
@@ -170,14 +170,14 @@ function PositionsTable({ d, anterior, tipos }: { d: DiaPosicoes; anterior?: Dia
   </>;
 }
 
-function quantidade(l: LinhaPosicao): string {
+function quantity(l: PositionRow): string {
   if (l.kind === "fixedIncome") return money(l.notional);
   if (l.kind === "fx") return (FX_SYM[l.asset] || l.asset) + " " + brl(l.notional, l.asset === "JPY" || l.asset === "ARS" ? 0 : 2);
   if (l.kind === "crypto") return brl(l.notional, 8).replace(/0+$/, "").replace(/,$/, "");
   return brl(l.notional, l.notional % 1 ? 2 : 0);
 }
 
-function preco(l: LinhaPosicao): string {
+function price(l: PositionRow): string {
   if (l.kind === "fixedIncome") return brl(l.price, 4);
   if (l.kind === "fx") return "R$ " + brl(l.price, l.price < 0.1 ? 5 : 4);
   return money(l.price);

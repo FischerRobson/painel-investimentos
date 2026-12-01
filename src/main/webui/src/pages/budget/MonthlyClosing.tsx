@@ -3,19 +3,19 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { apiFetch, getJson, textoDoErro } from "../../lib/api";
+import { apiFetch, getJson, errorText } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
-import { isoBR, usePositionDates, useHistory, type DiaPosicoes } from "../../lib/dados";
-import { api, AREAS, MES_VALIDO, mesCurto, referencia, somaMeses, tituloMes, totais, valoresArea, type Mes, type Metas, type ResumoMes } from "../../lib/orcamento";
+import { isoBR, usePositionDates, useHistory, type DayPositionsData } from "../../lib/dados";
+import { api, AREAS, VALID_MONTH, shortMonth, reference, addMonthsTo, monthTitle, totalsOf, areaValues, type Month, type Targets, type MonthSummary } from "../../lib/orcamento";
 import { big, brl, money, pct, signCls, signedMoney } from "../../lib/formato";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
 import { DEMO } from "../../lib/store";
 import {
-  contribuicoes, daysBetween, fatorCdi, investidoNoMes, MESES_DE_COMPARACAO, pontePatrimonio, poupancaDoMes,
-  type Contribuicao, type FotoMes, type MesOrcamento, type Ponte, type Poupanca, type Provento, type TituloRF,
+  contributions, daysBetween, cdiFactor, investedInMonth, COMPARISON_MONTHS, netWorthBridge, monthSavings,
+  type Contribution, type MonthSnapshot, type BudgetMonthData, type Bridge, type Savings, type Dividend, type FixedIncomeHolding,
 } from "../../motor";
 import { PortfolioError } from "../../components/PortfolioError";
-import type { PrefSaude } from "../../lib/saude";
+import type { HealthPrefs } from "../../lib/saude";
 import { RowsSkeleton, PanelSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";
@@ -23,187 +23,187 @@ import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Legend } from "../../components/Fields";
 import { todayIso } from "../../lib/todayIso";
 
-const nomeArea = (id: string) => AREAS.find(a => a.id === id)?.name ?? id;
+const areaName = (id: string) => AREAS.find(a => a.id === id)?.name ?? id;
 // parcela de uma soma: sempre com o sinal, inclusive no zero
-const parcela = (v: number) => (v <= -0.005 ? "− " : "+ ") + money(Math.abs(v));
-const porcento = (v: number) => brl(v, 1) + "%";
-const ULTIMOS_MESES = 12;
+const installment = (v: number) => (v <= -0.005 ? "− " : "+ ") + money(Math.abs(v));
+const percentValue = (v: number) => brl(v, 1) + "%";
+const RECENT_MONTHS = 12;
 
-async function buscarOrcamento(mes: string): Promise<{ resumos: MesOrcamento[]; metas: Metas; dados: Mes }> {
-  const [r, metas, dados] = await Promise.all([
-    getJson<MesOrcamento[]>(`/api/budget/summary?to=${mes}&months=${MESES_DE_COMPARACAO + 1}`),
-    getJson<Metas>("/api/budget/settings"),
-    api.lerMes(mes),
+async function fetchBudget(month: string): Promise<{ resumos: BudgetMonthData[]; metas: Targets; dados: Month }> {
+  const [r, targets, payload] = await Promise.all([
+    getJson<BudgetMonthData[]>(`/api/budget/summary?to=${month}&months=${COMPARISON_MONTHS + 1}`),
+    getJson<Targets>("/api/budget/settings"),
+    api.lerMes(month),
   ]);
-  return { resumos: r, metas, dados };
+  return { resumos: r, metas: targets, dados: payload };
 }
 
 // Endereço antigo (/fechamento#AAAA-MM): leva para o mês dentro do Orçamento. Sem mês, abre o último mês fechado.
 export function LegacyClosingRedirect() {
   const { hash } = useLocation();
-  const mesAtual = todayIso().slice(0, 7);
-  const pedido = hash.slice(1);
-  const mes = MES_VALIDO.test(pedido) && pedido <= mesAtual ? pedido : somaMeses(mesAtual, -1);
-  return <Navigate to={`/orcamento/${mes}/fechamento`} replace />;
+  const currentMonth = todayIso().slice(0, 7);
+  const requested = hash.slice(1);
+  const month = VALID_MONTH.test(requested) && requested <= currentMonth ? requested : addMonthsTo(currentMonth, -1);
+  return <Navigate to={`/orcamento/${month}/fechamento`} replace />;
 }
 
 export function MonthlyClosing() {
   usePageTitle("Fechamento do mês");
-  const { mes = "" } = useParams();
-  const hoje = todayIso(), mesAtual = hoje.slice(0, 7);
-  const carteira = usePortfolio();
+  const { mes: month = "" } = useParams();
+  const today = todayIso(), currentMonth = today.slice(0, 7);
+  const portfolio = usePortfolio();
   const hist = useHistory();
   const qc = useQueryClient();
-  const [recalculando, setRecalculando] = useState(false);
-  const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [recalculating, setRecalculating] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; texto: string } | null>(null);
 
-  if (!MES_VALIDO.test(mes) || mes > mesAtual) return <Navigate to="/orcamento" replace />;
-  const fotos = (hist.data ?? {}) as unknown as Record<string, FotoMes>;
-  const parcial = mes === mesAtual;
+  if (!VALID_MONTH.test(month) || month > currentMonth) return <Navigate to="/orcamento" replace />;
+  const snapshots = (hist.data ?? {}) as unknown as Record<string, MonthSnapshot>;
+  const partial = month === currentMonth;
 
-  const reprocessar = async () => {
-    if (!confirm(`Recalcular as posições com as operações lançadas? Só o que as operações mudaram é recalculado, a partir de ${tituloMes(mes)}.`)) return;
-    setRecalculando(true);
-    setResultado(null);
+  const reprocess = async () => {
+    if (!confirm(`Recalcular as posições com as operações lançadas? Só o que as operações mudaram é recalculado, a partir de ${monthTitle(month)}.`)) return;
+    setRecalculating(true);
+    setResult(null);
     try {
-      const r = await apiFetch(`/api/positions/reprocess?from=${mes}-01`, { method: "POST" });
-      if (!r.ok) throw new Error(await textoDoErro(r));
+      const r = await apiFetch(`/api/positions/reprocess?from=${month}-01`, { method: "POST" });
+      if (!r.ok) throw new Error(await errorText(r));
       const s = (await r.json()) as { days: number; changed: number };
-      setResultado({ ok: true, texto: s.days === 0 ? "Não há posições salvas a partir deste mês." : s.changed
+      setResult({ ok: true, texto: s.days === 0 ? "Não há posições salvas a partir deste mês." : s.changed
         ? `${s.changed} de ${s.days} dias recalculados.` : `Nenhum dos ${s.days} dias mudou.` });
       await Promise.all([qc.invalidateQueries({ queryKey: ["historico"] }), qc.invalidateQueries({ queryKey: ["positions"] })]);
     } catch (e) {
-      setResultado({ ok: false, texto: e instanceof Error ? e.message : String(e) });
+      setResult({ ok: false, texto: e instanceof Error ? e.message : String(e) });
     } finally {
-      setRecalculando(false);
+      setRecalculating(false);
     }
   };
 
-  if (carteira.erro) return <PortfolioError msg={carteira.erro} />;
-  if (!carteira.doc) return <><PanelSkeleton tiles={4} grafico texto="Montando o fechamento…" /><PanelSkeleton tiles={0} linhas={5} /></>;
+  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  if (!portfolio.doc) return <><PanelSkeleton tiles={4} grafico texto="Montando o fechamento…" /><PanelSkeleton tiles={0} linhas={5} /></>;
 
   return <>
     <div className="panel">
       <div className="w-head">
-        <div><h2>Fechamento de {tituloMes(mes)}</h2>
-          <div className="hint" style={{ margin: 0 }}>O que aconteceu com o seu dinheiro: o que veio de aporte, o que veio dos investimentos e para onde foi a renda.{parcial && " Este mês ainda não terminou: os números são parciais."} <Link to={`/orcamento#${mes}`}>Voltar ao Orçamento</Link></div></div>
+        <div><h2>Fechamento de {monthTitle(month)}</h2>
+          <div className="hint" style={{ margin: 0 }}>O que aconteceu com o seu dinheiro: o que veio de aporte, o que veio dos investimentos e para onde foi a renda.{partial && " Este mês ainda não terminou: os números são parciais."} <Link to={`/orcamento#${month}`}>Voltar ao Orçamento</Link></div></div>
       </div>
       <div className="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
         <span>Lançou operações com data deste mês? Reprocesse as posições para o fechamento e os dias seguintes refletirem elas.</span>
-        <button type="button" onClick={() => void reprocessar()} disabled={recalculando || DEMO}
-          title={DEMO ? "Indisponível no modo demonstração" : undefined}>{recalculando ? "Recalculando…" : "Reprocessar posições"}</button>
-        {resultado && <span className={resultado.ok ? "" : "down"} role="status">{resultado.texto}</span>}
+        <button type="button" onClick={() => void reprocess()} disabled={recalculating || DEMO}
+          title={DEMO ? "Indisponível no modo demonstração" : undefined}>{recalculating ? "Recalculando…" : "Reprocessar posições"}</button>
+        {result && <span className={result.ok ? "" : "down"} role="status">{result.texto}</span>}
       </div>
     </div>
-    <ClosingContent key={mes} mes={mes} fotos={fotos} historicoFalhou={hist.isError} hoje={hoje} />
+    <ClosingContent key={month} mes={month} fotos={snapshots} historicoFalhou={hist.isError} hoje={today} />
   </>;
 }
 
-function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fotos: Record<string, FotoMes>; historicoFalhou: boolean; hoje: string }) {
+function ClosingContent({ mes: month, fotos: snapshots, historicoFalhou: historyFailed, hoje: today }: { mes: string; fotos: Record<string, MonthSnapshot>; historicoFalhou: boolean; hoje: string }) {
   const doc = usePortfolio().doc!;
-  const operacoes = doc.operacoes ?? [], proventos = doc.proventos ?? [], rendaFixa = (doc.rendaFixa ?? []) as TituloRF[];
-  const parcial = mes === hoje.slice(0, 7);
-  const ponte = pontePatrimonio({ fotos, mes, operacoes, proventos, rendaFixa });
+  const trades = doc.operacoes ?? [], dividends = doc.proventos ?? [], fixedIncome = (doc.rendaFixa ?? []) as FixedIncomeHolding[];
+  const partial = month === today.slice(0, 7);
+  const bridge = netWorthBridge({ fotos: snapshots, mes: month, operacoes: trades, proventos: dividends, rendaFixa: fixedIncome });
 
-  const orc = useQuery({ queryKey: ["fechamento-orcamento", mes], queryFn: () => buscarOrcamento(mes), retry: false, staleTime: 0 });
-  const serie = useQuery({
-    queryKey: ["fechamento-serie", mes], retry: false, staleTime: 0,
-    queryFn: async () => (await getJson<MesOrcamento[]>(`/api/budget/summary?to=${mes}&months=${ULTIMOS_MESES}`)).sort((a, b) => a.month.localeCompare(b.month)),
+  const budget = useQuery({ queryKey: ["fechamento-orcamento", month], queryFn: () => fetchBudget(month), retry: false, staleTime: 0 });
+  const series = useQuery({
+    queryKey: ["fechamento-serie", month], retry: false, staleTime: 0,
+    queryFn: async () => (await getJson<BudgetMonthData[]>(`/api/budget/summary?to=${month}&months=${RECENT_MONTHS}`)).sort((a, b) => a.month.localeCompare(b.month)),
   });
   const cdi = useQuery({
-    queryKey: ["fechamento-cdi", ponte?.inicio, ponte?.fim], enabled: !!ponte && ponte.twr != null, retry: false, staleTime: Infinity,
+    queryKey: ["fechamento-cdi", bridge?.inicio, bridge?.fim], enabled: !!bridge && bridge.twr != null, retry: false, staleTime: Infinity,
     queryFn: async () => {
-      const j = await getJson<{ cdi?: [string, number][] }>(`/api/rates?from=${ponte!.inicio}`);
-      return j.cdi?.length ? (fatorCdi(j.cdi, ponte!.inicio, ponte!.fim) - 1) * 100 : null;
+      const j = await getJson<{ cdi?: [string, number][] }>(`/api/rates?from=${bridge!.inicio}`);
+      return j.cdi?.length ? (cdiFactor(j.cdi, bridge!.inicio, bridge!.fim) - 1) * 100 : null;
     },
   });
-  const datasPosicoes = usePositionDates();
-  const dias = ponte ? (datasPosicoes.data ?? []).filter(d => d > ponte.inicio && d <= ponte.fim) : [];
-  const posicoes = useQueries({
-    queries: dias.map(d => ({ queryKey: ["positions", d], retry: false, staleTime: Infinity, queryFn: () => getJson<DiaPosicoes>(`/api/positions/${d}`) })),
+  const positionDates = usePositionDates();
+  const days = bridge ? (positionDates.data ?? []).filter(d => d > bridge.inicio && d <= bridge.fim) : [];
+  const positions = useQueries({
+    queries: days.map(d => ({ queryKey: ["positions", d], retry: false, staleTime: Infinity, queryFn: () => getJson<DayPositionsData>(`/api/positions/${d}`) })),
   });
-  const carregados = posicoes.flatMap(p => p.data ? [p.data] : []);
-  const posicoesProntas = !datasPosicoes.isPending && posicoes.every(p => !p.isPending);
+  const loadedItems = positions.flatMap(p => p.data ? [p.data] : []);
+  const readyPositions = !positionDates.isPending && positions.every(p => !p.isPending);
 
-  const poupanca = orc.data ? poupancaDoMes(orc.data.resumos, mes) : null;
-  const temOrcamento = !!poupanca && (poupanca.renda > 0 || poupanca.despesas > 0);
-  const doMes = proventos.filter(p => p.data.startsWith(mes));
-  const saude = ((doc.preferencias?.saude ?? {}) as Partial<PrefSaude>).hist ?? {};
-  const destaques = montarDestaques({ ponte, cdi: cdi.data ?? null, poupanca: temOrcamento ? poupanca : null, orc: orc.data, mes, parcial, rendaFixa, hoje,
-    saude: saude[mes]?.geral ?? null, saudeAntes: saude[somaMeses(mes, -1)]?.geral ?? null });
+  const savings = budget.data ? monthSavings(budget.data.resumos, month) : null;
+  const hasBudget = !!savings && (savings.renda > 0 || savings.despesas > 0);
+  const ofMonth = dividends.filter(p => p.data.startsWith(month));
+  const health = ((doc.preferencias?.saude ?? {}) as Partial<HealthPrefs>).hist ?? {};
+  const highlights = buildHighlights({ ponte: bridge, cdi: cdi.data ?? null, poupanca: hasBudget ? savings : null, orc: budget.data, mes: month, parcial: partial, rendaFixa: fixedIncome, hoje: today,
+    saude: health[month]?.geral ?? null, saudeAntes: health[addMonthsTo(month, -1)]?.geral ?? null });
 
   // Os 12 meses terminando em `mes`: a parte de cada origem do patrimônio (meses sem fotos ou sem operações ficam de fora)
-  const meses = Array.from({ length: ULTIMOS_MESES }, (_, i) => somaMeses(mes, i - ULTIMOS_MESES + 1));
-  const patrimonioMeses = meses.map(m => pontePatrimonio({ fotos, mes: m, operacoes, proventos, rendaFixa }));
+  const months = Array.from({ length: RECENT_MONTHS }, (_, i) => addMonthsTo(month, i - RECENT_MONTHS + 1));
+  const monthlyNetWorth = months.map(m => netWorthBridge({ fotos: snapshots, mes: m, operacoes: trades, proventos: dividends, rendaFixa: fixedIncome }));
 
   return <>
-    {destaques.length > 0 && <div className="panel">
+    {highlights.length > 0 && <div className="panel">
       <h2>Destaques</h2>
-      <ul className="saude-lista">{destaques.map(d => <li key={d.id}><b>{d.titulo}</b> <span className="muted">{d.detalhe}</span>{d.link && <> <Link to={d.link.para}>{d.link.texto}</Link></>}</li>)}</ul>
+      <ul className="saude-lista">{highlights.map(d => <li key={d.id}><b>{d.titulo}</b> <span className="muted">{d.detalhe}</span>{d.link && <> <Link to={d.link.para}>{d.link.texto}</Link></>}</li>)}</ul>
     </div>}
 
     <div className="panel">
       <h2>Patrimônio investido</h2>
-      {historicoFalhou ? <div className="status down">Não consegui o histórico do patrimônio agora.</div>
-        : !ponte ? <div className="hint" style={{ margin: 0 }}>Sem fotos suficientes para este mês. O painel tira uma foto dos investimentos às 18h nos dias de pregão, e o fechamento precisa de pelo menos duas.</div>
-        : <NetWorthBridgePanel p={ponte} cdi={cdi.data ?? null} />}
+      {historyFailed ? <div className="status down">Não consegui o histórico do patrimônio agora.</div>
+        : !bridge ? <div className="hint" style={{ margin: 0 }}>Sem fotos suficientes para este mês. O painel tira uma foto dos investimentos às 18h nos dias de pregão, e o fechamento precisa de pelo menos duas.</div>
+        : <NetWorthBridgePanel p={bridge} cdi={cdi.data ?? null} />}
     </div>
 
-    {!historicoFalhou && <div className="panel">
+    {!historyFailed && <div className="panel">
       <h2>Aportes, valorização e proventos</h2>
       <div className="hint" style={{ margin: 0 }}>Cada mês dos últimos 12. Barras acima de zero somam o patrimônio; abaixo, tiram dele. Meses sem fotos ou sem operações ficam de fora.</div>
-      {patrimonioMeses.every(p => !p?.separavel) ? <div className="status">Sem operações lançadas nestes meses: não dá para separar aporte de rendimento.</div> : <>
+      {monthlyNetWorth.every(p => !p?.separavel) ? <div className="status">Sem operações lançadas nestes meses: não dá para separar aporte de rendimento.</div> : <>
         <Legend itens={[["Aportes líquidos", "var(--s1)"], ["Valorização", "var(--good)"], ["Proventos", "var(--s3)"]]} />
         <ChartBox rotulo={"Aportes, valorização e proventos dos últimos 12 meses"}
-            deps={[JSON.stringify(meses.map((m, i) => [m, patrimonioMeses[i]?.aportes, patrimonioMeses[i]?.retiradas, patrimonioMeses[i]?.valorizacao, patrimonioMeses[i]?.proventos]))]}
-            config={() => configPatrimonio(meses, patrimonioMeses)} />
+            deps={[JSON.stringify(months.map((m, i) => [m, monthlyNetWorth[i]?.aportes, monthlyNetWorth[i]?.retiradas, monthlyNetWorth[i]?.valorizacao, monthlyNetWorth[i]?.proventos]))]}
+            config={() => netWorthChartConfig(months, monthlyNetWorth)} />
       </>}
     </div>}
 
-    {ponte && <div className="panel">
+    {bridge && <div className="panel">
       <h2>Quem puxou o resultado</h2>
-      {!posicoesProntas ? <RowsSkeleton n={5} texto="Somando as posições de cada dia…" />
-        : !carregados.length ? <div className="hint" style={{ margin: 0 }}>Não há posições por ativo salvas neste período.</div>
-        : <Contributions c={contribuicoes(carregados)} comDados={carregados.length} total={ponte.datas.length - 1} />}
+      {!readyPositions ? <RowsSkeleton n={5} texto="Somando as posições de cada dia…" />
+        : !loadedItems.length ? <div className="hint" style={{ margin: 0 }}>Não há posições por ativo salvas neste período.</div>
+        : <Contributions c={contributions(loadedItems)} comDados={loadedItems.length} total={bridge.datas.length - 1} />}
     </div>}
 
     <div className="panel">
       <h2>Renda e gastos</h2>
-      {orc.isPending ? <RowsSkeleton n={4} texto="Lendo o orçamento…" />
-        : orc.isError ? <div className="status down">Não consegui ler o orçamento agora.</div>
-        : !temOrcamento ? <div className="hint" style={{ margin: 0 }}>Sem lançamentos neste mês. <Link to={`/orcamento#${mes}`}>Abrir o Orçamento</Link></div>
-        : <IncomeAndSpending p={poupanca!} investido={investidoNoMes(operacoes, mes)} temOperacoes={operacoes.length > 0} dados={orc.data.dados} mes={mes} parcial={parcial} />}
+      {budget.isPending ? <RowsSkeleton n={4} texto="Lendo o orçamento…" />
+        : budget.isError ? <div className="status down">Não consegui ler o orçamento agora.</div>
+        : !hasBudget ? <div className="hint" style={{ margin: 0 }}>Sem lançamentos neste mês. <Link to={`/orcamento#${month}`}>Abrir o Orçamento</Link></div>
+        : <IncomeAndSpending p={savings!} investido={investedInMonth(trades, month)} temOperacoes={trades.length > 0} dados={budget.data.dados} mes={month} parcial={partial} />}
     </div>
 
-    {serie.data && serie.data.some(s => s.income > 0 || s.expenses > 0) && <div className="panel">
+    {series.data && series.data.some(s => s.income > 0 || s.expenses > 0) && <div className="panel">
       <h2>Entradas e saídas, 12 meses</h2>
       <Legend itens={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
       <ChartBox rotulo="Entradas e saídas dos últimos 12 meses"
-          deps={[JSON.stringify(serie.data)]} config={() => configEntradasSaidas(serie.data!)} />
+          deps={[JSON.stringify(series.data)]} config={() => cashInOutChartConfig(series.data!)} />
     </div>}
 
     <div className="panel">
       <h2>Proventos recebidos</h2>
-      <MonthDividends proventos={doMes} />
+      <MonthDividends proventos={ofMonth} />
     </div>
   </>;
 }
 
-const barra = (label: string, values: (number | null)[], cor: string) => ({
-  label, data: values, backgroundColor: css(cor), borderRadius: 3, maxBarThickness: 18,
+const bar = (label: string, values: (number | null)[], color: string) => ({
+  label, data: values, backgroundColor: css(color), borderRadius: 3, maxBarThickness: 18,
 });
 
 // Aportes líquidos, valorização e proventos empilhados por mês (valorização negativa desce abaixo de zero)
-function configPatrimonio(meses: string[], pontes: (Ponte | null)[]): ChartConfiguration<"bar"> {
-  const sep = pontes.map(p => p?.separavel ? p : null);
+function netWorthChartConfig(months: string[], bridges: (Bridge | null)[]): ChartConfiguration<"bar"> {
+  const sep = bridges.map(p => p?.separavel ? p : null);
   return {
     type: "bar",
     data: {
-      labels: meses.map(mesCurto),
+      labels: months.map(shortMonth),
       datasets: [
-        barra("Aportes líquidos", sep.map(p => p ? p.aportes - p.retiradas : null), "--s1"),
-        barra("Valorização", sep.map(p => p ? p.valorizacao : null), "--good"),
-        barra("Proventos", sep.map(p => p ? p.proventos : null), "--s3"),
+        bar("Aportes líquidos", sep.map(p => p ? p.aportes - p.retiradas : null), "--s1"),
+        bar("Valorização", sep.map(p => p ? p.valorizacao : null), "--good"),
+        bar("Proventos", sep.map(p => p ? p.proventos : null), "--s3"),
       ],
     },
     options: {
@@ -217,10 +217,10 @@ function configPatrimonio(meses: string[], pontes: (Ponte | null)[]): ChartConfi
   };
 }
 
-function configEntradasSaidas(serie: MesOrcamento[]): ChartConfiguration<"bar"> {
+function cashInOutChartConfig(series: BudgetMonthData[]): ChartConfiguration<"bar"> {
   return {
     type: "bar",
-    data: { labels: serie.map(s => mesCurto(s.month)), datasets: [barra("Entradas", serie.map(s => s.income), "--s3"), barra("Saídas", serie.map(s => s.expenses), "--s2")] },
+    data: { labels: series.map(s => shortMonth(s.month)), datasets: [bar("Entradas", series.map(s => s.income), "--s3"), bar("Saídas", series.map(s => s.expenses), "--s2")] },
     options: {
       maintainAspectRatio: false, animation: false,
       plugins: { legend: { display: false }, tooltip: { ...tooltipOpts(), callbacks: { label: i => `${i.dataset.label}: ${money(i.parsed.y ?? 0)}` } } },
@@ -232,77 +232,77 @@ function configEntradasSaidas(serie: MesOrcamento[]): ChartConfiguration<"bar"> 
   };
 }
 
-function NetWorthBridgePanel({ p, cdi }: { p: Ponte; cdi: number | null }) {
-  const variacao = p.valorFim - p.valorInicio, liquido = p.aportes - p.retiradas;
-  const barras = [
-    { nome: "Aportes líquidos", valor: liquido, detalhe: `aportes ${money(p.aportes)} − retiradas ${money(p.retiradas)}`, cor: "var(--s1)" },
+function NetWorthBridgePanel({ p, cdi }: { p: Bridge; cdi: number | null }) {
+  const variation = p.valorFim - p.valorInicio, netValue = p.aportes - p.retiradas;
+  const bars = [
+    { nome: "Aportes líquidos", valor: netValue, detalhe: `aportes ${money(p.aportes)} − retiradas ${money(p.retiradas)}`, cor: "var(--s1)" },
     { nome: "Valorização", valor: p.valorizacao, detalhe: "variação de preços e juros, já descontados aportes e retiradas", cor: p.valorizacao >= 0 ? "var(--good)" : "var(--bad)" },
     { nome: "Proventos", valor: p.proventos, detalhe: "recebidos em dinheiro: não estão no valor final", cor: "var(--s3)" },
   ];
-  const escala = Math.max(...barras.map(b => Math.abs(b.valor)), 1);
-  const temNegativo = barras.some(b => b.valor < 0);
+  const scale = Math.max(...bars.map(b => Math.abs(b.valor)), 1);
+  const hasNegative = bars.some(b => b.valor < 0);
   return <>
     <Tiles>
       <Tile label={isoBR(p.inicio)} value={money(p.valorInicio)} detail={p.comecaNoMes ? "primeiro registro do mês" : "início"} />
-      <Tile label={isoBR(p.fim)} value={money(p.valorFim)} detail={<><span className={signCls(variacao)}>{signedMoney(variacao)}</span> no período</>} />
+      <Tile label={isoBR(p.fim)} value={money(p.valorFim)} detail={<><span className={signCls(variation)}>{signedMoney(variation)}</span> no período</>} />
       {p.separavel && <Tile label="Os investimentos renderam" value={signedMoney(p.rendimento)} tone={signCls(p.rendimento)} detail="valorização + proventos" />}
       {p.twr != null && <Tile label="Rentabilidade sem aportes" value={pct(p.twr)} tone={signCls(p.twr)} detail={cdi != null ? `CDI no período: ${pct(cdi)}${cdi > 0 ? ` (${brl(p.twr / cdi * 100, 0)}% do CDI)` : ""}` : "sem o CDI agora"} />}
     </Tiles>
     {!p.separavel ? <div className="hint">Sem operações lançadas não dá para separar o que foi aporte do que foi rendimento. <Link to="/operacoes">Lançar operações</Link></div> : <>
       <h3>O que mudou</h3>
-      <div className={"f-barras" + (temNegativo ? " com-negativo" : "")}>
-        {barras.map(b => (
+      <div className={"f-barras" + (hasNegative ? " com-negativo" : "")}>
+        {bars.map(b => (
           <div key={b.nome} className="f-linha" title={b.detalhe}>
             <span className="f-nome">{b.nome}</span>
-            <span className="f-trilho" aria-hidden>{Math.abs(b.valor) >= 0.005 && <i className={b.valor < 0 ? "neg" : ""} style={{ width: `${Math.abs(b.valor) / escala * (temNegativo ? 50 : 100)}%`, background: b.cor }} />}</span>
+            <span className="f-trilho" aria-hidden>{Math.abs(b.valor) >= 0.005 && <i className={b.valor < 0 ? "neg" : ""} style={{ width: `${Math.abs(b.valor) / scale * (hasNegative ? 50 : 100)}%`, background: b.cor }} />}</span>
             <span className="f-valor">{signedMoney(b.valor)}</span>
             <span className="f-detalhe">{b.detalhe}</span>
           </div>
         ))}
       </div>
-      <div className="status">Conta: {money(p.valorInicio)} {parcela(liquido)} de aportes líquidos {parcela(p.valorizacao)} de valorização = {money(p.valorFim)}. Bens ficam de fora.</div>
+      <div className="status">Conta: {money(p.valorInicio)} {installment(netValue)} de aportes líquidos {installment(p.valorizacao)} de valorização = {money(p.valorFim)}. Bens ficam de fora.</div>
     </>}
     {p.alertas.map(a => <div key={a} className="status" role="status">⚠ {a}</div>)}
   </>;
 }
 
-function Contributions({ c, comDados, total }: { c: { altas: Contribuicao[]; baixas: Contribuicao[] }; comDados: number; total: number }) {
-  const lista = (titulo: string, itens: Contribuicao[], vazio: string) => (
+function Contributions({ c, comDados: withData, total }: { c: { altas: Contribution[]; baixas: Contribution[] }; comDados: number; total: number }) {
+  const list = (title: string, items: Contribution[], empty: string) => (
     <div>
-      <h3>{titulo}</h3>
-      {!itens.length ? <div className="status">{vazio}</div> : <table className="w-table"><tbody>{itens.map(i => (
+      <h3>{title}</h3>
+      {!items.length ? <div className="status">{empty}</div> : <table className="w-table"><tbody>{items.map(i => (
         <tr key={i.key}><td className="txt-sm"><span className="tk">{i.ativo}</span></td><td className={signCls(i.pnl)}>{signedMoney(i.pnl)}</td></tr>
       ))}</tbody></table>}
     </div>
   );
   return <>
-    <div className="f-duas">{lista("Maiores ganhos", c.altas, "Nenhum ativo subiu.")}{lista("Maiores perdas", c.baixas, "Nenhum ativo caiu.")}</div>
-    <div className="status">Soma da variação diária de preço de cada ativo (compras, vendas e proventos não entram){comDados < total ? `. Há posições de ${comDados} dos ${total} dias do período, então a soma é parcial` : ""}.</div>
+    <div className="f-duas">{list("Maiores ganhos", c.altas, "Nenhum ativo subiu.")}{list("Maiores perdas", c.baixas, "Nenhum ativo caiu.")}</div>
+    <div className="status">Soma da variação diária de preço de cada ativo (compras, vendas e proventos não entram){withData < total ? `. Há posições de ${withData} dos ${total} dias do período, então a soma é parcial` : ""}.</div>
   </>;
 }
 
-function IncomeAndSpending({ p, investido, temOperacoes, dados, mes, parcial }: {
-  p: Poupanca; investido: number; temOperacoes: boolean; dados: Mes; mes: string; parcial: boolean;
+function IncomeAndSpending({ p, investido: investedAmount, temOperacoes: hasTrades, dados: payload, mes: month, parcial: partial }: {
+  p: Savings; investido: number; temOperacoes: boolean; dados: Month; mes: string; parcial: boolean;
 }) {
-  const maiores = [...dados.expenses].sort((a, b) => b.amount - a.amount).slice(0, 5);
-  const taxas = p.serie.filter(s => s.taxa != null);
-  const escala = Math.max(...taxas.map(s => Math.abs(s.taxa!)), 1);
-  const algumaNegativa = taxas.some(s => s.taxa! < 0);
+  const largest = [...payload.expenses].sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const ratesData = p.serie.filter(s => s.taxa != null);
+  const scale = Math.max(...ratesData.map(s => Math.abs(s.taxa!)), 1);
+  const anyNegative = ratesData.some(s => s.taxa! < 0);
   return <>
     <Tiles>
       <Tile label="Entradas" value={money(p.renda)} />
       <Tile label="Saídas" value={money(p.despesas)} detail={p.comparacao ? `média anterior: ${money(p.comparacao.despesas)}` : "sem meses anteriores para comparar"} />
-      <Tile label={<>Poupança{parcial ? " até agora" : ""}</>} value={p.taxa != null ? porcento(p.taxa) : "—"} tone={signCls(p.sobra)} detail={<>{signedMoney(p.sobra)}{p.comparacao?.taxa != null ? ` · média anterior: ${porcento(p.comparacao.taxa)}` : ""}</>} />
-      {temOperacoes && <Tile label="Investido no mês" value={signedMoney(investido)} detail="compras e aplicações menos vendas e resgates" />}
+      <Tile label={<>Poupança{partial ? " até agora" : ""}</>} value={p.taxa != null ? percentValue(p.taxa) : "—"} tone={signCls(p.sobra)} detail={<>{signedMoney(p.sobra)}{p.comparacao?.taxa != null ? ` · média anterior: ${percentValue(p.comparacao.taxa)}` : ""}</>} />
+      {hasTrades && <Tile label="Investido no mês" value={signedMoney(investedAmount)} detail="compras e aplicações menos vendas e resgates" />}
     </Tiles>
-    {taxas.length > 1 && <>
+    {ratesData.length > 1 && <>
       <h3>Taxa de poupança</h3>
-      <div className={"f-barras" + (algumaNegativa ? " com-negativo" : "")}>
-        {taxas.map(s => (
+      <div className={"f-barras" + (anyNegative ? " com-negativo" : "")}>
+        {ratesData.map(s => (
           <div key={s.mes} className="f-linha curta">
-            <span className="f-nome">{s.mes === mes ? <b>{mesCurto(s.mes)}</b> : mesCurto(s.mes)}</span>
-            <span className="f-trilho" aria-hidden><i className={s.taxa! < 0 ? "neg" : ""} style={{ width: `${Math.abs(s.taxa!) / escala * (algumaNegativa ? 50 : 100)}%`, background: s.taxa! < 0 ? "var(--bad)" : "var(--s1)", opacity: s.mes === mes ? 1 : .55 }} /></span>
-            <span className="f-valor">{porcento(s.taxa!)}</span>
+            <span className="f-nome">{s.mes === month ? <b>{shortMonth(s.mes)}</b> : shortMonth(s.mes)}</span>
+            <span className="f-trilho" aria-hidden><i className={s.taxa! < 0 ? "neg" : ""} style={{ width: `${Math.abs(s.taxa!) / scale * (anyNegative ? 50 : 100)}%`, background: s.taxa! < 0 ? "var(--bad)" : "var(--s1)", opacity: s.mes === month ? 1 : .55 }} /></span>
+            <span className="f-valor">{percentValue(s.taxa!)}</span>
           </div>
         ))}
       </div>
@@ -313,77 +313,77 @@ function IncomeAndSpending({ p, investido, temOperacoes, dados, mes, parcial }: 
         <Table>
           <thead><tr><th className="txt-sm">Área</th><th>No mês</th><th>Média anterior</th></tr></thead>
           <tbody>{p.areas.map(a => (
-            <tr key={a.area}><td className="txt-sm">{nomeArea(a.area)}</td><td className={a.acima ? "down" : ""}><b>{money(a.gasto)}</b>{a.acima && <span className="sr-only"> acima da média</span>}{a.acima && " ▲"}</td><td>{money(a.media)}</td></tr>
+            <tr key={a.area}><td className="txt-sm">{areaName(a.area)}</td><td className={a.acima ? "down" : ""}><b>{money(a.gasto)}</b>{a.acima && <span className="sr-only"> acima da média</span>}{a.acima && " ▲"}</td><td>{money(a.media)}</td></tr>
           ))}</tbody>
         </Table>
       </div>
       <div>
         <h3>Maiores gastos</h3>
-        {!maiores.length ? <div className="status">Nenhuma saída lançada.</div> : <Table><tbody>{maiores.map(e => (
+        {!largest.length ? <div className="status">Nenhuma saída lançada.</div> : <Table><tbody>{largest.map(e => (
           <tr key={e.id}><td className="txt-sm">{e.description}{e.installment && <span className="muted"> {e.installment}</span>}</td><td>{money(e.amount)}</td></tr>
         ))}</tbody></Table>}
       </div>
     </div>
-    <div className="status">A média usa até {MESES_DE_COMPARACAO} meses anteriores com lançamentos{p.comparacao ? ` (aqui, ${p.comparacao.meses})` : ""}. ▲ marca área pelo menos 20% e R$ 100 acima dela. O que é pago com VR fica de fora. <Link to={`/orcamento#${mes}`}>Abrir o Orçamento deste mês</Link></div>
+    <div className="status">A média usa até {COMPARISON_MONTHS} meses anteriores com lançamentos{p.comparacao ? ` (aqui, ${p.comparacao.meses})` : ""}. ▲ marca área pelo menos 20% e R$ 100 acima dela. O que é pago com VR fica de fora. <Link to={`/orcamento#${month}`}>Abrir o Orçamento deste mês</Link></div>
   </>;
 }
 
-function MonthDividends({ proventos }: { proventos: Provento[] }) {
-  if (!proventos.length) return <div className="hint" style={{ margin: 0 }}>Nenhum provento lançado neste mês. <Link to="/operacoes">Lançar em Operações</Link></div>;
-  const porAtivo = new Map<string, number>();
-  for (const p of proventos) porAtivo.set(p.ativo, (porAtivo.get(p.ativo) ?? 0) + p.valor);
-  const total = proventos.reduce((s, p) => s + p.valor, 0);
+function MonthDividends({ proventos: dividends }: { proventos: Dividend[] }) {
+  if (!dividends.length) return <div className="hint" style={{ margin: 0 }}>Nenhum provento lançado neste mês. <Link to="/operacoes">Lançar em Operações</Link></div>;
+  const byAsset = new Map<string, number>();
+  for (const p of dividends) byAsset.set(p.ativo, (byAsset.get(p.ativo) ?? 0) + p.valor);
+  const total = dividends.reduce((s, p) => s + p.valor, 0);
   return <>
-    <Table><tbody>{[...porAtivo].sort((a, b) => b[1] - a[1]).map(([ativo, v]) => (
-      <tr key={ativo}><td className="txt-sm"><span className="tk">{ativo}</span></td><td>{money(v)}</td></tr>
+    <Table><tbody>{[...byAsset].sort((a, b) => b[1] - a[1]).map(([asset, v]) => (
+      <tr key={asset}><td className="txt-sm"><span className="tk">{asset}</span></td><td>{money(v)}</td></tr>
     ))}</tbody><tfoot><tr><th className="txt-sm">Total do mês</th><th>{money(total)}</th></tr></tfoot></Table>
   </>;
 }
 
-type Destaque = { id: string; titulo: string; detalhe: string; link?: { para: string; texto: string } };
+type Highlight = { id: string; titulo: string; detalhe: string; link?: { para: string; texto: string } };
 
-function montarDestaques({ ponte, cdi, poupanca, orc, mes, parcial, rendaFixa, hoje, saude, saudeAntes }: {
-  ponte: Ponte | null; cdi: number | null; poupanca: Poupanca | null; orc?: { resumos: MesOrcamento[]; metas: Metas; dados: Mes };
-  mes: string; parcial: boolean; rendaFixa: TituloRF[]; hoje: string; saude: number | null; saudeAntes: number | null;
-}): Destaque[] {
-  const out: Destaque[] = [];
-  if (ponte?.separavel) {
-    const liquido = ponte.aportes - ponte.retiradas, variacao = ponte.valorFim - ponte.valorInicio;
-    if (variacao > 0 && liquido > 0 && ponte.valorizacao > 0) {
-      out.push({ id: "origem", titulo: `De cada R$ 100 que o patrimônio cresceu, R$ ${Math.round(liquido / variacao * 100)} vieram de aporte.`, detalhe: `O resto, ${money(ponte.valorizacao)}, veio da valorização.` });
-    } else if (variacao > 0 && ponte.valorizacao <= 0) {
-      out.push({ id: "origem", titulo: "O patrimônio cresceu só com aporte.", detalhe: `Os preços tiraram ${money(Math.abs(ponte.valorizacao))} no período.` });
+function buildHighlights({ ponte: bridge, cdi, poupanca: savings, orc: budget, mes: month, parcial: partial, rendaFixa: fixedIncome, hoje: today, saude: health, saudeAntes: healthBefore }: {
+  ponte: Bridge | null; cdi: number | null; poupanca: Savings | null; orc?: { resumos: BudgetMonthData[]; metas: Targets; dados: Month };
+  mes: string; parcial: boolean; rendaFixa: FixedIncomeHolding[]; hoje: string; saude: number | null; saudeAntes: number | null;
+}): Highlight[] {
+  const out: Highlight[] = [];
+  if (bridge?.separavel) {
+    const netValue = bridge.aportes - bridge.retiradas, variation = bridge.valorFim - bridge.valorInicio;
+    if (variation > 0 && netValue > 0 && bridge.valorizacao > 0) {
+      out.push({ id: "origem", titulo: `De cada R$ 100 que o patrimônio cresceu, R$ ${Math.round(netValue / variation * 100)} vieram de aporte.`, detalhe: `O resto, ${money(bridge.valorizacao)}, veio da valorização.` });
+    } else if (variation > 0 && bridge.valorizacao <= 0) {
+      out.push({ id: "origem", titulo: "O patrimônio cresceu só com aporte.", detalhe: `Os preços tiraram ${money(Math.abs(bridge.valorizacao))} no período.` });
     }
-    if (ponte.twr != null && cdi != null) {
-      const dif = ponte.twr - cdi;
-      out.push({ id: "cdi", titulo: Math.abs(dif) < 0.05 ? "A carteira empatou com o CDI." : `A carteira ficou ${brl(Math.abs(dif), 2)} p.p. ${dif > 0 ? "acima" : "abaixo"} do CDI.`,
-        detalhe: `${pct(ponte.twr)} contra ${pct(cdi)}, de ${isoBR(ponte.inicio)} a ${isoBR(ponte.fim)}. Um mês só diz pouco sobre a carteira.` });
+    if (bridge.twr != null && cdi != null) {
+      const diff = bridge.twr - cdi;
+      out.push({ id: "cdi", titulo: Math.abs(diff) < 0.05 ? "A carteira empatou com o CDI." : `A carteira ficou ${brl(Math.abs(diff), 2)} p.p. ${diff > 0 ? "acima" : "abaixo"} do CDI.`,
+        detalhe: `${pct(bridge.twr)} contra ${pct(cdi)}, de ${isoBR(bridge.inicio)} a ${isoBR(bridge.fim)}. Um mês só diz pouco sobre a carteira.` });
     }
   }
-  if (poupanca?.taxa != null) {
-    const media = poupanca.comparacao?.taxa;
+  if (savings?.taxa != null) {
+    const average = savings.comparacao?.taxa;
     // no mês em andamento a taxa ainda vai mudar: não compara com meses fechados
-    if (!parcial && media != null && Math.abs(poupanca.taxa - media) >= 1) {
-      out.push({ id: "poupanca", titulo: `Você poupou ${porcento(poupanca.taxa)} da renda, ${poupanca.taxa > media ? "acima" : "abaixo"} da sua média de ${porcento(media)}.`, detalhe: `${poupanca.sobra >= 0 ? "Sobraram" : "Faltaram"} ${money(Math.abs(poupanca.sobra))}.` });
+    if (!partial && average != null && Math.abs(savings.taxa - average) >= 1) {
+      out.push({ id: "poupanca", titulo: `Você poupou ${percentValue(savings.taxa)} da renda, ${savings.taxa > average ? "acima" : "abaixo"} da sua média de ${percentValue(average)}.`, detalhe: `${savings.sobra >= 0 ? "Sobraram" : "Faltaram"} ${money(Math.abs(savings.sobra))}.` });
     }
-    const acima = poupanca.areas.filter(a => a.acima);
-    if (acima.length) out.push({ id: "areas", titulo: `Gastos acima do padrão: ${acima.map(a => nomeArea(a.area)).join(", ")}.`,
-      detalhe: acima.map(a => `${nomeArea(a.area)}: ${money(a.gasto)} contra média de ${money(a.media)}`).join("; ") + "." });
+    const above = savings.areas.filter(a => a.acima);
+    if (above.length) out.push({ id: "areas", titulo: `Gastos acima do padrão: ${above.map(a => areaName(a.area)).join(", ")}.`,
+      detalhe: above.map(a => `${areaName(a.area)}: ${money(a.gasto)} contra média de ${money(a.media)}`).join("; ") + "." });
   }
-  if (poupanca && orc) {
-    const t = totais(orc.dados);
-    const ref = referencia(t, orc.metas, orc.resumos as ResumoMes[], mes);
-    const estouradas = ref.income > 0 ? valoresArea(t, ref, orc.metas).filter(v => !v.area.automatic && v.goal > 0 && v.spent > v.goal) : [];
-    if (estouradas.length) out.push({ id: "metas", titulo: `Passou da meta do orçamento: ${estouradas.map(v => v.area.name).join(", ")}.`,
-      detalhe: estouradas.map(v => `${money(v.spent - v.goal)} acima em ${v.area.name}`).join("; ") + ".", link: { para: `/orcamento#${mes}`, texto: "Ver orçamento" } });
+  if (savings && budget) {
+    const t = totalsOf(budget.dados);
+    const ref = reference(t, budget.metas, budget.resumos as MonthSummary[], month);
+    const overBudget = ref.income > 0 ? areaValues(t, ref, budget.metas).filter(v => !v.area.automatic && v.goal > 0 && v.spent > v.goal) : [];
+    if (overBudget.length) out.push({ id: "metas", titulo: `Passou da meta do orçamento: ${overBudget.map(v => v.area.name).join(", ")}.`,
+      detalhe: overBudget.map(v => `${money(v.spent - v.goal)} acima em ${v.area.name}`).join("; ") + ".", link: { para: `/orcamento#${month}`, texto: "Ver orçamento" } });
   }
-  if (saude != null) out.push({ id: "saude", titulo: `Nota de saúde da carteira: ${saude}${saudeAntes != null && saudeAntes !== saude ? ` (era ${saudeAntes} no mês anterior)` : ""}.`,
+  if (health != null) out.push({ id: "saude", titulo: `Nota de saúde da carteira: ${health}${healthBefore != null && healthBefore !== health ? ` (era ${healthBefore} no mês anterior)` : ""}.`,
     detalhe: "É a última nota registrada no mês.", link: { para: "/saude", texto: "Ver saúde" } });
   // Vencimentos olham para a frente a partir de hoje, então só aparecem nos dois meses mais recentes
-  if (mes >= somaMeses(hoje.slice(0, 7), -1)) {
-    const vencem = rendaFixa.filter(t => t.venc && t.venc >= hoje && daysBetween(hoje, t.venc) <= 90).sort((a, b) => a.venc!.localeCompare(b.venc!));
-    if (vencem.length) out.push({ id: "vencimentos", titulo: `${vencem.length === 1 ? "Um título vence" : `${vencem.length} títulos vencem`} nos próximos 90 dias.`,
-      detalhe: vencem.map(t => `${t.nome} em ${isoBR(t.venc)}`).join("; ") + "." });
+  if (month >= addMonthsTo(today.slice(0, 7), -1)) {
+    const maturing = fixedIncome.filter(t => t.venc && t.venc >= today && daysBetween(today, t.venc) <= 90).sort((a, b) => a.venc!.localeCompare(b.venc!));
+    if (maturing.length) out.push({ id: "vencimentos", titulo: `${maturing.length === 1 ? "Um título vence" : `${maturing.length} títulos vencem`} nos próximos 90 dias.`,
+      detalhe: maturing.map(t => `${t.nome} em ${isoBR(t.venc)}`).join("; ") + "." });
   }
   return out;
 }

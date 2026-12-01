@@ -1,76 +1,76 @@
-import { useHistory, useFixedIncome, fmtPrazo, isoBR, mesAno } from "../../lib/dados";
+import { useHistory, useFixedIncome, formatTerm, isoBR, monthYear } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money } from "../../lib/formato";
-import { nominalParaReal, PREMISSA_REAL, simulate } from "../../motor";
-import { configLinha, css } from "../../lib/graficos";
+import { nominalFromReal, REAL_RATE_ASSUMPTION, simulate } from "../../motor";
+import { lineChartConfig, css } from "../../lib/graficos";
 import { Legend, NumberField, Input } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
-type Cfg = { inicial?: number | null; aporte?: number | null; taxa?: number | null; inflacao?: number | null; meta?: number | null; renda?: number | null; real?: boolean };
-const SIM_DEFAULT: Cfg = { aporte: 1000, meta: 1000000, renda: 5000, real: true };
+type Config = { inicial?: number | null; aporte?: number | null; taxa?: number | null; inflacao?: number | null; meta?: number | null; renda?: number | null; real?: boolean };
+const SIM_DEFAULT: Config = { aporte: 1000, meta: 1000000, renda: 5000, real: true };
 
 export function CompoundSimulator() {
   const rf = useFixedIncome();
   const hist = useHistory();
-  const [simCfg, setSimCfg] = usePortfolioPreference<Cfg>("simulador", SIM_DEFAULT);
+  const [simulatorConfig, setSimulatorConfig] = usePortfolioPreference<Config>("simulador", SIM_DEFAULT);
   const [proj] = usePortfolioPreference<{ cdi?: number | null }>("projecao", {});
   if (rf.erroCarteira) return <PortfolioError msg={rf.erroCarteira} />;
-  if (!simCfg || !hist.data && !hist.isError) return null;
+  if (!simulatorConfig || !hist.data && !hist.isError) return null;
 
   const histW = hist.data ?? {};
   const lastSnap = Object.keys(histW).sort().pop();
   const cur = rf.atuais;
   // rentabilidade padrão = o CDI que a projeção da renda fixa usa (o projetado, se o usuário mudou lá; senão o atual)
-  const projCdi = cur ? proj?.cdi ?? +cur.cdi.toFixed(2) : null;
-  const def = { inicial: lastSnap ? Math.round(histW[lastSnap].i) : 0, taxa: projCdi != null ? +projCdi.toFixed(2) : 12, inflacao: cur ? +cur.ipca.toFixed(2) : 4.5 };
-  const cfg = { aporte: 1000, meta: 1000000, renda: 5000, real: true, ...simCfg } as Cfg;
+  const cdiProjection = cur ? proj?.cdi ?? +cur.cdi.toFixed(2) : null;
+  const def = { inicial: lastSnap ? Math.round(histW[lastSnap].i) : 0, taxa: cdiProjection != null ? +cdiProjection.toFixed(2) : 12, inflacao: cur ? +cur.ipca.toFixed(2) : 4.5 };
+  const cfg = { aporte: 1000, meta: 1000000, renda: 5000, real: true, ...simulatorConfig } as Config;
   for (const k of ["inicial", "taxa", "inflacao"] as const) if (cfg[k] == null) cfg[k] = def[k];
   const c = cfg as { inicial: number; aporte: number; taxa: number; inflacao: number; meta: number; renda: number; real: boolean };
   const sim = simulate(c);
   const horizon = Math.min(600, Math.max(120, Math.max(sim.mMeta || 0, sim.mRenda || 0) + 24));
   const rows = sim.rows.slice(0, horizon + 1);
   const unit = c.real ? " (em reais de hoje)" : "";
-  const marcos = [1, 5, 10, 15, 20, 25, 30, 40, 50].filter(a => a * 12 <= horizon);
+  const milestones = [1, 5, 10, 15, 20, 25, 30, 40, 50].filter(a => a * 12 <= horizon);
   const start = new Date(); start.setDate(1);
   const tx = (m: number) => { const d = new Date(start); d.setMonth(d.getMonth() + m); return d.getTime(); };
-  const campo = (n: keyof Cfg) => (v: number | null) => setSimCfg({ [n]: v });
+  const field = (n: keyof Config) => (v: number | null) => setSimulatorConfig({ [n]: v });
 
   return (
     <div className="panel">
       <h2>Simulador de aportes</h2>
       <div className="hint">Quanto você terá aportando todo mês, e quando chega na sua meta de patrimônio ou de renda mensal.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <NumberField rotulo="Valor inicial (R$)" min="0" step="100" valor={c.inicial} onValor={campo("inicial")} />
-        <NumberField rotulo="Aporte mensal (R$)" min="0" step="50" valor={c.aporte} onValor={campo("aporte")} />
-        <NumberField rotulo="Rentabilidade (% a.a.)" step="0.1" valor={c.taxa} onValor={campo("taxa")} />
-        <NumberField rotulo="Inflação (% a.a.)" step="0.1" valor={c.inflacao} onValor={campo("inflacao")} />
-        <NumberField rotulo="Meta de patrimônio (R$)" min="0" step="1000" valor={c.meta} onValor={campo("meta")} />
-        <NumberField rotulo="Renda mensal desejada (R$)" min="0" step="100" valor={c.renda} onValor={campo("renda")} />
-        <label className="chk"><Input type="checkbox" checked={c.real} onChange={e => setSimCfg({ real: e.target.checked })} /> Mostrar em reais de hoje (descontando a inflação)</label>
+        <NumberField rotulo="Valor inicial (R$)" min="0" step="100" valor={c.inicial} onValor={field("inicial")} />
+        <NumberField rotulo="Aporte mensal (R$)" min="0" step="50" valor={c.aporte} onValor={field("aporte")} />
+        <NumberField rotulo="Rentabilidade (% a.a.)" step="0.1" valor={c.taxa} onValor={field("taxa")} />
+        <NumberField rotulo="Inflação (% a.a.)" step="0.1" valor={c.inflacao} onValor={field("inflacao")} />
+        <NumberField rotulo="Meta de patrimônio (R$)" min="0" step="1000" valor={c.meta} onValor={field("meta")} />
+        <NumberField rotulo="Renda mensal desejada (R$)" min="0" step="100" valor={c.renda} onValor={field("renda")} />
+        <label className="chk"><Input type="checkbox" checked={c.real} onChange={e => setSimulatorConfig({ real: e.target.checked })} /> Mostrar em reais de hoje (descontando a inflação)</label>
         <div className="quick">
-          <button type="button" title="Volta valor inicial, rentabilidade e inflação para os valores atuais" onClick={() => setSimCfg({ inicial: null, taxa: null, inflacao: null })}>Usar valores atuais</button>
+          <button type="button" title="Volta valor inicial, rentabilidade e inflação para os valores atuais" onClick={() => setSimulatorConfig({ inicial: null, taxa: null, inflacao: null })}>Usar valores atuais</button>
           <button type="button" title="Rentabilidade que entrega 8% acima da inflação informada, em reais de hoje"
-            onClick={() => setSimCfg(s => ({ ...s, taxa: +nominalParaReal(PREMISSA_REAL, s.inflacao ?? def.inflacao).toFixed(2), real: true }))}>Premissa AUVP: 8% reais</button>
+            onClick={() => setSimulatorConfig(s => ({ ...s, taxa: +nominalFromReal(REAL_RATE_ASSUMPTION, s.inflacao ?? def.inflacao).toFixed(2), real: true }))}>Premissa AUVP: 8% reais</button>
         </div>
       </form>
       <div className="hint">Padrões: valor inicial = seus investimentos {lastSnap ? `(${isoBR(lastSnap)})` : "(abra a Carteira para preencher)"}, rentabilidade = CDI atual, inflação = IPCA dos últimos 12 meses. Rendimento mensal {c.real ? "real" : "nominal"} usado: {brl(sim.r * 100, 3)}%.</div>
       <Tiles>
-        <Tile label={<>Meta de {money(c.meta)}</>} value={sim.mMeta != null ? fmtPrazo(sim.mMeta) : "—"} detail={sim.mMeta != null ? "em " + mesAno(sim.mMeta) : "não atinge em 50 anos"} />
-        <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? fmtPrazo(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${mesAno(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].saldo)}` : "não atinge em 50 anos"} />
+        <Tile label={<>Meta de {money(c.meta)}</>} value={sim.mMeta != null ? formatTerm(sim.mMeta) : "—"} detail={sim.mMeta != null ? "em " + monthYear(sim.mMeta) : "não atinge em 50 anos"} />
+        <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? formatTerm(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${monthYear(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].saldo)}` : "não atinge em 50 anos"} />
         <Tile label={<>Em 10 anos{unit}</>} value={money(sim.rows[120].saldo)} detail={<>aportado {money(sim.rows[120].aportado)} · rendimentos {money(sim.rows[120].saldo - sim.rows[120].aportado)}</>} />
       </Tiles>
       <Legend itens={[["Patrimônio" + unit, "var(--s1)"], ["Total aportado", "var(--s2)", true]]} />
-      <ChartBox rotulo="Evolução simulada do patrimônio" deps={[JSON.stringify(c), horizon]} config={canvas => configLinha(canvas, [
+      <ChartBox rotulo="Evolução simulada do patrimônio" deps={[JSON.stringify(c), horizon]} config={canvas => lineChartConfig(canvas, [
           { label: "Patrimônio", color: css("--s1"), data: rows.map(r => ({ x: tx(r.m), y: r.saldo })) },
           { label: "Total aportado", color: css("--s2"), dash: [5, 4], data: rows.map(r => ({ x: tx(r.m), y: r.aportado })) },
         ], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230 })} />
       <Table>
         <thead><tr><th>Prazo</th><th>Quando</th><th>Patrimônio</th><th>Total aportado</th><th>Rendimentos</th><th>Renda mensal possível</th></tr></thead>
-        <tbody>{marcos.map(a => { const x = sim.rows[a * 12]; return (
-          <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{mesAno(a * 12)}</td><td><b>{money(x.saldo)}</b></td><td>{money(x.aportado)}</td><td>{money(x.saldo - x.aportado)}</td><td>{money(x.saldo * sim.r * (1 - sim.margem))}</td></tr>
+        <tbody>{milestones.map(a => { const x = sim.rows[a * 12]; return (
+          <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{monthYear(a * 12)}</td><td><b>{money(x.saldo)}</b></td><td>{money(x.aportado)}</td><td>{money(x.saldo - x.aportado)}</td><td>{money(x.saldo * sim.r * (1 - sim.margem))}</td></tr>
         ); })}</tbody>
       </Table>
       <div className="status">Simulação com rentabilidade constante, aporte no fim de cada mês e sem IR. "Renda mensal possível" = juros do mês{c.real ? " acima da inflação" : ""} menos 25% de margem para impostos e reinvestimento (regra do AUVP). Para uma simulação séria de longo prazo, o AUVP usa 8% ao ano acima da inflação.</div>

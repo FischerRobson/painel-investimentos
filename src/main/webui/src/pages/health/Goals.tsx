@@ -1,12 +1,12 @@
 import { money } from "../../lib/formato";
-import { CLASSES_META, METAS_PADRAO, NOME_META, type ClasseMeta } from "../../motor";
-import type { PrefSaude, Saude } from "../../lib/saude";
+import { TARGET_CLASSES, DEFAULT_TARGETS, TARGET_NAME, type TargetClass } from "../../motor";
+import type { HealthPrefs, Health } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 
-export function Goals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: PrefSaude; setPrefs: (m: Partial<PrefSaude>) => void }) {
-  const soma = CLASSES_META.reduce((a, c) => a + (prefs.metas[c] || 0), 0);
-  const muda = (c: ClasseMeta, v: string) => setPrefs({ metas: { ...prefs.metas, [c]: Math.max(0, Number(v) || 0) } });
+export function Goals({ saude: s, prefs, setPrefs }: { saude: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
+  const total = TARGET_CLASSES.reduce((a, c) => a + (prefs.metas[c] || 0), 0);
+  const changes = (c: TargetClass, v: string) => setPrefs({ metas: { ...prefs.metas, [c]: Math.max(0, Number(v) || 0) } });
   return (
     <div className="panel">
       <h2>Metas por classe</h2>
@@ -15,15 +15,15 @@ export function Goals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pref
         <thead><tr><th>Classe</th><th>Valor</th><th>Hoje</th><th>Meta (%)</th><th>Desvio</th><th>Aportar para chegar</th></tr></thead>
         <tbody>{s.linhas.map(l => (
           <tr key={l.classe}>
-            <td>{NOME_META[l.classe]}</td><td>{money(l.valor)}</td><td>{l.pct.toFixed(1).replace(".", ",")}%</td>
-            <td><Input type="number" min="0" max="100" step="1" value={prefs.metas[l.classe]} onChange={e => muda(l.classe, e.target.value)} aria-label={`Meta de ${NOME_META[l.classe]}`} /></td>
+            <td>{TARGET_NAME[l.classe]}</td><td>{money(l.valor)}</td><td>{l.pct.toFixed(1).replace(".", ",")}%</td>
+            <td><Input type="number" min="0" max="100" step="1" value={prefs.metas[l.classe]} onChange={e => changes(l.classe, e.target.value)} aria-label={`Meta de ${TARGET_NAME[l.classe]}`} /></td>
             <td className={Math.abs(l.desvio) < 3 ? "" : l.desvio > 0 ? "muted" : "down"}>{(l.desvio > 0 ? "+" : "") + l.desvio.toFixed(1).replace(".", ",")} p.p.</td>
             <td>{l.falta > 0.5 ? money(l.falta) : "—"}</td>
           </tr>
         ))}</tbody>
       </Table>
       <div className="w-head" style={{ marginTop: 8 }}>
-        <span className="status">Soma das metas: {soma}%{soma !== 100 && " (proporcional)"} · <button type="button" className="link" onClick={() => setPrefs({ metas: METAS_PADRAO })}>Restaurar padrão</button></span>
+        <span className="status">Soma das metas: {total}%{total !== 100 && " (proporcional)"} · <button type="button" className="link" onClick={() => setPrefs({ metas: DEFAULT_TARGETS })}>Restaurar padrão</button></span>
         <Field inline rotulo="Reserva de emergência (meses de custos fixos)"><Input type="number" min="1" max="24" step="1" value={prefs.meses} onChange={e => setPrefs({ meses: Math.max(1, Number(e.target.value) || 6) })} style={{ width: 70 }} /></Field>
       </div>
       <div className="status">Moedas e bens ficam fora das metas. A coluna “Aportar para chegar” é o que cada classe precisa para atingir a meta sem vender nada.</div>

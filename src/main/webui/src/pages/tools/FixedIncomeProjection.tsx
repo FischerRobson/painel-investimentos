@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { isoBR, useFixedIncome } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money, pct } from "../../lib/formato";
-import { addDays, addMonths, daysBetween, projectOne, rfCalc, type TaxasBCB, type TituloRF } from "../../motor";
+import { addDays, addMonths, daysBetween, projectOne, fixedIncomeCalc, type BcbRates, type FixedIncomeHolding } from "../../motor";
 import { crosshair, css, gridOpts, tickOpts, timeTicks, tooltipOpts } from "../../lib/graficos";
 import { NumberField, TextField, Input, Select } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
@@ -13,18 +13,18 @@ import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { todayIso } from "../../lib/todayIso";
 
-type Cfg = { target?: string | null; cdi?: number | null; ipca?: number | null; reinvest?: boolean; only?: string | null };
+type Config = { target?: string | null; cdi?: number | null; ipca?: number | null; reinvest?: boolean; only?: string | null };
 
-export const rfTaxa = (e: { idx: string; taxa: number }) =>
+export const fixedIncomeRate = (e: { idx: string; taxa: number }) =>
   e.idx === "cdi" ? `${brl(e.taxa, e.taxa % 1 ? 1 : 0)}% do CDI` : e.idx === "pre" ? `${brl(e.taxa)}% a.a.` : `IPCA + ${brl(e.taxa)}%`;
 
 export function FixedIncomeProjection() {
   const rf = useFixedIncome();
-  const [projCfg, setProjCfg] = usePortfolioPreference<Cfg>("projecao", { reinvest: true });
+  const [projectionConfig, setProjectionConfig] = usePortfolioPreference<Config>("projecao", { reinvest: true });
   if (rf.erroCarteira) return <PortfolioError msg={rf.erroCarteira} />;
-  if (!projCfg) return null;
-  const rfW = rf.titulos;
-  if (!rfW.length) return (
+  if (!projectionConfig) return null;
+  const fixedIncomeWeight = rf.titulos;
+  if (!fixedIncomeWeight.length) return (
     <div className="panel"><h2>Projeção da renda fixa</h2>
       <div className="hint" style={{ marginTop: 8 }}>Você ainda não cadastrou títulos de renda fixa. Cadastre na página <Link to="/carteira">Carteira</Link> (aba "Renda fixa") para ver a projeção deles.</div></div>
   );
@@ -35,34 +35,34 @@ export function FixedIncomeProjection() {
   );
   return <>
     {rf.ratesErr && <ErrorPanel>{rf.ratesErr}</ErrorPanel>}
-    <ProjectionPanel rfW={rfW} rates={rf.rates} cur={rf.atuais!} projCfg={projCfg} setProjCfg={setProjCfg} />
+    <ProjectionPanel rfW={fixedIncomeWeight} rates={rf.rates} cur={rf.atuais!} projCfg={projectionConfig} setProjCfg={setProjectionConfig} />
   </>;
 }
 
-function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
-  rfW: TituloRF[]; rates: TaxasBCB; cur: { cdi: number; ipca: number }; projCfg: Cfg; setProjCfg: (m: Partial<Cfg>) => void;
+function ProjectionPanel({ rfW: fixedIncomeWeight, rates, cur, projCfg: projectionConfig, setProjCfg: setProjectionConfig }: {
+  rfW: FixedIncomeHolding[]; rates: BcbRates; cur: { cdi: number; ipca: number }; projCfg: Config; setProjCfg: (m: Partial<Config>) => void;
 }) {
-  const hoje = todayIso();
-  const only = projCfg.only && rfW.some(x => x.id === projCfg.only) ? projCfg.only : null;
+  const today = todayIso();
+  const only = projectionConfig.only && fixedIncomeWeight.some(x => x.id === projectionConfig.only) ? projectionConfig.only : null;
   const cfg = {
-    target: projCfg.target && projCfg.target > hoje ? projCfg.target : addMonths(hoje, 12),
-    cdi: projCfg.cdi ?? +cur.cdi.toFixed(2), ipca: projCfg.ipca ?? +cur.ipca.toFixed(2),
-    reinvest: projCfg.reinvest !== false,
+    target: projectionConfig.target && projectionConfig.target > today ? projectionConfig.target : addMonths(today, 12),
+    cdi: projectionConfig.cdi ?? +cur.cdi.toFixed(2), ipca: projectionConfig.ipca ?? +cur.ipca.toFixed(2),
+    reinvest: projectionConfig.reinvest !== false,
   };
-  const rf = (only ? rfW.filter(r => r.id === only) : rfW).map(e => ({ ...e, calc: rfCalc(e, rates, hoje) }));
-  const nowLiq = rf.reduce((a, r) => a + (r.calc?.liquido || 0), 0);
-  const per = rf.map(r => ({ r, p: projectOne(r, cfg.target, cfg, rates, hoje) }));
-  const totLiq = per.reduce((a, x) => a + x.p.liquido, 0);
-  const totIr = per.reduce((a, x) => a + x.p.ir, 0);
+  const rf = (only ? fixedIncomeWeight.filter(r => r.id === only) : fixedIncomeWeight).map(e => ({ ...e, calc: fixedIncomeCalc(e, rates, today) }));
+  const netNow = rf.reduce((a, r) => a + (r.calc?.liquido || 0), 0);
+  const per = rf.map(r => ({ r, p: projectOne(r, cfg.target, cfg, rates, today) }));
+  const totalNet = per.reduce((a, x) => a + x.p.liquido, 0);
+  const totalTax = per.reduce((a, x) => a + x.p.ir, 0);
   // pontos do gráfico: semanal até 4 meses, mensal até 10 anos, trimestral acima
-  const span = daysBetween(hoje, cfg.target);
+  const span = daysBetween(today, cfg.target);
   const pts: string[] = [];
-  for (let i = 0, d = hoje; d < cfg.target; i++) {
+  for (let i = 0, d = today; d < cfg.target; i++) {
     pts.push(d);
-    d = span <= 120 ? addDays(hoje, 7 * (i + 1)) : addMonths(hoje, (span <= 3650 ? 1 : 3) * (i + 1));
+    d = span <= 120 ? addDays(today, 7 * (i + 1)) : addMonths(today, (span <= 3650 ? 1 : 3) * (i + 1));
   }
   pts.push(cfg.target);
-  const serie = pts.map(d => ({ x: new Date(d + "T12:00:00").getTime(), y: d === hoje ? nowLiq : rf.reduce((a, r) => a + projectOne(r, d, cfg, rates, hoje).liquido, 0) }));
+  const series = pts.map(d => ({ x: new Date(d + "T12:00:00").getTime(), y: d === today ? netNow : rf.reduce((a, r) => a + projectOne(r, d, cfg, rates, today).liquido, 0) }));
   const yrs = span / 365;
 
   return (
@@ -70,35 +70,35 @@ function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
       <h2>Projeção da renda fixa</h2>
       <div className="hint">Quanto seus títulos de renda fixa vão valer numa data futura.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <label>Títulos<Select value={only ?? ""} onChange={e => setProjCfg({ only: e.target.value || null })}>
-          <option value="">Todos os títulos ({rfW.length})</option>
-          {rfW.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo}</option>)}
+        <label>Títulos<Select value={only ?? ""} onChange={e => setProjectionConfig({ only: e.target.value || null })}>
+          <option value="">Todos os títulos ({fixedIncomeWeight.length})</option>
+          {fixedIncomeWeight.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo}</option>)}
         </Select></label>
-        <TextField rotulo="Quanto terei em" type="date" min={addDays(hoje, 1)} valor={cfg.target} onValor={v => setProjCfg({ target: v || null })} />
-        <NumberField rotulo="CDI projetado (% a.a.)" step="0.01" valor={cfg.cdi} onValor={v => setProjCfg({ cdi: v })} />
-        <NumberField rotulo="IPCA projetado (% a.a.)" step="0.01" valor={cfg.ipca} onValor={v => setProjCfg({ ipca: v })} />
-        <label className="chk"><Input type="checkbox" checked={cfg.reinvest} onChange={e => setProjCfg({ reinvest: e.target.checked })} /> Reaplicar títulos que vencerem a 100% do CDI</label>
+        <TextField rotulo="Quanto terei em" type="date" min={addDays(today, 1)} valor={cfg.target} onValor={v => setProjectionConfig({ target: v || null })} />
+        <NumberField rotulo="CDI projetado (% a.a.)" step="0.01" valor={cfg.cdi} onValor={v => setProjectionConfig({ cdi: v })} />
+        <NumberField rotulo="IPCA projetado (% a.a.)" step="0.01" valor={cfg.ipca} onValor={v => setProjectionConfig({ ipca: v })} />
+        <label className="chk"><Input type="checkbox" checked={cfg.reinvest} onChange={e => setProjectionConfig({ reinvest: e.target.checked })} /> Reaplicar títulos que vencerem a 100% do CDI</label>
         <div className="quick">
           {([[6, "6 meses"], [12, "1 ano"], [24, "2 anos"], [60, "5 anos"]] as const).map(([m, l]) => (
-            <button key={m} type="button" onClick={() => setProjCfg({ target: addMonths(todayIso(), m) })}>{l}</button>
+            <button key={m} type="button" onClick={() => setProjectionConfig({ target: addMonths(todayIso(), m) })}>{l}</button>
           ))}
-          <button type="button" title="Volta CDI e IPCA para os valores atuais" onClick={() => setProjCfg({ cdi: null, ipca: null })}>Usar taxas atuais</button>
+          <button type="button" title="Volta CDI e IPCA para os valores atuais" onClick={() => setProjectionConfig({ cdi: null, ipca: null })}>Usar taxas atuais</button>
         </div>
       </form>
       <div className="hint">Premissas atuais: CDI {brl(cur.cdi)}% a.a. (taxa do último dia útil) e IPCA {brl(cur.ipca)}% nos últimos 12 meses. "Líquido" = o que você receberia resgatando nessa data, já descontado o IR.</div>
       <Tiles>
-        <Tile label={<>Em {isoBR(cfg.target)} você terá</>} value={money(totLiq)} detail={<>líquido de IR · hoje {money(nowLiq)}</>} />
-        <div className="tile"><div className="k">Vai render até lá</div><div className="v up">+{money(totLiq - nowLiq)}</div>
-          <div className="s">{nowLiq ? pct((totLiq / nowLiq - 1) * 100) : "—"} em {yrs >= 1 ? brl(yrs, 1) + " ano" + (yrs >= 2 ? "s" : "") : span + " dias"}</div></div>
-        <Tile label="IR estimado" value={money(totIr)} detail="total descontado no resgate" />
+        <Tile label={<>Em {isoBR(cfg.target)} você terá</>} value={money(totalNet)} detail={<>líquido de IR · hoje {money(netNow)}</>} />
+        <div className="tile"><div className="k">Vai render até lá</div><div className="v up">+{money(totalNet - netNow)}</div>
+          <div className="s">{netNow ? pct((totalNet / netNow - 1) * 100) : "—"} em {yrs >= 1 ? brl(yrs, 1) + " ano" + (yrs >= 2 ? "s" : "") : span + " dias"}</div></div>
+        <Tile label="IR estimado" value={money(totalTax)} detail="total descontado no resgate" />
       </Tiles>
-      <ChartBox rotulo="Evolução projetada da renda fixa" deps={[JSON.stringify(serie)]} config={canvas => configProjecao(canvas, serie)} />
+      <ChartBox rotulo="Evolução projetada da renda fixa" deps={[JSON.stringify(series)]} config={canvas => projectionChartConfig(canvas, series)} />
       <Table>
         <thead><tr><th>Título</th><th>Rentabilidade</th><th>Vencimento</th><th>Líquido hoje</th><th>Bruto em {isoBR(cfg.target)}</th><th>IR</th><th>Líquido em {isoBR(cfg.target)}</th><th>Observação</th></tr></thead>
         <tbody>{[...per].sort((a, b) => b.p.liquido - a.p.liquido).map(({ r, p }) => (
           <tr key={r.id}>
             <td><span className="tk">{r.nome}</span> <span className="muted">{r.tipo}</span></td>
-            <td>{rfTaxa(r)}</td><td>{r.venc ? isoBR(r.venc) : "—"}</td>
+            <td>{fixedIncomeRate(r)}</td><td>{r.venc ? isoBR(r.venc) : "—"}</td>
             <td>{money(r.calc.liquido)}</td><td>{money(p.bruto)}</td>
             <td>{r.isento && !p.venceAntes ? <span className="muted">isento</span> : money(p.ir)}</td>
             <td><b>{money(p.liquido)}</b></td>
@@ -111,14 +111,14 @@ function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
   );
 }
 
-function configProjecao(canvas: HTMLCanvasElement, series: { x: number; y: number }[]) {
+function projectionChartConfig(canvas: HTMLCanvasElement, series: { x: number; y: number }[]) {
   const min = series[0].x, max = series[series.length - 1].x;
   const c = css("--s2");
-  const grad = canvas.getContext("2d")?.createLinearGradient(0, 0, 0, 220);
-  grad?.addColorStop(0, c + "33"); grad?.addColorStop(1, c + "00");
+  const gradient = canvas.getContext("2d")?.createLinearGradient(0, 0, 0, 220);
+  gradient?.addColorStop(0, c + "33"); gradient?.addColorStop(1, c + "00");
   return {
     type: "line" as const,
-    data: { datasets: [{ data: series, borderColor: c, backgroundColor: grad ?? c, fill: true, borderWidth: 2, pointRadius: 0,
+    data: { datasets: [{ data: series, borderColor: c, backgroundColor: gradient ?? c, fill: true, borderWidth: 2, pointRadius: 0,
       pointHoverRadius: 4, pointHoverBackgroundColor: c, pointHoverBorderColor: css("--surface"), pointHoverBorderWidth: 2, tension: 0.2 }] },
     options: {
       maintainAspectRatio: false, animation: false as const, parsing: false as const,

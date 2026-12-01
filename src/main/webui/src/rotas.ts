@@ -1,11 +1,11 @@
 // Páginas do app, na ordem do menu (as mesmas URLs da versão 1).
-export type Pagina = {
+export type Page = {
   id: string;       // id do ícone (components/icons.tsx)
   caminho: string;  // relativo à base do app
   titulo: string;   // menu e <title>
 };
 
-export const PAGINAS: Pagina[] = [
+export const PAGES: Page[] = [
   { id: "carteira", caminho: "/carteira", titulo: "Carteira" },
   { id: "operacoes", caminho: "/operacoes", titulo: "Operações" },
   { id: "posicao", caminho: "/posicao", titulo: "Posição" },
@@ -19,4 +19,4 @@ export const PAGINAS: Pagina[] = [
   { id: "glossario", caminho: "/glossario", titulo: "Glossário" },
 ];
 
-export const tituloDaPagina = (titulo: string) => `${titulo} · Meus Investimentos`;
+export const pageTitle = (title: string) => `${title} · Meus Investimentos`;

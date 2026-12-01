@@ -11,18 +11,18 @@ let auth: AuthConfig = { enabled: false };
 let accessToken: string | null = null;
 let tokenExp = 0;
 let refreshing: Promise<void> | null = null;
-let semRede = false; // a última tentativa de renovar o login falhou por falta de internet
+let offlineNow = false; // a última tentativa de renovar o login falhou por falta de internet
 
-const b64url = (buf: ArrayBuffer | Uint8Array) =>
-  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64url = (buffer: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const randomStr = (n: number) => b64url(crypto.getRandomValues(new Uint8Array(n)));
 const redirectUri = () => location.origin + "/";
 function jwtPayload(t: string): Record<string, unknown> {
   try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { return {}; }
 }
-const nunca = () => new Promise<never>(() => {}); // a página vai sair daqui (redirecionamento)
+const never = () => new Promise<never>(() => {}); // a página vai sair daqui (redirecionamento)
 // Saída da página para o Cognito (separada para os testes, já que o jsdom não deixa trocar location.assign)
-export const navegacao = { ir: (url: string) => location.assign(url) };
+export const navigation = { ir: (url: string) => location.assign(url) };
 
 function cognito(): { domain: string; clientId: string } {
   if (!auth.enabled) throw new Error("login desligado");
@@ -48,11 +48,11 @@ async function login(): Promise<never> {
   const verifier = randomStr(48), state = randomStr(16);
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   sessionStorage.setItem("pkce", JSON.stringify({ verifier, state, back: location.pathname + location.search + location.hash }));
-  navegacao.ir(domain + "/oauth2/authorize?" + new URLSearchParams({
+  navigation.ir(domain + "/oauth2/authorize?" + new URLSearchParams({
     response_type: "code", client_id: clientId, redirect_uri: redirectUri(), identity_provider: "Google",
     scope: "openid email profile", state, code_challenge: challenge, code_challenge_method: "S256",
   }));
-  return nunca();
+  return never();
 }
 
 export function logout(): void {
@@ -60,27 +60,27 @@ export function logout(): void {
   store.set("auth_email", "");
   navigator.serviceWorker?.controller?.postMessage("limpar-dados");
   if (!auth.enabled) return location.reload();
-  navegacao.ir(auth.domain + "/logout?" + new URLSearchParams({ client_id: auth.clientId, logout_uri: redirectUri() }));
+  navigation.ir(auth.domain + "/logout?" + new URLSearchParams({ client_id: auth.clientId, logout_uri: redirectUri() }));
 }
 
 function refreshTokens(): Promise<void> {
   const rt = store.get("auth_refresh", "");
   if (!rt) { accessToken = null; return Promise.resolve(); }
   refreshing ??= tokenRequest({ grant_type: "refresh_token", refresh_token: rt })
-    .then(() => { semRede = false; })
+    .then(() => { offlineNow = false; })
     .catch(e => {
       accessToken = null;
       // TypeError = sem internet: mantém o login guardado e usa os dados salvos
-      if (e instanceof TypeError) semRede = true; else store.set("auth_refresh", "");
+      if (e instanceof TypeError) offlineNow = true; else store.set("auth_refresh", "");
     })
     .finally(() => { refreshing = null; });
   return refreshing;
 }
 
-export type Sessao = { loginAtivo: boolean; email: string };
+export type Session = { loginAtivo: boolean; email: string };
 
 // Roda antes de montar o app. Sem login (local) devolve na hora; com login, garante um token ou redireciona para o Cognito.
-export async function iniciarSessao(): Promise<Sessao> {
+export async function startSession(): Promise<Session> {
   auth = await (await fetch("/api/auth/config")).json();
   if (!auth.enabled) return { loginAtivo: false, email: "" };
   const url = new URL(location.href), code = url.searchParams.get("code");
@@ -89,11 +89,11 @@ export async function iniciarSessao(): Promise<Sessao> {
     sessionStorage.removeItem("pkce");
     if (saved.state !== url.searchParams.get("state")) throw new Error("login inválido (state)");
     await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(), code_verifier: saved.verifier });
-    if (saved.back && saved.back !== location.pathname) { location.replace(saved.back); return nunca(); }
+    if (saved.back && saved.back !== location.pathname) { location.replace(saved.back); return never(); }
     history.replaceState(null, "", location.pathname);
   }
   if (!accessToken) await refreshTokens();
-  if (!accessToken && !semRede) return login();
+  if (!accessToken && !offlineNow) return login();
   return { loginAtivo: true, email: store.get("auth_email", "") };
 }
 
@@ -101,17 +101,17 @@ export async function iniciarSessao(): Promise<Sessao> {
 // O service worker responde com os últimos dados salvos e o header X-Painel-Offline (data em que foram salvos; vazio se não souber).
 type Offline = { salvoEm: Date | null } | null;
 let offline: Offline = null;
-const ouvintes = new Set<() => void>();
+const listeners = new Set<() => void>();
 export const offlineStore = {
   get: (): Offline => offline,
-  subscribe(fn: () => void) { ouvintes.add(fn); return () => { ouvintes.delete(fn); }; },
+  subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 };
-function marcarOffline(r: Response): void {
-  const salvoEm = r.headers.get("X-Painel-Offline");
-  const novo: Offline = salvoEm === null ? null : { salvoEm: salvoEm ? new Date(salvoEm) : null };
-  if (novo === null && offline === null) return;
-  offline = novo;
-  ouvintes.forEach(fn => fn());
+function markOffline(r: Response): void {
+  const savedAt = r.headers.get("X-Painel-Offline");
+  const newItem: Offline = savedAt === null ? null : { salvoEm: savedAt ? new Date(savedAt) : null };
+  if (newItem === null && offline === null) return;
+  offline = newItem;
+  listeners.forEach(fn => fn());
 }
 
 // Chamadas à API
@@ -120,30 +120,30 @@ function marcarOffline(r: Response): void {
 export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (DEMO) headers.set("X-Painel-Demo", "1");
-  const r = await chamar(url, { ...init, headers });
-  marcarOffline(r);
+  const r = await request(url, { ...init, headers });
+  markOffline(r);
   return r;
 }
 
-async function chamar(url: string, init: RequestInit & { headers: Headers }): Promise<Response> {
+async function request(url: string, init: RequestInit & { headers: Headers }): Promise<Response> {
   if (!auth.enabled || url.startsWith("/api/auth/")) return fetch(url, init);
   if (!accessToken || Date.now() > tokenExp - 60_000) await refreshTokens();
-  if (!accessToken) return semRede ? fetch(url, init) : login();
+  if (!accessToken) return offlineNow ? fetch(url, init) : login();
   const call = () => { init.headers.set("Authorization", "Bearer " + accessToken); return fetch(url, init); };
   let r = await call();
   if (r.status === 401) {
     await refreshTokens();
-    if (!accessToken) return semRede ? r : login();
+    if (!accessToken) return offlineNow ? r : login();
     r = await call();
   }
   return r;
 }
 
-export class ErroApi extends Error {
+export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
 
-export async function textoDoErro(r: Response): Promise<string> {
+export async function errorText(r: Response): Promise<string> {
   const j = await r.json().catch(() => ({}));
   if (j.error) return j.error;
   if (j.violations?.length) {
@@ -156,10 +156,10 @@ export async function textoDoErro(r: Response): Promise<string> {
 // Falha de fonte externa (câmbio, custos, brapi...) chega como HTTP 200 com {error} (ErrorResponse no backend): também vira ErroApi.
 export async function getJson<T>(url: string): Promise<T> {
   const r = await apiFetch(url);
-  if (!r.ok) throw new ErroApi(await textoDoErro(r), r.status);
+  if (!r.ok) throw new ApiError(await errorText(r), r.status);
   const j = await r.json();
   if (j && typeof j === "object" && !Array.isArray(j) && typeof j.error === "string" && Object.keys(j).length === 1) {
-    throw new ErroApi(j.error, r.status);
+    throw new ApiError(j.error, r.status);
   }
   return j as T;
 }

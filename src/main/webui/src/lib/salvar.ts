@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from "react";
 
-export type EstadoSalvar = { estado: "" | "pendente" | "ok" | "erro"; msg?: string };
+export type SaveState = { estado: "" | "pendente" | "ok" | "erro"; msg?: string };
 
-let atual: EstadoSalvar = { estado: "" };
+let current: SaveState = { estado: "" };
 let okTimer: ReturnType<typeof setTimeout> | undefined;
-const ouvintes = new Set<() => void>();
+const listeners = new Set<() => void>();
 
-export const salvarStore = {
-  get: (): EstadoSalvar => atual,
-  subscribe(fn: () => void) { ouvintes.add(fn); return () => { ouvintes.delete(fn); }; },
-  definir(s: EstadoSalvar): void {
+export const saveStore = {
+  get: (): SaveState => current,
+  subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+  definir(s: SaveState): void {
     clearTimeout(okTimer);
-    atual = s;
-    ouvintes.forEach(fn => fn());
-    if (s.estado === "ok") okTimer = setTimeout(() => { if (atual === s) salvarStore.definir({ estado: "" }); }, 2500);
+    current = s;
+    listeners.forEach(fn => fn());
+    if (s.estado === "ok") okTimer = setTimeout(() => { if (current === s) saveStore.definir({ estado: "" }); }, 2500);
   },
 };
 
@@ -27,11 +27,11 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushPendingWrites(); });
   window.addEventListener("beforeunload", e => {
     flushPendingWrites();
-    if (atual.estado === "pendente") e.preventDefault();
+    if (current.estado === "pendente") e.preventDefault();
   });
 }
 
-export const useSaveStatus = (): EstadoSalvar => useSyncExternalStore(salvarStore.subscribe, salvarStore.get);
+export const useSaveStatus = (): SaveState => useSyncExternalStore(saveStore.subscribe, saveStore.get);
 
-export const textoSalvar = (s: EstadoSalvar): string =>
+export const saveText = (s: SaveState): string =>
   ({ pendente: "Salvando…", ok: "Salvo ✓", erro: "Erro ao salvar: " + (s.msg ?? ""), "": "" })[s.estado];

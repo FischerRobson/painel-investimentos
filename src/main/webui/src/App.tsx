@@ -13,11 +13,11 @@ import { BudgetPage } from "./pages/budget/BudgetPage";
 import { MealVoucher } from "./pages/budget/MealVoucher";
 import { MonthlyClosing, LegacyClosingRedirect } from "./pages/budget/MonthlyClosing";
 import { AssetPositionPage } from "./pages/position/AssetPositionPage";
-import { PAGINAS } from "./rotas";
+import { PAGES } from "./rotas";
 import type { ReactElement } from "react";
-import type { Sessao } from "./lib/api";
+import type { Session } from "./lib/api";
 
-const PAGINA: Record<string, ReactElement> = {
+const PAGE: Record<string, ReactElement> = {
   carteira: <PortfolioPage />,
   operacoes: <TradesPage />,
   posicao: <AssetPositionPage />,
@@ -31,13 +31,13 @@ const PAGINA: Record<string, ReactElement> = {
   glossario: <GlossaryPage />,
 };
 
-export function App({ sessao }: { sessao: Sessao }) {
+export function App({ sessao: session }: { sessao: Session }) {
   return (
     <Routes>
-      <Route element={<Layout sessao={sessao} />}>
+      <Route element={<Layout sessao={session} />}>
         <Route index element={<Navigate to="/carteira" replace />} />
-        {PAGINAS.map(p => (
-          <Route key={p.id} path={p.caminho} element={PAGINA[p.id]} />
+        {PAGES.map(p => (
+          <Route key={p.id} path={p.caminho} element={PAGE[p.id]} />
         ))}
         <Route path="/orcamento/vr" element={<MealVoucher />} />
         <Route path="/orcamento/:mes/fechamento" element={<MonthlyClosing />} />

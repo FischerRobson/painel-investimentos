@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
-import { iniciarSessao } from "./lib/api";
+import { startSession } from "./lib/api";
 import "./global.css";
 
 const queryClient = new QueryClient({
@@ -15,18 +15,18 @@ const queryClient = new QueryClient({
 // Abre sem internet com os últimos dados (public/sw.js); no npm run dev não, para não guardar o código de desenvolvimento
 if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
-const raiz = createRoot(document.getElementById("root")!);
+const root = createRoot(document.getElementById("root")!);
 
-iniciarSessao()
-  .then(sessao => raiz.render(
+startSession()
+  .then(session => root.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <App sessao={sessao} />
+          <App sessao={session} />
         </BrowserRouter>
       </QueryClientProvider>
     </StrictMode>,
   ))
-  .catch(e => raiz.render(
+  .catch(e => root.render(
     <div className="wrap"><div className="panel err">Não consegui iniciar o login ({String(e?.message ?? e)}). Recarregue a página em instantes.</div></div>,
   ));

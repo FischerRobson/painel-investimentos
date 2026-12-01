@@ -1,182 +1,182 @@
 // Operação lançada não se edita: para corrigir, estorne no histórico; o formulário volta preenchido (inicialDe).
 import { useEffect, useRef, useState } from "react";
 import { brl, parseTickers } from "../../lib/formato";
-import { NOME_CLASSE, NOME_TIPO, processar, type Classe, type Operacao, type TaxasBCB, type TipoOperacao, type TituloRF } from "../../motor";
-import { InvestmentForm, RedemptionForm, deAplicacao, type CamposRF } from "./FixedIncomeForms";
+import { CLASS_NAME, TYPE_NAME, handle, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../motor";
+import { InvestmentForm, RedemptionForm, fromInvestment, type FixedIncomeFields } from "./FixedIncomeForms";
 import { Input, Select } from "../../components/Fields";
 import { Segmented } from "../../components/ui/Segmented";
 import { newId } from "../../lib/newId";
 import { todayIso } from "../../lib/todayIso";
 
 export const COINS = ["BTC", "ETH", "SOL", "USDT", "USDC", "XRP", "BNB", "ADA", "DOGE", "LINK"];
-const CLASSES_RV: Classe[] = ["acao", "fii", "etf", "bdr", "exterior"];
-const EVENTOS: TipoOperacao[] = ["desdobramento", "grupamento", "bonificacao"];
+const EQUITY_CLASSES: AssetClass[] = ["acao", "fii", "etf", "bdr", "exterior"];
+const EVENTS: TradeType[] = ["desdobramento", "grupamento", "bonificacao"];
 
-export type Grupo = "rv" | "cripto" | "rf";
-export type Movimento = "entrada" | "saida" | "evento";
-const NOME_GRUPO: Record<Grupo, string> = { rv: "Ações, FIIs e exterior", cripto: "Cripto", rf: "Renda fixa" };
-const MOVIMENTOS: Record<Grupo, [Movimento, string][]> = {
+export type Group = "rv" | "cripto" | "rf";
+export type Movement = "entrada" | "saida" | "evento";
+const GROUP_NAME: Record<Group, string> = { rv: "Ações, FIIs e exterior", cripto: "Cripto", rf: "Renda fixa" };
+const MOVEMENTS: Record<Group, [Movement, string][]> = {
   rv: [["entrada", "Compra"], ["saida", "Venda"], ["evento", "Evento"]],
   cripto: [["entrada", "Compra"], ["saida", "Venda"]],
   rf: [["entrada", "Aplicação"], ["saida", "Resgate"]],
 };
 
-type Campos = { tipo: TipoOperacao; data: string; classe: Classe; ativo: string; qtd: string; preco: string; taxas: string; cambio: string; fator: string; obs: string };
-export type Inicial = { grupo: Grupo; mov: Movimento; campos?: Partial<Campos>; rf?: Partial<CamposRF> };
+type Fields = { tipo: TradeType; data: string; classe: AssetClass; ativo: string; qtd: string; preco: string; taxas: string; cambio: string; fator: string; obs: string };
+export type Initial = { grupo: Group; mov: Movement; campos?: Partial<Fields>; rf?: Partial<FixedIncomeFields> };
 
-const deOperacao = (o: Operacao): Partial<Campos> => ({
-  tipo: o.tipo, data: o.data, classe: o.classe as Classe, ativo: o.ativo, qtd: o.qtd != null ? String(o.qtd) : "", preco: o.preco != null ? String(o.preco) : "",
+const fromTrade = (o: Trade): Partial<Fields> => ({
+  tipo: o.tipo, data: o.data, classe: o.classe as AssetClass, ativo: o.ativo, qtd: o.qtd != null ? String(o.qtd) : "", preco: o.preco != null ? String(o.preco) : "",
   taxas: o.taxas ? String(o.taxas) : "", cambio: o.cambio ? String(o.cambio) : "", fator: o.fator ? String(o.fator) : "", obs: o.obs ?? "",
 });
 
 // O formulário preenchido com uma operação estornada (moedas se lançam de novo na página Moedas)
-export function inicialDe(o: Operacao): Inicial | null {
+export function initialOf(o: Trade): Initial | null {
   if (o.classe === "moeda" || o.tipo === "estorno") return null;
-  if (o.classe === "rf") return o.tipo === "aplicacao" ? { grupo: "rf", mov: "entrada", rf: deAplicacao(o) } : { grupo: "rf", mov: "saida", campos: { ativo: o.ativo, data: o.data } };
-  return { grupo: o.classe === "cripto" ? "cripto" : "rv", mov: o.tipo === "compra" ? "entrada" : o.tipo === "venda" ? "saida" : "evento", campos: deOperacao(o) };
+  if (o.classe === "rf") return o.tipo === "aplicacao" ? { grupo: "rf", mov: "entrada", rf: fromInvestment(o) } : { grupo: "rf", mov: "saida", campos: { ativo: o.ativo, data: o.data } };
+  return { grupo: o.classe === "cripto" ? "cripto" : "rv", mov: o.tipo === "compra" ? "entrada" : o.tipo === "venda" ? "saida" : "evento", campos: fromTrade(o) };
 }
 
 type Props = {
-  inicial?: Inicial | null;
-  operacoes: Operacao[];
-  titulos: TituloRF[];                                  // renda fixa na carteira (para o resgate)
-  rates: TaxasBCB | null;
+  inicial?: Initial | null;
+  operacoes: Trade[];
+  titulos: FixedIncomeHolding[];                                  // renda fixa na carteira (para o resgate)
+  rates: BcbRates | null;
   pendentes: { t: string; cripto: boolean }[];          // na carteira sem histórico: pedem saldo inicial antes
-  classeDe: (ativo: string) => Classe | undefined;      // classe que o ativo já tem (operações anteriores ou cotação)
-  cambioDe: (ativo: string) => number | undefined;      // câmbio de hoje para ativos do exterior
-  precoDe: (classe: Classe, ativo: string) => number | null; // preço de hoje em reais (sugestão)
-  onSalvar: (o: Operacao) => void; onCancelar: () => void;
+  classeDe: (asset: string) => AssetClass | undefined;      // classe que o ativo já tem (operações anteriores ou cotação)
+  cambioDe: (asset: string) => number | undefined;      // câmbio de hoje para ativos do exterior
+  precoDe: (assetClass: AssetClass, asset: string) => number | null; // preço de hoje em reais (sugestão)
+  onSalvar: (o: Trade) => void; onCancelar: () => void;
 };
 
 export function TradeForm(p: Props) {
-  const [grupo, setGrupo] = useState<Grupo>(p.inicial?.grupo ?? "rv");
-  const [mov, setMov] = useState<Movimento>(p.inicial?.mov ?? "entrada");
-  const caixa = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (p.inicial) caixa.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, [p.inicial]);
-  const mudaGrupo = (g: Grupo) => { setGrupo(g); if (!MOVIMENTOS[g].some(([m]) => m === mov)) setMov("entrada"); };
-  const ini = p.inicial && p.inicial.grupo === grupo && p.inicial.mov === mov ? p.inicial : undefined;
-  const cancelar = p.inicial ? <button type="button" onClick={p.onCancelar}>Cancelar</button> : null;
+  const [group, setGroup] = useState<Group>(p.inicial?.grupo ?? "rv");
+  const [movement, setMovement] = useState<Movement>(p.inicial?.mov ?? "entrada");
+  const cash = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (p.inicial) cash.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, [p.inicial]);
+  const changeGroup = (g: Group) => { setGroup(g); if (!MOVEMENTS[g].some(([m]) => m === movement)) setMovement("entrada"); };
+  const ini = p.inicial && p.inicial.grupo === group && p.inicial.mov === movement ? p.inicial : undefined;
+  const cancel = p.inicial ? <button type="button" onClick={p.onCancelar}>Cancelar</button> : null;
 
   return (
-    <div ref={caixa}>
+    <div ref={cash}>
       <div className="op-segs">
-      <Segmented label="Classe do ativo" value={grupo} onChange={mudaGrupo}
-        options={(Object.keys(NOME_GRUPO) as Grupo[]).map(g => [g, NOME_GRUPO[g]] as const)} />
-      <Segmented label="Operação" options={MOVIMENTOS[grupo]} value={mov} onChange={setMov} />
+      <Segmented label="Classe do ativo" value={group} onChange={changeGroup}
+        options={(Object.keys(GROUP_NAME) as Group[]).map(g => [g, GROUP_NAME[g]] as const)} />
+      <Segmented label="Operação" options={MOVEMENTS[group]} value={movement} onChange={setMovement} />
       </div>
-      {grupo === "rf"
-        ? mov === "entrada"
-          ? <InvestmentForm key={"apl" + JSON.stringify(ini?.rf ?? {})} inicial={ini?.rf} onSalvar={p.onSalvar} botoes={cancelar} />
-          : <RedemptionForm key={"res" + (ini?.campos?.ativo ?? "")} titulos={p.titulos} rates={p.rates} inicial={ini?.campos} onSalvar={p.onSalvar} botoes={cancelar} />
-        : <AssetTradeForm key={grupo + mov + JSON.stringify(ini?.campos ?? {})} {...p} grupo={grupo} mov={mov} inicial={ini?.campos} cancelar={cancelar} />}
+      {group === "rf"
+        ? movement === "entrada"
+          ? <InvestmentForm key={"apl" + JSON.stringify(ini?.rf ?? {})} inicial={ini?.rf} onSalvar={p.onSalvar} botoes={cancel} />
+          : <RedemptionForm key={"res" + (ini?.campos?.ativo ?? "")} titulos={p.titulos} rates={p.rates} inicial={ini?.campos} onSalvar={p.onSalvar} botoes={cancel} />
+        : <AssetTradeForm key={group + movement + JSON.stringify(ini?.campos ?? {})} {...p} grupo={group} mov={movement} inicial={ini?.campos} cancelar={cancel} />}
     </div>
   );
 }
 
-function AssetTradeForm({ grupo, mov, inicial, operacoes, pendentes, classeDe, cambioDe, precoDe, onSalvar, cancelar }: Omit<Props, "inicial"> & {
-  grupo: "rv" | "cripto"; mov: Movimento; inicial?: Partial<Campos>; cancelar: React.ReactNode;
+function AssetTradeForm({ grupo: group, mov: movement, inicial: initial, operacoes: trades, pendentes: pendingItems, classeDe: classOf, cambioDe: fxRateOf, precoDe: priceOf, onSalvar: onSave, cancelar: cancel }: Omit<Props, "inicial"> & {
+  grupo: "rv" | "cripto"; mov: Movement; inicial?: Partial<Fields>; cancelar: React.ReactNode;
 }) {
-  const cripto = grupo === "cripto";
-  const tipoInicial: TipoOperacao = mov === "entrada" ? "compra" : mov === "saida" ? "venda" : EVENTOS.includes(inicial?.tipo as TipoOperacao) ? inicial!.tipo! : "desdobramento";
+  const crypto = group === "cripto";
+  const initialKind: TradeType = movement === "entrada" ? "compra" : movement === "saida" ? "venda" : EVENTS.includes(initial?.tipo as TradeType) ? initial!.tipo! : "desdobramento";
   // O que dá para vender (ou ter evento): as posições de hoje, da classe escolhida
-  const posicoes = Object.values(processar(operacoes).posicoes).filter(x => x.qtd > 0 && (x.classe === "cripto") === cripto).sort((a, b) => a.ativo.localeCompare(b.ativo));
-  const semHistorico = pendentes.filter(x => x.cripto === cripto);
-  const vazio: Campos = {
-    tipo: tipoInicial, data: todayIso(), classe: cripto ? "cripto" : "acao", ativo: mov === "entrada" ? (cripto ? COINS[0] : "") : posicoes[0]?.ativo ?? "",
+  const positions = Object.values(handle(trades).posicoes).filter(x => x.qtd > 0 && (x.classe === "cripto") === crypto).sort((a, b) => a.ativo.localeCompare(b.ativo));
+  const noHistory = pendingItems.filter(x => x.cripto === crypto);
+  const empty: Fields = {
+    tipo: initialKind, data: todayIso(), classe: crypto ? "cripto" : "acao", ativo: movement === "entrada" ? (crypto ? COINS[0] : "") : positions[0]?.ativo ?? "",
     qtd: "", preco: "", taxas: "", cambio: "", fator: "", obs: "",
   };
-  const [f, setF] = useState<Campos>(() => {
-    const c = { ...vazio, ...inicial, tipo: tipoInicial };
-    const pos = posicoes.find(x => x.ativo === c.ativo);
-    return pos ? { ...c, classe: pos.classe } : c;
+  const [f, setF] = useState<Fields>(() => {
+    const c = { ...empty, ...initial, tipo: initialKind };
+    const position = positions.find(x => x.ativo === c.ativo);
+    return position ? { ...c, classe: position.classe } : c;
   });
-  const muda = (x: Partial<Campos>) => setF(v => ({ ...v, ...x }));
+  const changes = (x: Partial<Fields>) => setF(v => ({ ...v, ...x }));
 
-  const escolhido = mov !== "entrada";
-  const ativo = cripto || escolhido ? f.ativo : parseTickers(f.ativo)[0] ?? "";
-  const pendente = semHistorico.some(x => x.t === ativo);
-  const evento = f.tipo === "desdobramento" || f.tipo === "grupamento";
-  const disponivel = escolhido && ativo ? processar(operacoes.filter(o => o.ativo === ativo), f.data).posicoes[ativo]?.qtd ?? 0 : 0;
-  const hoje = precoDe(f.classe, ativo);
+  const chosenItem = movement !== "entrada";
+  const asset = crypto || chosenItem ? f.ativo : parseTickers(f.ativo)[0] ?? "";
+  const pending = noHistory.some(x => x.t === asset);
+  const eventItem = f.tipo === "desdobramento" || f.tipo === "grupamento";
+  const available = chosenItem && asset ? handle(trades.filter(o => o.ativo === asset), f.data).posicoes[asset]?.qtd ?? 0 : 0;
+  const today = priceOf(f.classe, asset);
 
-  const mudaAtivo = (texto: string) => {
-    if (escolhido) {
-      const pos = posicoes.find(x => x.ativo === texto);
-      return muda({ ativo: texto, qtd: "", ...(pos ? { classe: pos.classe } : {}) });
+  const changeAsset = (text: string) => {
+    if (chosenItem) {
+      const position = positions.find(x => x.ativo === text);
+      return changes({ ativo: text, qtd: "", ...(position ? { classe: position.classe } : {}) });
     }
-    const c = cripto ? undefined : classeDe(parseTickers(texto)[0] ?? "");
-    muda({ ativo: texto, ...(c && c !== f.classe ? { classe: c } : {}) });
+    const c = crypto ? undefined : classOf(parseTickers(text)[0] ?? "");
+    changes({ ativo: text, ...(c && c !== f.classe ? { classe: c } : {}) });
   };
-  const mudaClasse = (classe: Classe) => {
-    const x: Partial<Campos> = { classe };
-    if (classe === "exterior" && !f.cambio) { const c = cambioDe(ativo); if (c) x.cambio = String(+c.toFixed(4)); }
-    muda(x);
+  const changeClass = (assetClass: AssetClass) => {
+    const x: Partial<Fields> = { classe: assetClass };
+    if (assetClass === "exterior" && !f.cambio) { const c = fxRateOf(asset); if (c) x.cambio = String(+c.toFixed(4)); }
+    changes(x);
   };
 
-  const qtdNum = Number(f.qtd);
-  const excede = f.tipo === "venda" && qtdNum > disponivel + 1e-9;
-  const salvar = (e: React.FormEvent) => {
+  const qtyNumber = Number(f.qtd);
+  const exceeds = f.tipo === "venda" && qtyNumber > available + 1e-9;
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ativo || pendente || excede) return;
+    if (!asset || pending || exceeds) return;
     const num = (s: string) => s === "" ? undefined : Number(s);
-    const cambio = f.classe === "exterior" && !evento ? num(f.cambio) ?? cambioDe(ativo) : undefined;
-    onSalvar({
-      id: newId(), data: f.data, tipo: f.tipo, classe: f.classe, ativo,
-      ...(evento ? { fator: num(f.fator) } : { qtd: num(f.qtd), preco: num(f.preco) }),
+    const exchange = f.classe === "exterior" && !eventItem ? num(f.cambio) ?? fxRateOf(asset) : undefined;
+    onSave({
+      id: newId(), data: f.data, tipo: f.tipo, classe: f.classe, ativo: asset,
+      ...(eventItem ? { fator: num(f.fator) } : { qtd: num(f.qtd), preco: num(f.preco) }),
       ...(f.tipo === "compra" || f.tipo === "venda" ? { taxas: num(f.taxas) } : {}),
-      ...(cambio ? { cambio } : {}),
+      ...(exchange ? { cambio: exchange } : {}),
       ...(f.obs.trim() ? { obs: f.obs.trim() } : {}),
     });
-    setF({ ...vazio, tipo: f.tipo, classe: f.classe, data: f.data, ativo: escolhido ? f.ativo : vazio.ativo });
+    setF({ ...empty, tipo: f.tipo, classe: f.classe, data: f.data, ativo: chosenItem ? f.ativo : empty.ativo });
   };
 
-  if (escolhido && !posicoes.length) {
-    return <div className="hint">{semHistorico.length
-      ? `${semHistorico.map(x => x.t).join(", ")} ainda sem histórico: informe o saldo inicial acima para poder ${mov === "saida" ? "vender" : "lançar eventos"}.`
-      : `Você não tem ${cripto ? "cripto" : "ações, FIIs ou ativos do exterior"} na carteira para ${mov === "saida" ? "vender" : "lançar eventos"}.`}</div>;
+  if (chosenItem && !positions.length) {
+    return <div className="hint">{noHistory.length
+      ? `${noHistory.map(x => x.t).join(", ")} ainda sem histórico: informe o saldo inicial acima para poder ${movement === "saida" ? "vender" : "lançar eventos"}.`
+      : `Você não tem ${crypto ? "cripto" : "ações, FIIs ou ativos do exterior"} na carteira para ${movement === "saida" ? "vender" : "lançar eventos"}.`}</div>;
   }
 
-  const qtdFmt = (q: number) => brl(q, q % 1 ? (cripto ? 8 : 4) : 0);
+  const formattedQty = (q: number) => brl(q, q % 1 ? (crypto ? 8 : 4) : 0);
   return <>
-    <form className="w-add rf-form" onSubmit={salvar} aria-label={`${NOME_TIPO[f.tipo]} de ${cripto ? "cripto" : "ações e FIIs"}`}>
-      {mov === "evento" && <label>Evento<Select name="tipo" value={f.tipo} onChange={e => muda({ tipo: e.target.value as TipoOperacao })}>
-        {EVENTOS.map(t => <option key={t} value={t}>{NOME_TIPO[t]}</option>)}</Select></label>}
-      <label>Ativo{escolhido
-        ? <Select name="ativo" value={f.ativo} onChange={e => mudaAtivo(e.target.value)}>
-            {posicoes.map(x => <option key={x.ativo} value={x.ativo}>{x.ativo} — {qtdFmt(x.qtd)} {cripto ? "" : NOME_CLASSE[x.classe]}</option>)}
+    <form className="w-add rf-form" onSubmit={save} aria-label={`${TYPE_NAME[f.tipo]} de ${crypto ? "cripto" : "ações e FIIs"}`}>
+      {movement === "evento" && <label>Evento<Select name="tipo" value={f.tipo} onChange={e => changes({ tipo: e.target.value as TradeType })}>
+        {EVENTS.map(t => <option key={t} value={t}>{TYPE_NAME[t]}</option>)}</Select></label>}
+      <label>Ativo{chosenItem
+        ? <Select name="ativo" value={f.ativo} onChange={e => changeAsset(e.target.value)}>
+            {positions.map(x => <option key={x.ativo} value={x.ativo}>{x.ativo} — {formattedQty(x.qtd)} {crypto ? "" : CLASS_NAME[x.classe]}</option>)}
           </Select>
-        : cripto
-          ? <Select name="ativo" value={f.ativo} onChange={e => mudaAtivo(e.target.value)}>{COINS.map(c => <option key={c}>{c}</option>)}</Select>
+        : crypto
+          ? <Select name="ativo" value={f.ativo} onChange={e => changeAsset(e.target.value)}>{COINS.map(c => <option key={c}>{c}</option>)}</Select>
           : <Input name="ativo" required placeholder="Ex.: ITSA4" autoComplete="off" spellCheck={false} style={{ textTransform: "uppercase" }}
-              list="ativos-carteira" value={f.ativo} onChange={e => mudaAtivo(e.target.value)} />}</label>
-      {!cripto && !escolhido && <>
-        <datalist id="ativos-carteira">{posicoes.map(x => <option key={x.ativo} value={x.ativo} />)}</datalist>
-        <label>Classe<Select name="classe" value={f.classe} onChange={e => mudaClasse(e.target.value as Classe)}>
-          {CLASSES_RV.map(c => <option key={c} value={c}>{NOME_CLASSE[c]}</option>)}</Select></label>
+              list="ativos-carteira" value={f.ativo} onChange={e => changeAsset(e.target.value)} />}</label>
+      {!crypto && !chosenItem && <>
+        <datalist id="ativos-carteira">{positions.map(x => <option key={x.ativo} value={x.ativo} />)}</datalist>
+        <label>Classe<Select name="classe" value={f.classe} onChange={e => changeClass(e.target.value as AssetClass)}>
+          {EQUITY_CLASSES.map(c => <option key={c} value={c}>{CLASS_NAME[c]}</option>)}</Select></label>
       </>}
-      <label>Data<Input name="data" type="date" required max={todayIso()} value={f.data} onChange={e => muda({ data: e.target.value })} /></label>
-      {evento
-        ? <label>Fator ({f.tipo === "desdobramento" ? "1 vira quantas" : "quantas viram 1"})<Input name="fator" type="number" step="any" min="0" required placeholder="Ex.: 2" value={f.fator} onChange={e => muda({ fator: e.target.value })} /></label>
+      <label>Data<Input name="data" type="date" required max={todayIso()} value={f.data} onChange={e => changes({ data: e.target.value })} /></label>
+      {eventItem
+        ? <label>Fator ({f.tipo === "desdobramento" ? "1 vira quantas" : "quantas viram 1"})<Input name="fator" type="number" step="any" min="0" required placeholder="Ex.: 2" value={f.fator} onChange={e => changes({ fator: e.target.value })} /></label>
         : <>
-          <label>Quantidade{f.tipo === "venda" && <> <span className="muted">(você tem {qtdFmt(disponivel)})</span></>}
+          <label>Quantidade{f.tipo === "venda" && <> <span className="muted">(você tem {formattedQty(available)})</span></>}
             <span className="pair">
-              <Input name="qtd" type="number" step="any" min="0" max={f.tipo === "venda" ? disponivel : undefined} required value={f.qtd} onChange={e => muda({ qtd: e.target.value })} aria-label="Quantidade" />
-              {f.tipo === "venda" && <button type="button" onClick={() => muda({ qtd: String(disponivel) })} disabled={!disponivel}>Tudo</button>}
+              <Input name="qtd" type="number" step="any" min="0" max={f.tipo === "venda" ? available : undefined} required value={f.qtd} onChange={e => changes({ qtd: e.target.value })} aria-label="Quantidade" />
+              {f.tipo === "venda" && <button type="button" onClick={() => changes({ qtd: String(available) })} disabled={!available}>Tudo</button>}
             </span></label>
           <label>{f.tipo === "bonificacao" ? "Custo atribuído por ação (R$)" : `Preço${f.classe === "exterior" ? " (na moeda do ativo)" : " (R$)"}`}
-            <Input name="preco" type="number" step="any" min="0" required placeholder={hoje != null && f.classe !== "exterior" ? `hoje ${brl(hoje, hoje < 1 ? 4 : 2)}` : ""}
-              value={f.preco} onChange={e => muda({ preco: e.target.value })} aria-label="Preço" /></label>
-          {(f.tipo === "compra" || f.tipo === "venda") && <label>Taxas (R$)<Input name="taxas" type="number" step="0.01" min="0" placeholder="0" value={f.taxas} onChange={e => muda({ taxas: e.target.value })} /></label>}
-          {f.classe === "exterior" && <label>Câmbio (R$ por unidade)<Input name="cambio" type="number" step="any" min="0" required value={f.cambio} placeholder={cambioDe(ativo) ? String(+cambioDe(ativo)!.toFixed(4)) : ""} onChange={e => muda({ cambio: e.target.value })} /></label>}
+            <Input name="preco" type="number" step="any" min="0" required placeholder={today != null && f.classe !== "exterior" ? `hoje ${brl(today, today < 1 ? 4 : 2)}` : ""}
+              value={f.preco} onChange={e => changes({ preco: e.target.value })} aria-label="Preço" /></label>
+          {(f.tipo === "compra" || f.tipo === "venda") && <label>Taxas (R$)<Input name="taxas" type="number" step="0.01" min="0" placeholder="0" value={f.taxas} onChange={e => changes({ taxas: e.target.value })} /></label>}
+          {f.classe === "exterior" && <label>Câmbio (R$ por unidade)<Input name="cambio" type="number" step="any" min="0" required value={f.cambio} placeholder={fxRateOf(asset) ? String(+fxRateOf(asset)!.toFixed(4)) : ""} onChange={e => changes({ cambio: e.target.value })} /></label>}
         </>}
-      <label>Observação<Input name="obs" maxLength={200} placeholder="Opcional" value={f.obs} onChange={e => muda({ obs: e.target.value })} /></label>
+      <label>Observação<Input name="obs" maxLength={200} placeholder="Opcional" value={f.obs} onChange={e => changes({ obs: e.target.value })} /></label>
       <span className="pair">
-        <button className="primary" type="submit" disabled={pendente || excede}>Lançar</button>
-        {cancelar}
+        <button className="primary" type="submit" disabled={pending || exceeds}>Lançar</button>
+        {cancel}
       </span>
     </form>
-    {pendente && <div className="err" style={{ marginTop: 8 }}>{ativo} está na carteira sem histórico. Informe o saldo inicial dele (acima) antes de lançar operações.</div>}
-    {excede && <div className="err" style={{ marginTop: 8 }}>Em {f.data.split("-").reverse().join("/")} você tinha {qtdFmt(disponivel)} de {ativo}.</div>}
+    {pending && <div className="err" style={{ marginTop: 8 }}>{asset} está na carteira sem histórico. Informe o saldo inicial dele (acima) antes de lançar operações.</div>}
+    {exceeds && <div className="err" style={{ marginTop: 8 }}>Em {f.data.split("-").reverse().join("/")} você tinha {formattedQty(available)} de {asset}.</div>}
     <div className="status" style={{ marginTop: 6 }}>O valor em reais e o valor presente da posição (logo antes da operação) ficam guardados com a operação. O preço médio soma as taxas da compra; na venda, as taxas saem do valor recebido.
       {f.classe === "exterior" && " Exterior: informe o câmbio do dia da operação (PTAX), que é o que vale para o imposto."}</div>
   </>;

@@ -3,34 +3,34 @@
 // Todos ficam escondidos para leitores de tela, com um texto "Carregando…" no lugar (aria-busy no contêiner).
 import type { CSSProperties } from "react";
 
-type Forma = "line" | "title" | "big" | "block" | "circle" | "input";
+type Shape = "line" | "title" | "big" | "block" | "circle" | "input";
 
-export function Skeleton({ forma = "line", w, h, style }: { forma?: Forma; w?: number | string; h?: number | string; style?: CSSProperties }) {
-  return <span className={`sk sk-${forma}`} style={{ width: w, height: h, ...style }} />;
+export function Skeleton({ forma: shape = "line", w, h, style }: { forma?: Shape; w?: number | string; h?: number | string; style?: CSSProperties }) {
+  return <span className={`sk sk-${shape}`} style={{ width: w, height: h, ...style }} />;
 }
 
 // viewBox fixo esticado na largura (preserveAspectRatio none); a espessura da linha não estica (non-scaling-stroke).
-const CAMINHO = "M0 78 C40 70 60 52 100 58 S170 30 210 40 S280 62 320 34 S370 14 400 20";
-export function GhostChart({ altura, compacto }: { altura?: number | string; compacto?: boolean }) {
+const PATH = "M0 78 C40 70 60 52 100 58 S170 30 210 40 S280 62 320 34 S370 14 400 20";
+export function GhostChart({ altura: height, compacto: compact }: { altura?: number | string; compacto?: boolean }) {
   return (
-    <svg className="skg" viewBox="0 0 400 100" preserveAspectRatio="none" style={{ height: altura ?? "100%" }} aria-hidden="true">
-      {!compacto && [25, 50, 75].map(y => <line key={y} className="skg-grade" x1="0" x2="400" y1={y} y2={y} />)}
-      <path className="skg-area" d={CAMINHO + " L400 100 L0 100 Z"} />
-      <path className="skg-linha" d={CAMINHO} pathLength={100} />
+    <svg className="skg" viewBox="0 0 400 100" preserveAspectRatio="none" style={{ height: height ?? "100%" }} aria-hidden="true">
+      {!compact && [25, 50, 75].map(y => <line key={y} className="skg-grade" x1="0" x2="400" y1={y} y2={y} />)}
+      <path className="skg-area" d={PATH + " L400 100 L0 100 Z"} />
+      <path className="skg-linha" d={PATH} pathLength={100} />
     </svg>
   );
 }
 
-export function GhostDonut({ tamanho = 200 }: { tamanho?: number }) {
+export function GhostDonut({ tamanho: sizeValue = 200 }: { tamanho?: number }) {
   return (
-    <svg className="skg-rosca" width={tamanho} height={tamanho} viewBox="0 0 100 100" aria-hidden="true">
+    <svg className="skg-rosca" width={sizeValue} height={sizeValue} viewBox="0 0 100 100" aria-hidden="true">
       <circle className="skg-anel" cx="50" cy="50" r="40" />
       <circle className="skg-arco" cx="50" cy="50" r="40" pathLength={100} />
     </svg>
   );
 }
 
-const ScreenReaderText = ({ texto }: { texto: string }) => texto ? <span className="sr-only">{texto}</span> : null;
+const ScreenReaderText = ({ texto: text }: { texto: string }) => text ? <span className="sr-only">{text}</span> : null;
 
 function SkeletonTiles({ n }: { n: number }) {
   return (
@@ -42,41 +42,41 @@ function SkeletonTiles({ n }: { n: number }) {
   );
 }
 
-function SkeletonRows({ n, colunas = 6 }: { n: number; colunas?: number }) {
+function SkeletonRows({ n, colunas: columns = 6 }: { n: number; colunas?: number }) {
   return <>
     {Array.from({ length: n }, (_, i) => (
-      <div key={i} className="sk-row" style={{ gridTemplateColumns: `2fr repeat(${colunas - 1}, 1fr)` }}>
-        {Array.from({ length: colunas }, (_, j) => <Skeleton key={j} w={j === 0 ? "70%" : "60%"} />)}
+      <div key={i} className="sk-row" style={{ gridTemplateColumns: `2fr repeat(${columns - 1}, 1fr)` }}>
+        {Array.from({ length: columns }, (_, j) => <Skeleton key={j} w={j === 0 ? "70%" : "60%"} />)}
       </div>
     ))}
   </>;
 }
 
-export function PanelSkeleton({ tiles = 3, campos = 0, grafico = false, linhas = 0, colunas, texto = "Carregando…" }:
+export function PanelSkeleton({ tiles = 3, campos: fields = 0, grafico: chartInfo = false, linhas: rows = 0, colunas: columns, texto: text = "Carregando…" }:
   { tiles?: number; campos?: number; grafico?: boolean; linhas?: number; colunas?: number; texto?: string }) {
   return (
     <div className="panel skel" aria-busy="true">
-      <ScreenReaderText texto={texto} />
+      <ScreenReaderText texto={text} />
       <div aria-hidden="true">
         <Skeleton forma="title" />
         <Skeleton w="min(520px, 90%)" />
-        {campos > 0 && (
+        {fields > 0 && (
           <div className="proj-form" style={{ marginTop: 12, display: "grid", gap: 8 }}>
-            {Array.from({ length: campos }, (_, i) => <div key={i}><Skeleton w="50%" /><Skeleton forma="input" /></div>)}
+            {Array.from({ length: fields }, (_, i) => <div key={i}><Skeleton w="50%" /><Skeleton forma="input" /></div>)}
           </div>
         )}
         {tiles > 0 && <SkeletonTiles n={tiles} />}
-        {grafico && <div style={{ height: 220, marginTop: 14 }}><GhostChart /></div>}
-        {linhas > 0 && <div style={{ marginTop: 14 }}><SkeletonRows n={linhas} colunas={colunas} /></div>}
+        {chartInfo && <div style={{ height: 220, marginTop: 14 }}><GhostChart /></div>}
+        {rows > 0 && <div style={{ marginTop: 14 }}><SkeletonRows n={rows} colunas={columns} /></div>}
       </div>
     </div>
   );
 }
 
-export function CardsSkeleton({ n = 4, texto = "Carregando…" }: { n?: number; texto?: string }) {
+export function CardsSkeleton({ n = 4, texto: text = "Carregando…" }: { n?: number; texto?: string }) {
   return (
     <div className="grid skel" aria-busy="true">
-      <ScreenReaderText texto={texto} />
+      <ScreenReaderText texto={text} />
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="card" aria-hidden="true">
           <div className="card-head"><div style={{ flex: 1 }}><Skeleton forma="title" w={70} /><Skeleton w="50%" /></div><div style={{ width: 120 }}><Skeleton forma="big" w="100%" /><Skeleton w="60%" style={{ marginLeft: "auto" }} /></div></div>
@@ -106,12 +106,12 @@ export function PortfolioSkeleton() {
   );
 }
 
-export function ChartSkeleton({ altura = 220, texto = "Carregando o gráfico…" }: { altura?: number; texto?: string }) {
-  return <div className="skel" aria-busy="true" style={{ height: altura }}><ScreenReaderText texto={texto} /><GhostChart /></div>;
+export function ChartSkeleton({ altura: height = 220, texto: text = "Carregando o gráfico…" }: { altura?: number; texto?: string }) {
+  return <div className="skel" aria-busy="true" style={{ height: height }}><ScreenReaderText texto={text} /><GhostChart /></div>;
 }
 
-export function RowsSkeleton({ n = 4, colunas, texto = "Carregando…" }: { n?: number; colunas?: number; texto?: string }) {
-  return <div className="skel" aria-busy="true" style={{ marginTop: 8 }}><ScreenReaderText texto={texto} /><div aria-hidden="true"><SkeletonRows n={n} colunas={colunas} /></div></div>;
+export function RowsSkeleton({ n = 4, colunas: columns, texto: text = "Carregando…" }: { n?: number; colunas?: number; texto?: string }) {
+  return <div className="skel" aria-busy="true" style={{ marginTop: 8 }}><ScreenReaderText texto={text} /><div aria-hidden="true"><SkeletonRows n={n} colunas={columns} /></div></div>;
 }
 
 export function HealthSkeleton() {

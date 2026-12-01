@@ -1,124 +1,124 @@
 // Rebalanceamento com venda: vende o que passa da meta além da tolerância, calcula o IR e distribui o dinheiro nas classes abaixo.
 // O IR sai das mesmas apurações da página Operações (apurarIR e apurarExterior): as vendas viram operações simuladas e o
 // imposto é a diferença entre apurar com e sem elas (entram a isenção do mês, as vendas já feitas e os prejuízos acumulados).
-import { CLASSES_META, distribuicao, type ClasseMeta } from "./saude";
-import { apurarExterior, apurarIR, LIMITE_ACOES, processar, type Classe, type Operacao } from "./operacoes";
+import { TARGET_CLASSES, distributionList, type TargetClass } from "./saude";
+import { computeForeignTax, computeIncomeTax, STOCKS_LIMIT, handle, type AssetClass, type Trade } from "./operacoes";
 
-export const BANDA_PADRAO = 5; // pontos percentuais acima da meta que ainda não justificam vender
+export const DEFAULT_BAND = 5; // pontos percentuais acima da meta que ainda não justificam vender
 
-export type Vendavel = {
-  id: string; nome: string; classe: ClasseMeta; valor: number; nota: number | null;
+export type Sellable = {
+  id: string; nome: string; classe: TargetClass; valor: number; nota: number | null;
   unidades: number | null;  // null na renda fixa (resgata por valor)
   fracionavel: boolean;     // cripto
-  classeIR: Classe | null;  // null na renda fixa: o IR é retido no resgate e o valor já vem líquido
+  classeIR: AssetClass | null;  // null na renda fixa: o IR é retido no resgate e o valor já vem líquido
   custo: number | null;     // custo de aquisição; null = sem operações, o IR não dá para calcular
   irRetido: number;         // renda fixa: IR retido ao resgatar tudo
   reserva: boolean;         // conta como reserva de emergência
   bloqueio: string | null;  // por que não dá para vender agora
   aviso: string | null;
 };
-export type VendaPlanejada = {
-  id: string; nome: string; classe: ClasseMeta; valor: number; qtd: number | null; total: boolean;
-  lucro: number | null; irRetido: number; classeIR: Classe | null; aviso: string | null;
+export type PlannedSale = {
+  id: string; nome: string; classe: TargetClass; valor: number; qtd: number | null; total: boolean;
+  lucro: number | null; irRetido: number; classeIR: AssetClass | null; aviso: string | null;
 };
-export type Plano = {
-  vendas: VendaPlanejada[]; compras: { classe: ClasseMeta; valor: number }[];
+export type Plan = {
+  vendas: PlannedSale[]; compras: { classe: TargetClass; valor: number }[];
   vendido: number; irRetido: number; impostoAPagar: number; semIR: string[]; /* vendas sem operações: IR desconhecido */
-  caixa: number; depois: ReturnType<typeof distribuicao>; antes: ReturnType<typeof distribuicao>;
-  naoVendido: { classe: ClasseMeta; valor: number; motivo: string }[];
+  caixa: number; depois: ReturnType<typeof distributionList>; antes: ReturnType<typeof distributionList>;
+  naoVendido: { classe: TargetClass; valor: number; motivo: string }[];
   aporteSemVender: number; avisoIsencao: string | null;
 };
 
 // IR do mês (ações, ETF, BDR, FII e cripto) mais o do ano no exterior
-function imposto(ops: Operacao[], hoje: string): number {
-  const { realizados } = processar(ops);
-  const mes = apurarIR(realizados).find(m => m.mes === hoje.slice(0, 7));
-  const ext = apurarExterior(realizados).find(a => a.ano === +hoje.slice(0, 4));
-  return (mes ? mes.impostoRV + mes.impostoCripto : 0) + (ext?.imposto ?? 0);
+function tax(ops: Trade[], today: string): number {
+  const { realizados: realizedItems } = handle(ops);
+  const month = computeIncomeTax(realizedItems).find(m => m.mes === today.slice(0, 7));
+  const ext = computeForeignTax(realizedItems).find(a => a.ano === +today.slice(0, 4));
+  return (month ? month.impostoRV + month.impostoCripto : 0) + (ext?.imposto ?? 0);
 }
 
-export function impostoDasVendas(ops: Operacao[], vendas: { ativo: string; classe: Classe; qtd: number; valor: number }[], hoje: string): number {
-  const simuladas: Operacao[] = vendas.filter(v => v.qtd > 0).map((v, i) => ({
-    id: `simulada-${i}`, data: hoje, tipo: "venda", classe: v.classe, ativo: v.ativo, qtd: v.qtd, preco: v.valor / v.qtd,
+export function salesTax(ops: Trade[], sales: { ativo: string; classe: AssetClass; qtd: number; valor: number }[], today: string): number {
+  const simulated: Trade[] = sales.filter(v => v.qtd > 0).map((v, i) => ({
+    id: `simulada-${i}`, data: today, tipo: "venda", classe: v.classe, ativo: v.ativo, qtd: v.qtd, preco: v.valor / v.qtd,
   }));
-  return imposto([...ops, ...simuladas], hoje) - imposto(ops, hoje);
+  return tax([...ops, ...simulated], today) - tax(ops, today);
 }
 
 // Dentro da classe, vende primeiro: quem tem o IR conhecido, depois a menor nota (sem nota = 60) e o menor ganho (menos imposto)
-function ordem(a: Vendavel, b: Vendavel): number {
-  const ganho = (v: Vendavel) => v.classeIR == null ? v.irRetido / v.valor : v.custo == null ? 0 : (v.valor - v.custo) / v.valor;
-  const semCusto = (v: Vendavel) => v.classeIR != null && v.custo == null ? 1 : 0;
-  return semCusto(a) - semCusto(b) || (a.nota ?? 60) - (b.nota ?? 60) || ganho(a) - ganho(b);
+function order(a: Sellable, b: Sellable): number {
+  const gain = (v: Sellable) => v.classeIR == null ? v.irRetido / v.valor : v.custo == null ? 0 : (v.valor - v.custo) / v.valor;
+  const noCost = (v: Sellable) => v.classeIR != null && v.custo == null ? 1 : 0;
+  return noCost(a) - noCost(b) || (a.nota ?? 60) - (b.nota ?? 60) || gain(a) - gain(b);
 }
 
-export function planejarRebalanceamento({ ativos, valores, metas, aporte = 0, banda = BANDA_PADRAO, reservaAlvo = 0, operacoes, hoje }: {
-  ativos: Vendavel[]; valores: Record<ClasseMeta, number>; metas: Record<ClasseMeta, number>;
-  aporte?: number; banda?: number; reservaAlvo?: number; operacoes: Operacao[]; hoje: string;
-}): Plano {
-  const novo = Math.max(0, aporte);
-  const antes = distribuicao(valores, metas);
-  const total = antes.total + novo;
-  const alvo = Object.fromEntries(antes.linhas.map(l => [l.classe, total * l.meta / 100])) as Record<ClasseMeta, number>;
-  let folgaReserva = Math.max(0, ativos.filter(a => a.reserva).reduce((s, a) => s + a.valor, 0) - reservaAlvo);
+export function planRebalance({ ativos: assets, valores: values, metas: targets, aporte: contribution = 0, banda: band = DEFAULT_BAND, reservaAlvo: reserveTarget = 0, operacoes: trades, hoje: today }: {
+  ativos: Sellable[]; valores: Record<TargetClass, number>; metas: Record<TargetClass, number>;
+  aporte?: number; banda?: number; reservaAlvo?: number; operacoes: Trade[]; hoje: string;
+}): Plan {
+  const newItem = Math.max(0, contribution);
+  const before = distributionList(values, targets);
+  const total = before.total + newItem;
+  const target = Object.fromEntries(before.linhas.map(l => [l.classe, total * l.meta / 100])) as Record<TargetClass, number>;
+  let reserveSlack = Math.max(0, assets.filter(a => a.reserva).reduce((s, a) => s + a.valor, 0) - reserveTarget);
 
-  const vendas: VendaPlanejada[] = [];
-  const naoVendido: Plano["naoVendido"] = [];
-  for (const classe of CLASSES_META) {
-    const excesso = (valores[classe] || 0) - alvo[classe];
-    if (!total || excesso / total * 100 <= banda + 1e-9) continue;
-    let resta = excesso;
-    const motivos = new Set<string>();
-    for (const a of ativos.filter(x => x.classe === classe && x.valor > 0).sort(ordem)) {
-      if (resta < 0.01) break;
-      if (a.bloqueio) { motivos.add(a.bloqueio); continue; }
-      let quer = Math.min(resta, a.valor);
-      if (a.reserva && quer > folgaReserva) { quer = folgaReserva; motivos.add("o restante é a sua reserva de emergência"); }
-      if (quer < 0.01) continue;
-      let valor = quer, qtd: number | null = null;
+  const sales: PlannedSale[] = [];
+  const unsold: Plan["naoVendido"] = [];
+  for (const assetClass of TARGET_CLASSES) {
+    const excessAmount = (values[assetClass] || 0) - target[assetClass];
+    if (!total || excessAmount / total * 100 <= band + 1e-9) continue;
+    let rest = excessAmount;
+    const reasons = new Set<string>();
+    for (const a of assets.filter(x => x.classe === assetClass && x.valor > 0).sort(order)) {
+      if (rest < 0.01) break;
+      if (a.bloqueio) { reasons.add(a.bloqueio); continue; }
+      let wants = Math.min(rest, a.valor);
+      if (a.reserva && wants > reserveSlack) { wants = reserveSlack; reasons.add("o restante é a sua reserva de emergência"); }
+      if (wants < 0.01) continue;
+      let amount = wants, qty: number | null = null;
       if (a.unidades != null) {
-        const preco = a.valor / a.unidades;
-        qtd = quer >= a.valor - 0.005 ? a.unidades : a.fracionavel ? +(quer / preco).toFixed(8) : Math.floor(quer / preco + 1e-9);
-        if (!(qtd > 0)) { motivos.add("sobra menos que o preço de uma unidade"); continue; }
-        valor = qtd * preco;
+        const price = a.valor / a.unidades;
+        qty = wants >= a.valor - 0.005 ? a.unidades : a.fracionavel ? +(wants / price).toFixed(8) : Math.floor(wants / price + 1e-9);
+        if (!(qty > 0)) { reasons.add("sobra menos que o preço de uma unidade"); continue; }
+        amount = qty * price;
       }
-      const fracao = valor / a.valor;
-      if (a.reserva) folgaReserva -= valor;
-      resta -= valor;
-      vendas.push({
-        id: a.id, nome: a.nome, classe, valor, qtd, total: fracao > 1 - 1e-6, classeIR: a.classeIR,
-        lucro: a.classeIR != null && a.custo != null ? valor - a.custo * fracao : null, irRetido: a.irRetido * fracao, aviso: a.aviso,
+      const fraction = amount / a.valor;
+      if (a.reserva) reserveSlack -= amount;
+      rest -= amount;
+      sales.push({
+        id: a.id, nome: a.nome, classe: assetClass, valor: amount, qtd: qty, total: fraction > 1 - 1e-6, classeIR: a.classeIR,
+        lucro: a.classeIR != null && a.custo != null ? amount - a.custo * fraction : null, irRetido: a.irRetido * fraction, aviso: a.aviso,
       });
     }
     // sobra de arredondamento (menos de 0,5 p.p.) não é problema
-    if (resta / total * 100 > 0.5) naoVendido.push({ classe, valor: resta, motivo: [...motivos].join("; ") || "não há ativo para vender" });
+    if (rest / total * 100 > 0.5) unsold.push({ classe: assetClass, valor: rest, motivo: [...reasons].join("; ") || "não há ativo para vender" });
   }
 
-  const comIR = vendas.filter(v => v.classeIR != null && v.lucro != null);
-  const impostoAPagar = Math.max(0, impostoDasVendas(operacoes, comIR.map(v => ({ ativo: v.id, classe: v.classeIR!, qtd: v.qtd!, valor: v.valor })), hoje));
-  const vendido = vendas.reduce((s, v) => s + v.valor, 0);
-  const caixa = Math.max(0, vendido - impostoAPagar + novo);
+  const withTax = sales.filter(v => v.classeIR != null && v.lucro != null);
+  const taxToPay = Math.max(0, salesTax(trades, withTax.map(v => ({ ativo: v.id, classe: v.classeIR!, qtd: v.qtd!, valor: v.valor })), today));
+  const sold = sales.reduce((s, v) => s + v.valor, 0);
+  const cash = Math.max(0, sold - taxToPay + newItem);
 
   // o dinheiro vai para quem está abaixo da meta, na proporção da falta; o que passar disso segue as metas
-  const sobrou = Object.fromEntries(CLASSES_META.map(c => [c, (valores[c] || 0) - vendas.filter(v => v.classe === c).reduce((s, v) => s + v.valor, 0)])) as Record<ClasseMeta, number>;
-  const falta = Object.fromEntries(CLASSES_META.map(c => [c, Math.max(0, alvo[c] - sobrou[c])])) as Record<ClasseMeta, number>;
-  const somaFalta = CLASSES_META.reduce((s, c) => s + falta[c], 0);
-  const compras = antes.linhas.map(l => ({
+  const leftover = Object.fromEntries(TARGET_CLASSES.map(c => [c, (values[c] || 0) - sales.filter(v => v.classe === c).reduce((s, v) => s + v.valor, 0)])) as Record<TargetClass, number>;
+  const missingAmount = Object.fromEntries(TARGET_CLASSES.map(c => [c, Math.max(0, target[c] - leftover[c])])) as Record<TargetClass, number>;
+  const missingSum = TARGET_CLASSES.reduce((s, c) => s + missingAmount[c], 0);
+  const purchases = before.linhas.map(l => ({
     classe: l.classe,
-    valor: somaFalta >= caixa ? (somaFalta ? caixa * falta[l.classe] / somaFalta : 0) : falta[l.classe] + (caixa - somaFalta) * l.meta / 100,
+    valor: missingSum >= cash ? (missingSum ? cash * missingAmount[l.classe] / missingSum : 0) : missingAmount[l.classe] + (cash - missingSum) * l.meta / 100,
   }));
-  const depois = distribuicao(Object.fromEntries(compras.map(c => [c.classe, sobrou[c.classe] + c.valor])) as Record<ClasseMeta, number>, metas);
+  const after = distributionList(Object.fromEntries(purchases.map(c => [c.classe, leftover[c.classe] + c.valor])) as Record<TargetClass, number>, targets);
 
-  const mes = hoje.slice(0, 7);
-  const jaVendido = processar(operacoes).realizados.filter(r => r.classe === "acao" && !r.dayTrade && r.data.startsWith(mes)).reduce((s, r) => s + r.venda, 0);
-  const acoes = vendas.filter(v => v.classeIR === "acao");
-  const totalAcoes = jaVendido + acoes.reduce((s, v) => s + v.valor, 0);
-  const avisoIsencao = impostoAPagar > 0 && totalAcoes > LIMITE_ACOES && acoes.reduce((s, v) => s + (v.lucro ?? 0), 0) > 0
-    ? `As vendas de ações somariam R$ ${Math.round(totalAcoes).toLocaleString("pt-BR")} no mês, acima da isenção de R$ 20 mil. Dividir as vendas em mais de um mês pode reduzir o IR.` : null;
+  const month = today.slice(0, 7);
+  const alreadySold = handle(trades).realizados.filter(r => r.classe === "acao" && !r.dayTrade && r.data.startsWith(month)).reduce((s, r) => s + r.venda, 0);
+  const stocks = sales.filter(v => v.classeIR === "acao");
+  const stocksTotal = alreadySold + stocks.reduce((s, v) => s + v.valor, 0);
+  const exemptionNotice = taxToPay > 0 && stocksTotal > STOCKS_LIMIT && stocks.reduce((s, v) => s + (v.lucro ?? 0), 0) > 0
+    ? `As vendas de ações somariam R$ ${Math.round(stocksTotal).toLocaleString("pt-BR")} no mês, acima da isenção de R$ 20 mil. Dividir as vendas em mais de um mês pode reduzir o IR.` : null;
 
   return {
-    vendas, compras, vendido, impostoAPagar, irRetido: vendas.reduce((s, v) => s + v.irRetido, 0),
-    semIR: vendas.filter(v => v.classeIR != null && v.lucro == null).map(v => v.nome),
-    caixa, antes, depois, naoVendido, avisoIsencao,
-    aporteSemVender: antes.linhas.reduce((s, l) => s + l.falta, 0),
+    vendas: sales, compras: purchases, vendido: sold, impostoAPagar: taxToPay, irRetido: sales.reduce((s, v) => s + v.irRetido, 0),
+    semIR: sales.filter(v => v.classeIR != null && v.lucro == null).map(v => v.nome),
+    caixa: cash, antes: before, depois: after, naoVendido: unsold, avisoIsencao: exemptionNotice,
+    aporteSemVender: before.linhas.reduce((s, l) => s + l.falta, 0),
   };
 }

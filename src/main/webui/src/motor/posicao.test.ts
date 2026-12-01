@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { serieDaPosicao, ativosComOperacao } from "./posicao";
-import type { Operacao, Provento } from "./operacoes";
+import { positionSeries, assetsWithTrades } from "./posicao";
+import type { Trade, Dividend } from "./operacoes";
 
-const compra = (id: string, data: string, qtd: number, preco: number, extra: Partial<Operacao> = {}): Operacao =>
-  ({ id, data, tipo: "compra", classe: "acao", ativo: "PETR4", qtd, preco, ...extra });
-const venda = (id: string, data: string, qtd: number, preco: number): Operacao =>
-  ({ id, data, tipo: "venda", classe: "acao", ativo: "PETR4", qtd, preco });
+const purchase = (id: string, data: string, qty: number, price: number, extra: Partial<Trade> = {}): Trade =>
+  ({ id, data, tipo: "compra", classe: "acao", ativo: "PETR4", qtd: qty, preco: price, ...extra });
+const sale = (id: string, data: string, qty: number, price: number): Trade =>
+  ({ id, data, tipo: "venda", classe: "acao", ativo: "PETR4", qtd: qty, preco: price });
 
 describe("serieDaPosicao", () => {
   it("acompanha quantidade, valor aplicado, saldo e proventos dia a dia", () => {
-    const ops = [compra("1", "2026-01-05", 10, 10), venda("2", "2026-01-08", 4, 12)];
-    const proventos: Provento[] = [{ id: "p", data: "2026-01-06", ativo: "PETR4", tipo: "dividendo", valor: 5 }];
-    const fech = [
+    const ops = [purchase("1", "2026-01-05", 10, 10), sale("2", "2026-01-08", 4, 12)];
+    const dividends: Dividend[] = [{ id: "p", data: "2026-01-06", ativo: "PETR4", tipo: "dividendo", valor: 5 }];
+    const closing = [
       { data: "2026-01-02", fechamento: 9 },   // antes da primeira compra: fica fora
       { data: "2026-01-05", fechamento: 11 },
       { data: "2026-01-06", fechamento: 12 },
       { data: "2026-01-08", fechamento: 13 },
     ];
-    const s = serieDaPosicao(ops, proventos, fech, "PETR4");
+    const s = positionSeries(ops, dividends, closing, "PETR4");
     expect(s.map(p => p.data)).toEqual(["2026-01-05", "2026-01-06", "2026-01-08"]);
     expect(s[0]).toMatchObject({ qtd: 10, custo: 100, pm: 10, saldo: 110, proventos: 0 });
     expect(s[1]).toMatchObject({ qtd: 10, custo: 100, proventos: 5, descontado: 95, pmComProventos: 9.5, saldo: 120 });
@@ -26,17 +26,17 @@ describe("serieDaPosicao", () => {
   });
 
   it("sem operações do ativo, não há série", () => {
-    expect(serieDaPosicao([compra("1", "2026-01-05", 10, 10)], [], [{ data: "2026-01-05", fechamento: 11 }], "VALE3")).toEqual([]);
+    expect(positionSeries([purchase("1", "2026-01-05", 10, 10)], [], [{ data: "2026-01-05", fechamento: 11 }], "VALE3")).toEqual([]);
   });
 });
 
 describe("ativosComOperacao", () => {
   it("lista quem ainda está na carteira antes dos que já saíram", () => {
-    const ops = [compra("1", "2026-01-05", 10, 10), compra("2", "2026-01-06", 3, 5, { ativo: "VALE3" }),
-      venda("3", "2026-02-01", 3, 6, ), { ...venda("4", "2026-02-02", 3, 6), ativo: "VALE3" }];
-    const lista = ativosComOperacao(ops);
-    expect(lista.map(a => a.ativo)).toEqual(["PETR4", "VALE3"]);
-    expect(lista[0].qtd).toBe(10 - 3);
-    expect(lista[1].qtd).toBe(0);
+    const ops = [purchase("1", "2026-01-05", 10, 10), purchase("2", "2026-01-06", 3, 5, { ativo: "VALE3" }),
+      sale("3", "2026-02-01", 3, 6, ), { ...sale("4", "2026-02-02", 3, 6), ativo: "VALE3" }];
+    const list = assetsWithTrades(ops);
+    expect(list.map(a => a.ativo)).toEqual(["PETR4", "VALE3"]);
+    expect(list[0].qtd).toBe(10 - 3);
+    expect(list[1].qtd).toBe(0);
   });
 });

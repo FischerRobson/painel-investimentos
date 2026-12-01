@@ -2,10 +2,10 @@
 // operações: lançar acrescenta, estornar acrescenta um estorno (nada é editado ou apagado, o servidor recusa). Cada mudança
 // recalcula, na mesma gravação, as listas da carteira (acoesFiis, cripto, rendaFixa e moedas) dos ativos que têm operações,
 // então a foto diária e a página Carteira continuam lendo as listas de sempre. Ativos sem operações ficam como estão.
-import { carteiraStore, usePortfolio, type DocCarteira, type Moeda } from "./carteira";
+import { portfolioStore, usePortfolio, type PortfolioDoc, type CurrencyHolding } from "./carteira";
 import {
-  estorno, governados, moedasDaCarteira, quantidadesDaCarteira, titulosDaCarteira, valorDaOperacao, valorPresenteAntes,
-  type Operacao, type Provento, type TituloRF,
+  reversal, governed, portfolioCurrencies, portfolioQuantities, portfolioBonds, tradeAmount, presentValueBefore,
+  type Trade, type Dividend, type FixedIncomeHolding,
 } from "../motor";
 import { newId } from "./newId";
 import { todayIso } from "./todayIso";
@@ -13,67 +13,67 @@ import { todayIso } from "./todayIso";
 type Pos = { t: string; q: number };
 
 // Mantém a ordem de antes, troca o que vem das operações e põe os novos no fim
-function junta<T>(lista: T[], chave: (x: T) => string, governado: Set<string>, calculado: Map<string, T>): T[] {
-  const out: T[] = [], postos = new Set<string>();
-  for (const x of lista) {
-    const k = chave(x);
-    if (!governado.has(k)) out.push(x);
-    else if (calculado.has(k) && !postos.has(k)) { out.push(calculado.get(k)!); postos.add(k); }
+function join<T>(list: T[], key: (x: T) => string, governedItem: Set<string>, calculated: Map<string, T>): T[] {
+  const out: T[] = [], posts = new Set<string>();
+  for (const x of list) {
+    const k = key(x);
+    if (!governedItem.has(k)) out.push(x);
+    else if (calculated.has(k) && !posts.has(k)) { out.push(calculated.get(k)!); posts.add(k); }
   }
-  for (const [k, v] of calculado) if (!postos.has(k)) out.push(v);
+  for (const [k, v] of calculated) if (!posts.has(k)) out.push(v);
   return out;
 }
 
-export function comOperacoes(doc: DocCarteira, operacoes: Operacao[]): DocCarteira {
-  const g = governados(operacoes);
-  const { acoesFiis, cripto } = quantidadesDaCarteira(operacoes);
-  const pos = (alvo: Record<string, number>) => new Map(Object.entries(alvo).filter(([, q]) => q > 0).map(([t, q]) => [t, { t, q }]));
+export function withTrades(doc: PortfolioDoc, trades: Trade[]): PortfolioDoc {
+  const g = governed(trades);
+  const { acoesFiis: stocksAndFiis, cripto: crypto } = portfolioQuantities(trades);
+  const position = (target: Record<string, number>) => new Map(Object.entries(target).filter(([, q]) => q > 0).map(([t, q]) => [t, { t, q }]));
   return {
-    ...doc, operacoes,
-    acoesFiis: junta((doc.acoesFiis ?? []) as Pos[], p => p.t, g.rv, pos(acoesFiis)),
-    cripto: junta((doc.cripto ?? []) as Pos[], p => p.t, g.rv, pos(cripto)),
-    rendaFixa: junta((doc.rendaFixa ?? []) as TituloRF[], t => t.id, g.rf, new Map(titulosDaCarteira(operacoes).map(t => [t.id, t]))),
-    moedas: junta((doc.moedas ?? []) as Moeda[], m => m.c, g.moedas, new Map(Object.entries(moedasDaCarteira(operacoes)).map(([c, q]) => [c, { c, q }]))),
+    ...doc, operacoes: trades,
+    acoesFiis: join((doc.acoesFiis ?? []) as Pos[], p => p.t, g.rv, position(stocksAndFiis)),
+    cripto: join((doc.cripto ?? []) as Pos[], p => p.t, g.rv, position(crypto)),
+    rendaFixa: join((doc.rendaFixa ?? []) as FixedIncomeHolding[], t => t.id, g.rf, new Map(portfolioBonds(trades).map(t => [t.id, t]))),
+    moedas: join((doc.moedas ?? []) as CurrencyHolding[], m => m.c, g.moedas, new Map(Object.entries(portfolioCurrencies(trades)).map(([c, q]) => [c, { c, q }]))),
   };
 }
 
-const arred2 = (v: number) => Math.round(v * 100) / 100;
+const round2 = (v: number) => Math.round(v * 100) / 100;
 
 // Compra e venda guardam o valor em reais e o valor presente da posição (logo antes) se a página não informou
-export function completar(o: Operacao, ops: Operacao[]): Operacao {
+export function complete(o: Trade, ops: Trade[]): Trade {
   if (o.tipo !== "compra" && o.tipo !== "venda") return o;
-  return { ...o, valor: o.valor ?? arred2(valorDaOperacao(o)), valorPresente: o.valorPresente ?? (o.inicial ? 0 : valorPresenteAntes(ops, o)) };
+  return { ...o, valor: o.valor ?? round2(tradeAmount(o)), valorPresente: o.valorPresente ?? (o.inicial ? 0 : presentValueBefore(ops, o)) };
 }
 
-export const operacoesStore = {
+export const tradesStore = {
   // Acrescenta operações (na ordem dada; cada uma vê as anteriores para o valor presente)
-  lancar(...novas: Operacao[]): void {
-    carteiraStore.atualizar(d => {
+  lancar(...newOnes: Trade[]): void {
+    portfolioStore.atualizar(d => {
       let ops = d.operacoes ?? [];
       // registrado aqui é só para a tela: o servidor grava a hora dele
-      for (const o of novas) ops = [...ops, { ...completar(o, ops), registrado: new Date().toISOString() }];
-      return comOperacoes(d, ops);
+      for (const o of newOnes) ops = [...ops, { ...complete(o, ops), registrado: new Date().toISOString() }];
+      return withTrades(d, ops);
     });
   },
-  estornar(o: Operacao, motivo?: string): void {
-    carteiraStore.atualizar(d => comOperacoes(d, [...(d.operacoes ?? []), { ...estorno(o, { id: newId(), data: todayIso(), motivo }), registrado: new Date().toISOString() }]));
+  estornar(o: Trade, reason?: string): void {
+    portfolioStore.atualizar(d => withTrades(d, [...(d.operacoes ?? []), { ...reversal(o, { id: newId(), data: todayIso(), motivo: reason }), registrado: new Date().toISOString() }]));
   },
   // Converte os títulos antigos (idempotente: olha o documento do momento)
   migrarTitulos(): void {
-    const d = carteiraStore.get().doc;
-    if (!d || !aplicacoesDosTitulosAntigos(d).length) return;
-    carteiraStore.atualizar(doc => comOperacoes(doc, [...(doc.operacoes ?? []), ...aplicacoesDosTitulosAntigos(doc)]));
+    const d = portfolioStore.get().doc;
+    if (!d || !investmentsFromLegacyBonds(d).length) return;
+    portfolioStore.atualizar(doc => withTrades(doc, [...(doc.operacoes ?? []), ...investmentsFromLegacyBonds(doc)]));
   },
-  mudarProventos(fn: (ps: Provento[]) => Provento[]): void {
-    carteiraStore.atualizar(d => ({ ...d, proventos: fn(d.proventos ?? []) }));
+  mudarProventos(fn: (ps: Dividend[]) => Dividend[]): void {
+    portfolioStore.atualizar(d => ({ ...d, proventos: fn(d.proventos ?? []) }));
   },
 };
 
 // Títulos de renda fixa de antes das operações viram uma aplicação (saldo inicial) com os mesmos dados: nada se perde, e
 // daí em diante o título só muda por resgate. Devolve as operações a acrescentar (vazio se não há o que migrar).
-export function aplicacoesDosTitulosAntigos(doc: DocCarteira): Operacao[] {
-  const g = governados(doc.operacoes ?? []);
-  return ((doc.rendaFixa ?? []) as TituloRF[])
+export function investmentsFromLegacyBonds(doc: PortfolioDoc): Trade[] {
+  const g = governed(doc.operacoes ?? []);
+  return ((doc.rendaFixa ?? []) as FixedIncomeHolding[])
     .filter(t => !g.rf.has(t.id) && /^[A-Za-z0-9^=\-._]{1,40}$/.test(t.id))
     .map(t => ({
       id: ("rf-" + t.id).slice(0, 40), data: t.data, tipo: "aplicacao", classe: "rf", ativo: t.id, qtd: t.aplicado, valor: t.aplicado,

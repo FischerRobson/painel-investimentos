@@ -1,32 +1,32 @@
 import { useCallback, useState } from "react";
 import { store } from "./store";
-import { carteiraStore, usePortfolio } from "./carteira";
+import { portfolioStore, usePortfolio } from "./carteira";
 
-type Mudanca<T> = Partial<T> | ((atual: T) => T);
-const aplicar = <T extends object>(atual: T, m: Mudanca<T>): T => typeof m === "function" ? m(atual) : { ...atual, ...m };
+type Change<T> = Partial<T> | ((current: T) => T);
+const apply = <T extends object>(current: T, m: Change<T>): T => typeof m === "function" ? m(current) : { ...current, ...m };
 
-export function usePreference<T extends object>(chave: string, padrao: T): [T, (m: Mudanca<T>) => void] {
-  const [valor, setValor] = useState<T>(() => ({ ...padrao, ...store.json<Partial<T>>(chave, {}) }));
-  const mudar = useCallback((m: Mudanca<T>) => {
-    setValor(atual => {
-      const novo = aplicar(atual, m);
-      store.set(chave, JSON.stringify(novo));
-      return novo;
+export function usePreference<T extends object>(key: string, fallback: T): [T, (m: Change<T>) => void] {
+  const [amount, setAmount] = useState<T>(() => ({ ...fallback, ...store.json<Partial<T>>(key, {}) }));
+  const change = useCallback((m: Change<T>) => {
+    setAmount(current => {
+      const newItem = apply(current, m);
+      store.set(key, JSON.stringify(newItem));
+      return newItem;
     });
-  }, [chave]);
-  return [valor, mudar];
+  }, [key]);
+  return [amount, change];
 }
 
 // null enquanto a carteira não carregou
-export function usePortfolioPreference<T extends object>(chave: string, padrao: T): [T | null, (m: Mudanca<T>) => void] {
+export function usePortfolioPreference<T extends object>(key: string, fallback: T): [T | null, (m: Change<T>) => void] {
   const { doc } = usePortfolio();
-  const valor = doc ? { ...padrao, ...((doc.preferencias?.[chave] ?? {}) as Partial<T>) } : null;
-  const mudar = useCallback((m: Mudanca<T>) => {
-    carteiraStore.atualizar(d => {
-      const atual = { ...padrao, ...((d.preferencias?.[chave] ?? {}) as Partial<T>) };
-      return { ...d, preferencias: { ...(d.preferencias ?? {}), [chave]: aplicar(atual, m) } };
+  const amount = doc ? { ...fallback, ...((doc.preferencias?.[key] ?? {}) as Partial<T>) } : null;
+  const change = useCallback((m: Change<T>) => {
+    portfolioStore.atualizar(d => {
+      const current = { ...fallback, ...((d.preferencias?.[key] ?? {}) as Partial<T>) };
+      return { ...d, preferencias: { ...(d.preferencias ?? {}), [key]: apply(current, m) } };
     });
     // padrao é um literal fixo de cada ferramenta: a dependência fica só na chave
-  }, [chave]);
-  return [valor, mudar];
+  }, [key]);
+  return [amount, change];
 }

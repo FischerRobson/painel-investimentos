@@ -3,7 +3,7 @@ import { Chart, type ChartConfiguration } from "chart.js";
 
 type Config = ChartConfiguration<"line"> | ChartConfiguration<"bar"> | ChartConfiguration<"doughnut"> | ChartConfiguration<"radar">;
 
-export function ChartCanvas({ config, deps, rotulo, aoCriar, onMouseLeave }: {
+export function ChartCanvas({ config, deps, rotulo: label, aoCriar: handleCreate, onMouseLeave }: {
   config: (canvas: HTMLCanvasElement) => Config | null;
   deps: unknown[];
   rotulo?: string;
@@ -11,28 +11,28 @@ export function ChartCanvas({ config, deps, rotulo, aoCriar, onMouseLeave }: {
   onMouseLeave?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const tema = useTema();
+  const theme = useTheme();
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const cfg = config(canvas);
     if (!cfg) return;
     const ch = new Chart(canvas, cfg as ChartConfiguration);
-    aoCriar?.(ch);
-    return () => { aoCriar?.(null); ch.destroy(); };
+    handleCreate?.(ch);
+    return () => { handleCreate?.(null); ch.destroy(); };
     // recria só quando os dados (deps) ou o tema mudam; config é uma função nova a cada render
-  }, [...deps, tema]);
-  return <canvas ref={ref} aria-label={rotulo} onMouseLeave={onMouseLeave} />;
+  }, [...deps, theme]);
+  return <canvas ref={ref} aria-label={label} onMouseLeave={onMouseLeave} />;
 }
 
-function useTema(): string {
-  const [tema, setTema] = useState(() => escuro() ? "escuro" : "claro");
+function useTheme(): string {
+  const [theme, setTheme] = useState(() => dark() ? "escuro" : "claro");
   useEffect(() => {
     const mq = matchMedia("(prefers-color-scheme: dark)");
-    const fn = () => setTema(mq.matches ? "escuro" : "claro");
+    const fn = () => setTheme(mq.matches ? "escuro" : "claro");
     mq.addEventListener("change", fn);
     return () => mq.removeEventListener("change", fn);
   }, []);
-  return tema;
+  return theme;
 }
-const escuro = () => typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
+const dark = () => typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;

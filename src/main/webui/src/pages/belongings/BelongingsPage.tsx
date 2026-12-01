@@ -2,83 +2,83 @@
 import { useEffect, useRef, useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { big, money, pct, signCls } from "../../lib/formato";
-import { carteiraStore, usePortfolio, type Bem } from "../../lib/carteira";
-import { bemNome, comPreco, fipeGet, useBelongingPrices, type PrecoFipe } from "../../lib/bens";
-import { configLinha, css } from "../../lib/graficos";
+import { portfolioStore, usePortfolio, type Belonging } from "../../lib/carteira";
+import { belongingName, withPrice, fipeGet, useBelongingPrices, type FipePrice } from "../../lib/bens";
+import { lineChartConfig, css } from "../../lib/graficos";
 import { ChartCanvas } from "../../components/ChartCanvas";
 import { PortfolioError } from "../../components/PortfolioError";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
-const FIPE_TIPOS: Record<string, string> = { cars: "Carro", motorcycles: "Moto", trucks: "Caminhão" };
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const FIPE_TYPES: Record<string, string> = { cars: "Carro", motorcycles: "Moto", trucks: "Caminhão" };
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-type Opcao = { code: string; name: string };
+type Option = { code: string; name: string };
 type Select = { type: string; brand: string; model: string; year: string };
 
 // "outubro de 2026" -> número ordenável; "out/26"
-const mesKey = (m: string) => { const [nome, , ano] = m.split(" "); return Number(ano) * 12 + MESES.indexOf(nome); };
-const mesCurto = (m: string) => { const [nome, , ano] = m.split(" "); return nome.slice(0, 3) + "/" + String(ano).slice(2); };
+const monthKey = (m: string) => { const [name, , year] = m.split(" "); return Number(year) * 12 + MONTHS.indexOf(name); };
+const shortMonth = (m: string) => { const [name, , year] = m.split(" "); return name.slice(0, 3) + "/" + String(year).slice(2); };
 
 // Variação entre o primeiro e o último mês: "+R$ 1.300,00 (+1,77%) desde set/26"
 function PriceChange({ h }: { h: { month: string; price: number }[] }) {
   if (h.length < 2) return null;
   const a = h[0].price, z = h[h.length - 1].price, d = z - a;
-  return <><span className={signCls(d)}>{d > 0 ? "+" : d < 0 ? "−" : ""}{money(Math.abs(d))} ({pct((z / a - 1) * 100)})</span> desde {mesCurto(h[0].month)}</>;
+  return <><span className={signCls(d)}>{d > 0 ? "+" : d < 0 ? "−" : ""}{money(Math.abs(d))} ({pct((z / a - 1) * 100)})</span> desde {shortMonth(h[0].month)}</>;
 }
 
 export function BelongingsPage() {
   usePageTitle("Bens");
-  const carteira = usePortfolio();
-  const bens = carteira.doc?.bens ?? [];
-  const { valor, erro: bensErr, guardar } = useBelongingPrices();
+  const portfolio = usePortfolio();
+  const belongings = portfolio.doc?.bens ?? [];
+  const { valor: amount, erro: belongingsError, guardar: keep } = useBelongingPrices();
 
-  if (carteira.erro) return <PortfolioError msg={carteira.erro} />;
-  const total = bens.reduce((a, b) => a + (valor(b) || 0), 0);
+  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  const total = belongings.reduce((a, b) => a + (amount(b) || 0), 0);
 
-  const salvar = (sel: Select, r: PrecoFipe, apelido: string) => {
-    const b = comPreco({ id: Date.now().toString(36), ...sel, apelido: apelido.trim() || null }, r);
-    guardar(b.id, r);
-    carteiraStore.atualizar(d => ({ ...d, bens: [...(d.bens ?? []), b] }));
+  const save = (sel: Select, r: FipePrice, nickname: string) => {
+    const b = withPrice({ id: Date.now().toString(36), ...sel, apelido: nickname.trim() || null }, r);
+    keep(b.id, r);
+    portfolioStore.atualizar(d => ({ ...d, bens: [...(d.bens ?? []), b] }));
   };
-  const remover = (b: Bem) => {
-    if (!confirm(`Remover "${bemNome(b)}" dos seus bens?`)) return;
-    carteiraStore.atualizar(d => ({ ...d, bens: (d.bens ?? []).filter(x => x.id !== b.id) }));
+  const remove = (b: Belonging) => {
+    if (!confirm(`Remover "${belongingName(b)}" dos seus bens?`)) return;
+    portfolioStore.atualizar(d => ({ ...d, bens: (d.bens ?? []).filter(x => x.id !== b.id) }));
   };
 
   return <>
-    <FipeLookup bens={bens} podeSalvar={!!carteira.doc} onSalvar={salvar} />
+    <FipeLookup bens={belongings} podeSalvar={!!portfolio.doc} onSalvar={save} />
     <div className="panel">
       <div className="w-head"><div>
         <h2>Meus bens</h2>
         <div className="hint" style={{ margin: 0 }}>Entram no patrimônio total da Carteira, separados dos investimentos. O painel guarda o valor FIPE de cada mês, então o gráfico de desvalorização cresce com o tempo.</div>
       </div></div>
-      {bensErr && <div className="err" style={{ marginTop: 8 }}>{bensErr}</div>}
-      {bens.length
-        ? <Tiles><Tile label="Total em bens" value={money(total)} detail={<>{bens.length} {bens.length === 1 ? "veículo" : "veículos"}</>} /></Tiles>
-        : carteira.doc && <div className="hint" style={{ marginTop: 8 }}>Nenhum bem salvo ainda. Consulte um veículo acima e clique em "Salvar nos meus bens".</div>}
+      {belongingsError && <div className="err" style={{ marginTop: 8 }}>{belongingsError}</div>}
+      {belongings.length
+        ? <Tiles><Tile label="Total em bens" value={money(total)} detail={<>{belongings.length} {belongings.length === 1 ? "veículo" : "veículos"}</>} /></Tiles>
+        : portfolio.doc && <div className="hint" style={{ marginTop: 8 }}>Nenhum bem salvo ainda. Consulte um veículo acima e clique em "Salvar nos meus bens".</div>}
     </div>
     <div className="grid">
-      {bens.map(b => {
-        const h = Object.entries(b.hist || {}).map(([month, price]) => ({ month, price })).sort((x, y) => mesKey(x.month) - mesKey(y.month));
-        const pontos = h.map(({ month, price }) => { const k = mesKey(month); return { x: new Date(Math.floor(k / 12), k % 12, 15).getTime(), y: price }; });
+      {belongings.map(b => {
+        const h = Object.entries(b.hist || {}).map(([month, price]) => ({ month, price })).sort((x, y) => monthKey(x.month) - monthKey(y.month));
+        const points = h.map(({ month, price }) => { const k = monthKey(month); return { x: new Date(Math.floor(k / 12), k % 12, 15).getTime(), y: price }; });
         return (
           <div className="card" key={b.id}>
             <div className="card-head">
               <div style={{ minWidth: 0 }}>
-                <div className="tk" style={{ fontSize: 16 }}>{bemNome(b)} <span className="badge">{FIPE_TIPOS[b.type] || ""}</span></div>
+                <div className="tk" style={{ fontSize: 16 }}>{belongingName(b)} <span className="badge">{FIPE_TYPES[b.type] || ""}</span></div>
                 <div className="name" title={b.info?.model || ""}>{b.info?.brand || ""} · {b.info?.model || ""}</div>
                 <div className="name muted">{String(b.info?.modelYear || "")} · {b.info?.fuel || ""} · FIPE {b.info?.codeFipe || ""}</div>
               </div>
               <div style={{ display: "flex", alignItems: "flex-start" }}>
-                <div><div className="price">{money(valor(b))}</div><div className="chg muted">{b.last?.month || ""}</div></div>
-                <IconButton title="Remover" aria-label={`Remover ${bemNome(b)}`} onClick={() => remover(b)}>×</IconButton>
+                <div><div className="price">{money(amount(b))}</div><div className="chg muted">{b.last?.month || ""}</div></div>
+                <IconButton title="Remover" aria-label={`Remover ${belongingName(b)}`} onClick={() => remove(b)}>×</IconButton>
               </div>
             </div>
             {h.length > 1 && (
               <div className="mini">
-                <ChartCanvas deps={[JSON.stringify(pontos)]} config={canvas => configLinha(canvas, [{ data: pontos, color: css("--s1") }], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v) })} />
+                <ChartCanvas deps={[JSON.stringify(points)]} config={canvas => lineChartConfig(canvas, [{ data: points, color: css("--s1") }], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v) })} />
               </div>
             )}
             <div className="status">{h.length > 1 ? <>Variação: <PriceChange h={h} /></> : "Ainda sem histórico suficiente."}</div>
@@ -89,50 +89,50 @@ export function BelongingsPage() {
   </>;
 }
 
-function FipeLookup({ bens, podeSalvar, onSalvar }: { bens: Bem[]; podeSalvar: boolean; onSalvar: (s: Select, r: PrecoFipe, apelido: string) => void }) {
+function FipeLookup({ bens: belongings, podeSalvar: canSave, onSalvar: onSave }: { bens: Belonging[]; podeSalvar: boolean; onSalvar: (s: Select, r: FipePrice, nickname: string) => void }) {
   const [sel, setSel] = useState<Select>({ type: "cars", brand: "", model: "", year: "" });
-  const [listas, setListas] = useState<{ brands?: Opcao[]; models?: Opcao[]; years?: Opcao[] }>({});
-  const [resultado, setResultado] = useState<PrecoFipe | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const [filtro, setFiltro] = useState("");
-  const [apelido, setApelido] = useState("");
+  const [lists, setLists] = useState<{ brands?: Option[]; models?: Option[]; years?: Option[] }>({});
+  const [result, setResult] = useState<FipePrice | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [nickname, setNickname] = useState("");
 
   // Cada etapa busca a lista da seguinte; a mais recente vence se o usuário trocar rápido
-  const pedido = useRef(0);
-  async function etapa<T>(fn: () => Promise<T>, aplicar: (v: T) => void) {
-    const n = ++pedido.current;
-    setErro(null); setOcupado(true);
-    try { const v = await fn(); if (n === pedido.current) aplicar(v); }
-    catch (e) { if (n === pedido.current) setErro((e as Error).message); }
-    if (n === pedido.current) setOcupado(false);
+  const requested = useRef(0);
+  async function step<T>(fn: () => Promise<T>, apply: (v: T) => void) {
+    const n = ++requested.current;
+    setError(null); setBusy(true);
+    try { const v = await fn(); if (n === requested.current) apply(v); }
+    catch (e) { if (n === requested.current) setError((e as Error).message); }
+    if (n === requested.current) setBusy(false);
   }
-  const carregarMarcas = (type: string) => etapa(() => fipeGet<Opcao[]>("brands", { type }), brands => setListas({ brands }));
-  useEffect(() => { void carregarMarcas("cars"); }, []);
+  const loadBrands = (type: string) => step(() => fipeGet<Option[]>("brands", { type }), brands => setLists({ brands }));
+  useEffect(() => { void loadBrands("cars"); }, []);
 
-  const onTipo = (type: string) => { setSel({ type, brand: "", model: "", year: "" }); setResultado(null); setListas({}); setFiltro(""); void carregarMarcas(type); };
-  const onMarca = (brand: string) => {
+  const onType = (type: string) => { setSel({ type, brand: "", model: "", year: "" }); setResult(null); setLists({}); setFilter(""); void loadBrands(type); };
+  const onBrand = (brand: string) => {
     const s = { ...sel, brand, model: "", year: "" };
-    setSel(s); setResultado(null); setFiltro(""); setListas(l => ({ brands: l.brands }));
-    if (brand) void etapa(() => fipeGet<Opcao[]>("models", { type: s.type, brand }), models => setListas(l => ({ brands: l.brands, models })));
+    setSel(s); setResult(null); setFilter(""); setLists(l => ({ brands: l.brands }));
+    if (brand) void step(() => fipeGet<Option[]>("models", { type: s.type, brand }), models => setLists(l => ({ brands: l.brands, models })));
   };
-  const onModelo = (model: string) => {
+  const onModel = (model: string) => {
     const s = { ...sel, model, year: "" };
-    setSel(s); setResultado(null); setListas(l => ({ ...l, years: undefined }));
-    if (model) void etapa(() => fipeGet<Opcao[]>("years", { type: s.type, brand: s.brand, model }), years => setListas(l => ({ ...l, years })));
+    setSel(s); setResult(null); setLists(l => ({ ...l, years: undefined }));
+    if (model) void step(() => fipeGet<Option[]>("years", { type: s.type, brand: s.brand, model }), years => setLists(l => ({ ...l, years })));
   };
-  const onAno = (year: string) => {
+  const onYear = (year: string) => {
     const s = { ...sel, year };
-    setSel(s); setResultado(null);
-    if (year) void etapa(() => fipeGet<PrecoFipe>("price", s), setResultado);
+    setSel(s); setResult(null);
+    if (year) void step(() => fipeGet<FipePrice>("price", s), setResult);
   };
 
-  const termos = filtro.toLowerCase().split(/\s+/).filter(Boolean);
-  const modelos = (listas.models || []).filter(m => termos.every(t => m.name.toLowerCase().includes(t)));
-  const jaSalvo = resultado && bens.some(b => b.type === sel.type && b.brand === sel.brand && b.model === sel.model && b.year === sel.year);
-  const opcoes = (lista: Opcao[] | undefined, ph: string) => <>
+  const termList = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const models = (lists.models || []).filter(m => termList.every(t => m.name.toLowerCase().includes(t)));
+  const alreadySaved = result && belongings.some(b => b.type === sel.type && b.brand === sel.brand && b.model === sel.model && b.year === sel.year);
+  const options = (list: Option[] | undefined, ph: string) => <>
     <option value="">{ph}</option>
-    {(lista || []).map(o => <option key={o.code} value={o.code}>{o.name}</option>)}
+    {(list || []).map(o => <option key={o.code} value={o.code}>{o.name}</option>)}
   </>;
 
   return (
@@ -140,30 +140,30 @@ function FipeLookup({ bens, podeSalvar, onSalvar }: { bens: Bem[]; podeSalvar: b
       <h2>Consultar tabela FIPE</h2>
       <div className="hint">Escolha o veículo. O valor é o da tabela FIPE do mês (fonte: parallelum.com.br).</div>
       <div className="w-add rf-form fipe-form">
-        <label>Tipo<Select value={sel.type} onChange={e => onTipo(e.target.value)}>
-          {Object.entries(FIPE_TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <label>Tipo<Select value={sel.type} onChange={e => onType(e.target.value)}>
+          {Object.entries(FIPE_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select></label>
-        <label>Marca<Select value={sel.brand} disabled={!listas.brands} onChange={e => onMarca(e.target.value)}>{opcoes(listas.brands, "Escolha a marca")}</Select></label>
-        <label>Modelo <Input placeholder="filtrar (ex.: onix 1.0)" disabled={!listas.models} value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Filtrar modelos" />
-          <Select value={sel.model} disabled={!listas.models} onChange={e => onModelo(e.target.value)}>
-            {opcoes(modelos, listas.models ? `Escolha o modelo (${modelos.length})` : "Escolha a marca antes")}
+        <label>Marca<Select value={sel.brand} disabled={!lists.brands} onChange={e => onBrand(e.target.value)}>{options(lists.brands, "Escolha a marca")}</Select></label>
+        <label>Modelo <Input placeholder="filtrar (ex.: onix 1.0)" disabled={!lists.models} value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filtrar modelos" />
+          <Select value={sel.model} disabled={!lists.models} onChange={e => onModel(e.target.value)}>
+            {options(models, lists.models ? `Escolha o modelo (${models.length})` : "Escolha a marca antes")}
           </Select></label>
-        <label>Ano<Select value={sel.year} disabled={!listas.years} onChange={e => onAno(e.target.value)}>{opcoes(listas.years, "Escolha o ano")}</Select></label>
+        <label>Ano<Select value={sel.year} disabled={!lists.years} onChange={e => onYear(e.target.value)}>{options(lists.years, "Escolha o ano")}</Select></label>
       </div>
-      {ocupado && <div className="status" style={{ marginTop: 8 }}>Consultando…</div>}
-      {erro && <div className="err" style={{ marginTop: 8 }}>{erro}</div>}
-      {resultado && (
+      {busy && <div className="status" style={{ marginTop: 8 }}>Consultando…</div>}
+      {error && <div className="err" style={{ marginTop: 8 }}>{error}</div>}
+      {result && (
         <div className="fipe-result">
           <div>
-            <div className="name">{resultado.brand} · {String(resultado.modelYear)} · {resultado.fuel} · FIPE {resultado.codeFipe}</div>
-            <div className="tk" style={{ fontSize: 16 }}>{resultado.model}</div>
-            <div className="price" style={{ textAlign: "left", marginTop: 6 }}>{money(resultado.price)}</div>
-            <div className="status">{resultado.month} {resultado.history.length > 1 && <>· <PriceChange h={resultado.history} /></>}</div>
+            <div className="name">{result.brand} · {String(result.modelYear)} · {result.fuel} · FIPE {result.codeFipe}</div>
+            <div className="tk" style={{ fontSize: 16 }}>{result.model}</div>
+            <div className="price" style={{ textAlign: "left", marginTop: 6 }}>{money(result.price)}</div>
+            <div className="status">{result.month} {result.history.length > 1 && <>· <PriceChange h={result.history} /></>}</div>
           </div>
           <div className="fipe-save">
-            {jaSalvo ? <span className="status">Já está nos seus bens.</span> : <>
-              <Input placeholder="Apelido (opcional, ex.: Meu carro)" maxLength={40} value={apelido} onChange={e => setApelido(e.target.value)} aria-label="Apelido" />
-              <button className="primary" disabled={!podeSalvar} onClick={() => { onSalvar(sel, resultado, apelido); setApelido(""); }}>Salvar nos meus bens</button>
+            {alreadySaved ? <span className="status">Já está nos seus bens.</span> : <>
+              <Input placeholder="Apelido (opcional, ex.: Meu carro)" maxLength={40} value={nickname} onChange={e => setNickname(e.target.value)} aria-label="Apelido" />
+              <button className="primary" disabled={!canSave} onClick={() => { onSave(sel, result, nickname); setNickname(""); }}>Salvar nos meus bens</button>
             </>}
           </div>
         </div>

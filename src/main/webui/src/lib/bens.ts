@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "./api";
-import { carteiraStore, usePortfolio, type Bem } from "./carteira";
+import { portfolioStore, usePortfolio, type Belonging } from "./carteira";
 
-export type PrecoFipe = {
+export type FipePrice = {
   brand: string; model: string; modelYear: number | string; fuel: string; codeFipe: string; month: string; price: number;
   history: { month: string; price: number }[];
 };
 
-export const bemNome = (b: Bem) => b.apelido || b.info?.model || "Veículo";
+export const belongingName = (b: Belonging) => b.apelido || b.info?.model || "Veículo";
 
 export async function fipeGet<T>(kind: string, params: Record<string, string>): Promise<T> {
   const j = await (await apiFetch(`/api/fipe/${kind}?${new URLSearchParams(params)}`)).json();
@@ -15,7 +15,7 @@ export async function fipeGet<T>(kind: string, params: Record<string, string>): 
   return j.data;
 }
 
-export function comPreco(b: Bem, d: PrecoFipe): Bem {
+export function withPrice(b: Belonging, d: FipePrice): Belonging {
   const hist = { ...(b.hist || {}) };
   for (const h of d.history || []) if (h.price) hist[h.month] = h.price;
   return { ...b, hist, info: { brand: d.brand, model: d.model, modelYear: d.modelYear, fuel: d.fuel, codeFipe: d.codeFipe }, last: { month: d.month, price: d.price } };
@@ -24,31 +24,31 @@ export function comPreco(b: Bem, d: PrecoFipe): Bem {
 // Preço FIPE do mês de cada bem salvo, uma vez por página aberta; se mudou algo,
 // grava na carteira. Sem resposta da FIPE, vale o último preço salvo no bem.
 export function useBelongingPrices() {
-  const carteira = usePortfolio();
-  const [precos, setPrecos] = useState<Record<string, PrecoFipe>>({});
-  const [erro, setErro] = useState<string | null>(null);
-  const atualizou = useRef(false);
+  const portfolio = usePortfolio();
+  const [prices, setPrices] = useState<Record<string, FipePrice>>({});
+  const [error, setError] = useState<string | null>(null);
+  const didUpdate = useRef(false);
 
   useEffect(() => {
-    if (!carteira.doc || atualizou.current) return;
-    atualizou.current = true;
-    const lista = carteira.doc.bens ?? [];
-    if (!lista.length) return;
+    if (!portfolio.doc || didUpdate.current) return;
+    didUpdate.current = true;
+    const list = portfolio.doc.bens ?? [];
+    if (!list.length) return;
     void (async () => {
-      const novos: Record<string, PrecoFipe> = {};
-      await Promise.all(lista.map(async b => {
-        try { novos[b.id] = await fipeGet<PrecoFipe>("price", { type: b.type, brand: b.brand, model: b.model, year: b.year }); }
-        catch (e) { setErro("FIPE: " + (e as Error).message + ". Usando o último valor salvo."); }
+      const newItems: Record<string, FipePrice> = {};
+      await Promise.all(list.map(async b => {
+        try { newItems[b.id] = await fipeGet<FipePrice>("price", { type: b.type, brand: b.brand, model: b.model, year: b.year }); }
+        catch (e) { setError("FIPE: " + (e as Error).message + ". Usando o último valor salvo."); }
       }));
-      setPrecos(p => ({ ...p, ...novos }));
-      const doc = carteiraStore.get().doc;
+      setPrices(p => ({ ...p, ...newItems }));
+      const doc = portfolioStore.get().doc;
       if (!doc?.bens) return;
-      const atualizados = doc.bens.map(b => novos[b.id] ? comPreco(b, novos[b.id]) : b);
-      if (JSON.stringify(atualizados) !== JSON.stringify(doc.bens)) carteiraStore.atualizar(d => ({ ...d, bens: atualizados }));
+      const updated = doc.bens.map(b => newItems[b.id] ? withPrice(b, newItems[b.id]) : b);
+      if (JSON.stringify(updated) !== JSON.stringify(doc.bens)) portfolioStore.atualizar(d => ({ ...d, bens: updated }));
     })();
-  }, [carteira.doc]);
+  }, [portfolio.doc]);
 
-  const valor = (b: Bem): number | null => precos[b.id]?.price ?? b.last?.price ?? null;
-  const guardar = (id: string, p: PrecoFipe) => setPrecos(atual => ({ ...atual, [id]: p }));
-  return { valor, erro, guardar };
+  const amount = (b: Belonging): number | null => prices[b.id]?.price ?? b.last?.price ?? null;
+  const keep = (id: string, p: FipePrice) => setPrices(current => ({ ...current, [id]: p }));
+  return { valor: amount, erro: error, guardar: keep };
 }

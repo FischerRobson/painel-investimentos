@@ -1,14 +1,14 @@
 import { money } from "../../lib/formato";
-import type { Troca } from "../../motor";
-import type { PrefSaude, Saude } from "../../lib/saude";
+import type { Swap } from "../../motor";
+import type { HealthPrefs, Health } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 
-const COR = { alta: "down", media: "", info: "muted" } as const;
-const NOME = { alta: "Atenção", media: "Revisar", info: "Informação" } as const;
-const VEREDICTO: Record<Troca["veredicto"], [string, string]> = { vale: ["Vale trocar", "up"], avaliar: ["Avaliar", ""], "nao-vale": ["Não vale agora", "down"] };
+const COLOR = { alta: "down", media: "", info: "muted" } as const;
+const NAME = { alta: "Atenção", media: "Revisar", info: "Informação" } as const;
+const VERDICT: Record<Swap["veredicto"], [string, string]> = { vale: ["Vale trocar", "up"], avaliar: ["Avaliar", ""], "nao-vale": ["Não vale agora", "down"] };
 
-export function Signals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: PrefSaude; setPrefs: (m: Partial<PrefSaude>) => void }) {
+export function Signals({ saude: s, prefs, setPrefs }: { saude: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
   const por = new Map(s.ativos.map(a => [a.ticker, a]));
   return <>
     <div className="panel">
@@ -21,7 +21,7 @@ export function Signals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pr
             const a = x.ativo ? por.get(x.ativo) : undefined;
             return <tr key={x.id}>
               <td className="txt-sm"><span className="tk">{x.ativo ?? "—"}</span></td>
-              <td className={"txt " + COR[x.severidade]}><b>{NOME[x.severidade]}:</b> {x.titulo}</td>
+              <td className={"txt " + COLOR[x.severidade]}><b>{NAME[x.severidade]}:</b> {x.titulo}</td>
               <td className="txt muted">{x.detalhe}</td>
               <td>{a && a.liquidoVenda != null && a.kind !== "rf" ? money(a.valor - a.liquidoVenda) : a?.semOperacoes ? <span className="muted">sem operações</span> : "—"}</td>
             </tr>;
@@ -37,11 +37,11 @@ export function Signals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pr
         <div className="table-wrap" style={{ marginTop: 10 }}><table className="w-table">
           <thead><tr><th className="txt-sm">Sair de</th><th className="txt-sm">Entrar em</th><th>Notas</th><th>IR da troca</th><th className="txt-sm">Veredicto</th><th className="txt">Por quê</th></tr></thead>
           <tbody>{s.trocas.map(t => {
-            const [txt, cor] = VEREDICTO[t.veredicto];
+            const [txt, color] = VERDICT[t.veredicto];
             return <tr key={t.de}>
               <td className="txt-sm"><span className="tk">{t.de}</span></td><td className="txt-sm"><span className="tk">{t.para}</span></td><td>{t.notaDe} → {t.notaPara}</td>
               <td>{t.custo.isento ? "isento" : t.custo.prejuizo ? "prejuízo (sem IR)" : money(t.custo.ir)}</td>
-              <td className={"txt-sm " + cor}><b>{txt}</b></td><td className="txt muted">{t.motivos.join("; ")}.</td>
+              <td className={"txt-sm " + color}><b>{txt}</b></td><td className="txt muted">{t.motivos.join("; ")}.</td>
             </tr>;
           })}</tbody>
         </table></div>

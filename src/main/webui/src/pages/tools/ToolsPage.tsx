@@ -15,9 +15,9 @@ import { RentVsBuy } from "./RentVsBuy";
 import { MonteCarlo } from "./MonteCarlo";
 import { PortfolioVsMarket } from "./PortfolioVsMarket";
 
-type Ferramenta = { id: string; nome: string; desc: string; Componente: ComponentType };
+type Tool = { id: string; nome: string; desc: string; Componente: ComponentType };
 
-export const TOOLS: Ferramenta[] = [
+export const TOOLS: Tool[] = [
   { id: "carteira-mercado", nome: "Carteira × CDI, Ibovespa e IFIX", desc: "Como a sua composição de hoje teria se saído contra o CDI e os índices da bolsa.", Componente: PortfolioVsMarket },
   { id: "renda-fixa", nome: "Projeção da renda fixa", desc: "Quanto os seus títulos de renda fixa vão valer numa data futura, já descontado o IR.", Componente: FixedIncomeProjection },
   { id: "aportes", nome: "Simulador de aportes", desc: "Quanto você terá aportando todo mês, e quando chega na meta de patrimônio ou de renda.", Componente: CompoundSimulator },

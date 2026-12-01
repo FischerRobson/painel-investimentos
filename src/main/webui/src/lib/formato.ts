@@ -17,8 +17,8 @@ export function big(v: number | null | undefined): string {
   return brl(v, 0);
 }
 
-export const fmtDate = (ms: number, comAno = true): string =>
-  new Date(ms).toLocaleDateString("pt-BR", comAno ? { day: "2-digit", month: "2-digit", year: "2-digit" } : { day: "2-digit", month: "short" });
+export const fmtDate = (ms: number, withYear = true): string =>
+  new Date(ms).toLocaleDateString("pt-BR", withYear ? { day: "2-digit", month: "2-digit", year: "2-digit" } : { day: "2-digit", month: "short" });
 
 export const signCls = (v: number): "up" | "down" | "muted" => v > 0 ? "up" : v < 0 ? "down" : "muted";
 export const arrow = (v: number): string => v > 0 ? "▲" : v < 0 ? "▼" : "•";
