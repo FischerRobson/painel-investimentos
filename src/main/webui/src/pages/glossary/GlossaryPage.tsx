@@ -7,6 +7,7 @@ import { usePageTitle } from "../../lib/usePageTitle";
 import { store } from "../../lib/store";
 import { Input } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Segmented } from "../../components/ui/Segmented";
 
 type Termo = {
   id: string; nome: string; sigla?: string; outrosNomes?: string[]; categoria: string;
@@ -127,12 +128,8 @@ function GlossaryContent({ g, termos }: { g: Glossario; termos: TermoIndexado[] 
       <div className="hint">{termos.length} termos para consultar quando bater a dúvida. {g.aviso || ""}</div>
       <Input ref={buscaRef} type="search" className="g-busca" placeholder="Buscar: CDI, DY, come-cotas…" autoComplete="off" spellCheck={false}
         aria-label="Buscar termo" value={busca} onChange={e => setBusca(e.target.value)} />
-      <div className="seg g-cats" role="group" aria-label="Categorias">
-        <button type="button" className={cat === "" ? "on" : undefined} onClick={() => setCat("")}>Todas</button>
-        {g.categorias.map(c => (
-          <button key={c.id} type="button" className={cat === c.id ? "on" : undefined} onClick={() => setCat(c.id)}>{c.nome}</button>
-        ))}
-      </div>
+      <Segmented label="Categorias" className="g-cats" value={cat} onChange={setCat}
+        options={[["", "Todas"], ...g.categorias.map(c => [c.id, c.nome] as const)]} />
     </div>
     <div aria-live="polite">{lista}</div>
   </>;

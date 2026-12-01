@@ -19,6 +19,9 @@ import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Accordion } from "../../components/ui/Accordion";
+import { Segmented } from "../../components/ui/Segmented";
+import { MonthNavigator } from "../../components/ui/MonthNavigator";
 
 const TIPOS: [TipoMovimento, string][] = [["gasto", "Gasto"], ["credito", "Crédito"], ["estorno", "Estorno"], ["ajuste", "Ajuste"]];
 const CATEGORIAS = ["Restaurante", "Mercado", "Padaria", "Delivery", "Lanche", "Outro"];
@@ -75,8 +78,7 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
     <div className="panel">
       <div className="w-head">
         <div><h2>{conta.nome}</h2><div className="hint" style={{ margin: 0 }}>Controle do cartão como conta: o que não é gasto no mês fica de saldo para os próximos.</div></div>
-        {contas.length > 1 && <div className="seg" role="group" aria-label="Cartão">
-          {contas.map(c => <button key={c.id} className={c.id === conta.id ? "on" : undefined} onClick={() => onConta(c.id)}>{c.nome}</button>)}</div>}
+        {contas.length > 1 && <Segmented label="Cartão" options={contas.map(c => [c.id, c.nome] as const)} value={conta.id} onChange={onConta} />}
       </div>
       <Tiles>
         <Tile label="Saldo atual" value={money(atual)} detail={fechados.length ? `gasto médio de ${money(media(fechados))} por mês` : `desde ${isoBR(conta.dataInicio)}`} />
@@ -99,11 +101,7 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
     <div className="panel">
       <div className="w-head">
         <h2>Extrato</h2>
-        <div className="b-month">
-          <button type="button" aria-label="Mês anterior" onClick={() => setMes(somaMeses(mes, -1))}>‹</button>
-          <strong>{tituloMes(mes)}</strong>
-          <button type="button" aria-label="Próximo mês" disabled={mes >= hoje.slice(0, 7)} onClick={() => setMes(somaMeses(mes, 1))}>›</button>
-        </div>
+        <MonthNavigator label={tituloMes(mes)} nextDisabled={mes >= hoje.slice(0, 7)} onPrevious={() => setMes(somaMeses(mes, -1))} onNext={() => setMes(somaMeses(mes, 1))} />
       </div>
       <div className="b-list-bar"><span>Saldo no início do mês: <strong>{money(ext.inicial)}</strong></span><span>No fim: <strong>{money(ext.final)}</strong></span></div>
       {ext.linhas.length ? <Table className="b-table">
@@ -163,9 +161,7 @@ function MovementForm({ conta, editando, categorias, onSalvar, onCancelar }: {
     if (!editando) setF({ ...vazio, tipo: f.tipo, data: f.data, categoria: f.categoria });
   };
   return <>
-    <div className="seg" role="group" aria-label="Tipo do lançamento">
-      {TIPOS.map(([k, l]) => <button key={k} type="button" className={f.tipo === k ? "on" : undefined} aria-pressed={f.tipo === k} onClick={() => setF({ ...f, tipo: k })}>{l}</button>)}
-    </div>
+    <Segmented label="Tipo do lançamento" options={TIPOS} value={f.tipo} onChange={tipo => setF({ ...f, tipo })} />
     <form className="w-add rf-form b-form" onSubmit={salvar}>
       <label>Data<Input name="date" type="date" required max={hojeISO()} value={f.data} onChange={e => setF({ ...f, data: e.target.value })} /></label>
       <label>Descrição<Input name="description" maxLength={120} placeholder={f.tipo === "gasto" ? "Ex.: Restaurante" : f.tipo === "ajuste" ? "Ex.: Saldo do app" : "Opcional"}
@@ -214,10 +210,9 @@ function NewAccountForm({ primeira = false }: { primeira?: boolean }) {
     </div>
   );
   return (
-    <div className="panel"><details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>
-      <summary><span className="acc-t">Adicionar outro cartão</span><span className="acc-s">VA, Flash, Caju…</span></summary>
+    <div className="panel"><Accordion open={aberto} onOpenChange={setAberto} summary={<summary><span className="acc-t">Adicionar outro cartão</span><span className="acc-s">VA, Flash, Caju…</span></summary>}>
       {form}
-    </details></div>
+    </Accordion></div>
   );
 }
 
@@ -240,9 +235,8 @@ function AccountSettings({ conta }: { conta: ContaVR }) {
     vrStore.atualizar(d => ({ contas: d.contas.filter(c => c.id !== conta.id), movimentos: d.movimentos.filter(m => m.conta !== conta.id) }));
   };
   return (
-    <div className="panel"><details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>
-      <summary><span className="acc-t">Configurações de {conta.nome}</span>
-        <span className="acc-s">{conta.creditoMensal ? `${money(conta.creditoMensal)} todo dia ${conta.diaCredito}` : "sem crédito mensal"} · saldo inicial {money(conta.saldoInicial)} em {isoBR(conta.dataInicio)}</span></summary>
+    <div className="panel"><Accordion open={aberto} onOpenChange={setAberto} summary={<summary><span className="acc-t">Configurações de {conta.nome}</span>
+        <span className="acc-s">{conta.creditoMensal ? `${money(conta.creditoMensal)} todo dia ${conta.diaCredito}` : "sem crédito mensal"} · saldo inicial {money(conta.saldoInicial)} em {isoBR(conta.dataInicio)}</span></summary>}>
       <form className="w-add rf-form" onSubmit={salvar}>
         <label>Nome<Input name="nome" maxLength={40} required value={f.nome} onChange={e => setF({ ...f, nome: e.target.value })} /></label>
         <label>Crédito mensal (R$)<Input name="creditoMensal" type="number" step="0.01" min="0" value={f.creditoMensal} onChange={e => setF({ ...f, creditoMensal: e.target.value })} /></label>
@@ -252,7 +246,7 @@ function AccountSettings({ conta }: { conta: ContaVR }) {
         <span className="pair"><button className="primary" type="submit">Salvar</button><button type="button" onClick={remover}>Remover cartão</button></span>
       </form>
       <div className="status" style={{ marginTop: 6 }}>Lançamentos antes da data do saldo inicial não entram no saldo.</div>
-    </details></div>
+    </Accordion></div>
   );
 }
 

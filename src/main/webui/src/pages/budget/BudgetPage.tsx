@@ -29,6 +29,8 @@ import { ChartBox } from "../../components/ui/ChartBox";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Accordion } from "../../components/ui/Accordion";
+import { MonthNavigator } from "../../components/ui/MonthNavigator";
 
 type Vista = { mes: string; dados: Mes; resumo: ResumoMes[] };
 export type Edicao = { kind: Tipo; id: string } | null;
@@ -206,12 +208,9 @@ export function BudgetPage() {
     <div className="panel">
       <div className="w-head">
         <div><h2>Orçamento</h2><div className="hint" style={{ margin: 0 }}>Entradas, saídas e investimentos do mês. Gastos do cartão entram no mês da fatura; a data mostrada é a da compra. <Link to={`/orcamento/${vista.mes}/fechamento`}>Ver o fechamento do mês</Link></div></div>
-        <div className="b-month">
-          <button type="button" aria-label="Mês anterior" onClick={() => void irParaMes(somaMeses(vista.mes, -1))}>‹</button>
-          <strong>{tituloMes(vista.mes)}</strong>
-          <button type="button" aria-label="Próximo mês" onClick={() => void irParaMes(somaMeses(vista.mes, 1))}>›</button>
+        <MonthNavigator label={tituloMes(vista.mes)} onPrevious={() => void irParaMes(somaMeses(mes, -1))} onNext={() => void irParaMes(somaMeses(mes, 1))}>
           {!atual && <button type="button" onClick={() => void irParaMes(mesDe(new Date()))}>Mês atual</button>}
-        </div>
+        </MonthNavigator>
       </div>
       <Tiles>
         <Tile label="Entradas" value={money(t.income)} detail={contagem(dados.incomes.length)} />
@@ -256,9 +255,8 @@ export function BudgetPage() {
         await irParaMes(alvo);
       }} />}
 
-    <div className="panel"><details className="acc" open={lancamentosAbertos} onToggle={e => setLancamentosAbertos(e.currentTarget.open)}>
-      <summary><span role="heading" aria-level={2} className="acc-t">Lançamentos</span>
-        <span className="acc-s">{contagem(dados.incomes.length + dados.expenses.length)} · Entradas {money(t.income)} · Saídas {money(t.expenses)}</span></summary>
+    <div className="panel"><Accordion open={lancamentosAbertos} onOpenChange={setLancamentosAbertos} summary={<summary><span role="heading" aria-level={2} className="acc-t">Lançamentos</span>
+        <span className="acc-s">{contagem(dados.incomes.length + dados.expenses.length)} · Entradas {money(t.income)} · Saídas {money(t.expenses)}</span></summary>}>
       <div className="w-head">
         <div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Troque a área direto na tabela; clique em Data ou Valor para ordenar.</div>
         <ImportButton imp={importacao} onArquivo={async f => {
@@ -273,7 +271,7 @@ export function BudgetPage() {
         editando={editando} setEditando={setEditando} tipoForm={tipoForm} setTipoForm={setTipoForm}
         focoForm={foco?.alvo === "form" ? foco.n : 0} pedirFocoForm={() => setFoco({ alvo: "form", n: Date.now() })}
         onMudar={mudarDados} onRegra={abrirRegra} onRecorrente={repetirTodoMes} />
-    </details></div>
+    </Accordion></div>
 
     {inv.itens.length > 0 && <div className="panel">
       <div className="w-head">

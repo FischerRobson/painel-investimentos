@@ -15,6 +15,7 @@ import { CardsSkeleton, PanelSkeleton } from "../../components/Skeletons";
 import { Input, Select } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Segmented } from "../../components/ui/Segmented";
 
 const PERIODOS: [number, string][] = [[30, "30 dias"], [180, "6 meses"], [360, "1 ano"]];
 
@@ -43,9 +44,7 @@ export function CurrenciesPage() {
           <div className="hint" style={{ margin: 0 }}>Cotação de compra em reais (AwesomeAPI). Lance as compras e vendas de cada moeda e o valor entra no patrimônio da Carteira.</div>
           {avisoCambio(fx) && <div className="status" style={{ marginTop: 6 }}>{avisoCambio(fx)}</div>}
         </div>
-        <div className="seg">
-          {PERIODOS.map(([d, l]) => <button key={d} className={dias === d ? "on" : undefined} onClick={() => setDias(d)}>{l}</button>)}
-        </div>
+        <Segmented label="Período" options={PERIODOS} value={dias} onChange={setDias} />
       </div>
       <Tiles>
         <Tile label="Você tem em moedas estrangeiras" value={money(total)} detail={moedas.filter(m => m.q).map(m => moneyC(m.q, m.c)).join(" · ") || "nenhum valor informado ainda"} />

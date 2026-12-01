@@ -7,6 +7,7 @@ import { configLinha, css } from "../../lib/graficos";
 import { Legend, NumberField } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { ChartBox } from "../../components/ui/ChartBox";
+import { Segmented } from "../../components/ui/Segmented";
 
 type Cfg = {
   inicial?: number | null; aporte?: number | null; anos?: number | null; meta?: number | null;
@@ -84,9 +85,8 @@ export function MonteCarlo() {
       </table></div>
       <div className="status">Aplicado no período, em reais de hoje: {money(r.investidoReal)}. Em 10% dos futuros o resultado fica abaixo da coluna “Ruim”, e em outros 10% acima da “Bom”.
         {" "}Nos sorteios, a inflação média do período ficou entre {brl(r.inflacao.p10, 1)}% e {brl(r.inflacao.p90, 1)}% ao ano, e o CDI entre {brl(r.cdi.p10, 1)}% e {brl(r.cdi.p90, 1)}% (8 em cada 10 casos).</div>
-      <div className="seg" role="group" aria-label="Investimento no gráfico" style={{ marginTop: 12 }}>
-        {ESTRATEGIAS.map(e => <button key={e} type="button" className={vista === e ? "on" : ""} aria-pressed={vista === e} onClick={() => setVista(e)}>{NOMES[e]}</button>)}
-      </div>
+      <Segmented label="Investimento no gráfico" style={{ marginTop: 12 }} value={vista} onChange={setVista}
+        options={ESTRATEGIAS.map(e => [e, NOMES[e]] as const)} />
       <Legend itens={[["Do meio", css("--s1")], ["Bom (90%)", css("--s2"), true], ["Ruim (10%)", css("--s3"), true]]} />
       <ChartBox rotulo="Faixa de resultados ao longo dos anos" deps={[chave, vista]} config={canvas => configLinha(canvas, [
           { label: "Do meio", color: css("--s1"), data: serie("p50") },

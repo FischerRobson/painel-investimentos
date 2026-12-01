@@ -16,6 +16,7 @@ import { CardsSkeleton } from "../../components/Skeletons";
 import { Input } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { IconButton } from "../../components/ui/IconButton";
+import { Segmented } from "../../components/ui/Segmented";
 
 export const LISTA_PADRAO = "BBDC4, EGIE3, ALUP11, SBSP3, VIVT3, KNRI11, VISC11, XPML11";
 const RANGES: [string, string][] = [["1mo", "1M"], ["3mo", "3M"], ["6mo", "6M"], ["1y", "1A"], ["5y", "5A"], ["max", "Máx"]];
@@ -87,9 +88,7 @@ export function AssetsPage() {
       <Input type="text" placeholder="Ex.: BBDC4, EGIE3, KNRI11" autoComplete="off" spellCheck={false} aria-label="Tickers"
         value={texto ?? ""} onChange={e => setTexto(e.target.value)} onKeyDown={e => { if (e.key === "Enter") carregar(texto ?? ""); }} />
       <button className="primary" onClick={() => carregar(texto ?? "")}>Carregar</button>
-      <div className="seg">
-        {RANGES.map(([r, l]) => <button key={r} className={range === r ? "on" : undefined} onClick={() => carregar(texto ?? "", r)}>{l}</button>)}
-      </div>
+      <Segmented label="Período" options={RANGES} value={range} onChange={r => carregar(texto ?? "", r)} />
     </div>
     {q.isError ? <ErrorPanel>Não consegui carregar os dados. Recarregue a página em instantes.</ErrorPanel>
       : !q.data ? <CardsSkeleton n={4} texto="Carregando os ativos…" />

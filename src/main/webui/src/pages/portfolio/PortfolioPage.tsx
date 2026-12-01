@@ -25,6 +25,7 @@ import { exportarBackup, importarBackup } from "./backup";
 import { Input } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Accordion } from "../../components/ui/Accordion";
 
 export const signedMoney = (v: number | null) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v));
 
@@ -61,6 +62,16 @@ export function PortfolioPage() {
   </>;
 }
 
+function AllocationShare({ value, percent }: { value: number | null | undefined; percent: number }) {
+  return <div className="alloc">{value ? brl(percent, 1) + "%" : "—"}<div className="track"><div className="fill" style={{ width: `${percent}%` }} /></div></div>;
+}
+
+type SectionSummaryProps = { title: string; count: number; value: number; percent: number; nouns?: [string, string] };
+
+function SectionSummary({ title, count, value, percent, nouns: [one, many] = ["ativo", "ativos"] }: SectionSummaryProps) {
+  return <summary><span className="acc-t">{title}</span><span className="acc-s">{count} {count === 1 ? one : many} · {money(value)} · {brl(percent, 1)}%</span></summary>;
+}
+
 function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }: {
   c: Composicao; comOps: Set<string>; erros: (string | null)[]; semTaxas: boolean; ratesErr: string | null; historico: Record<string, unknown>;
 }) {
@@ -94,12 +105,9 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
     { id: "liq", nome: "Liquidez diária", linhas: rfRows.filter(r => r.liquidezDiaria) },
     { id: "venc", nome: "Só no vencimento", linhas: rfRows.filter(r => !r.liquidezDiaria) },
   ].filter(g => g.linhas.length);
-  const Alloc = ({ v }: { v: number | null | undefined }) => (
-    <div className="alloc">{v ? brl(share(v), 1) + "%" : "—"}<div className="track"><div className="fill" style={{ width: `${share(v ?? null)}%` }} /></div></div>
-  );
-  const Resumo = ({ titulo, n, v, nomes: [um, varios] = ["ativo", "ativos"] }: { titulo: string; n: number; v: number; nomes?: [string, string] }) => (
-    <summary><span className="acc-t">{titulo}</span><span className="acc-s">{n} {n === 1 ? um : varios} · {money(v)} · {brl(share(v), 1)}%</span></summary>
-  );
+  const alloc = (v: number | null | undefined) => <AllocationShare value={v} percent={share(v ?? null)} />;
+  const summary = (title: string, count: number, value: number, nouns?: [string, string]) =>
+    <SectionSummary title={title} count={count} value={value} percent={share(value)} nouns={nouns} />;
 
   return (
     <div className="panel">
@@ -129,7 +137,7 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
       {c.vazia && <div className="hint" style={{ marginTop: 8 }}>Sua carteira está vazia. Adicione algo abaixo.</div>}
 
       {rvRows.length > 0 && (
-        <Accordion k="rv" resumo={<Resumo titulo="Ações, FIIs e cripto" n={rvRows.length} v={vAcoes + vFiis + vCripto} />}>
+        <PortfolioSection storageKey="rv" summary={summary("Ações, FIIs e cripto", rvRows.length, vAcoes + vFiis + vCripto)}>
           <Table>
             <thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço</th><th>Valor</th><th>% da carteira</th><th>Hoje</th><th>Proventos 12m</th><th>Por mês</th></tr></thead>
             <tbody>{rvRows.map(r => (
@@ -140,7 +148,7 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
                   : <>{brl(r.q, r.q % 1 ? 4 : 0)} <Link to="/operacoes" className="muted" title="Este ativo ainda não tem operações">sem histórico</Link></>}</td>
                 <td>{r.price != null ? moneyC(r.price, r.cur || "BRL") : <span className="muted">{r.err ? "não encontrado" : "carregando…"}</span>}</td>
                 <td>{money(r.value)}</td>
-                <td><Alloc v={r.value} /></td>
+                <td>{alloc(r.value)}</td>
                 <td className={signCls(r.dayChg ?? 0)} title={r.kind === "cr" ? "Variação em 24 horas" : undefined}>
                   {signedMoney(r.dayChg)}{r.kind === "cr" && r.dayChg != null && <> <span className="muted">24h</span></>}</td>
                 <td>{r.div12 ? money(r.div12) : "—"}</td>
@@ -149,11 +157,11 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
             ))}</tbody>
           </Table>
           <div className="status">Para mudar a quantidade, lance uma compra ou venda em <Link to="/operacoes">Operações</Link>.</div>
-        </Accordion>
+        </PortfolioSection>
       )}
 
       {rfRows.length > 0 && (
-        <Accordion k="rf" resumo={<Resumo titulo="Renda fixa" n={rfRows.length} v={vRf} nomes={["título", "títulos"]} />}>
+        <PortfolioSection storageKey="rf" summary={summary("Renda fixa", rfRows.length, vRf, ["título", "títulos"])}>
           <Table>
             <thead><tr><th>Título</th><th>Rentabilidade</th><th>Aplicado</th><th>Aplicação</th><th>Vencimento</th><th>Valor bruto</th><th>IR</th><th>Valor líquido</th><th>Rendimento líq.</th><th>% da carteira</th><th></th></tr></thead>
             <tbody>{grupoRF.map(g => {
@@ -162,7 +170,7 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
               return <Fragment key={g.id}>
               <tr className="grupo">
                 <th scope="rowgroup" colSpan={7}>{g.nome} <span className="muted">{g.linhas.length} {g.linhas.length === 1 ? "título" : "títulos"}</span></th>
-                <th>{money(sl)}</th><th className={signCls(sr)}>{signedMoney(sr)}</th><th><Alloc v={sl} /></th><th></th>
+                <th>{money(sl)}</th><th className={signCls(sr)}>{signedMoney(sr)}</th><th>{alloc(sl)}</th><th></th>
               </tr>
               {g.linhas.map(r => {
               const k = r.calc, rendLiq = k ? k.liquido - r.aplicado : null;
@@ -177,7 +185,7 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
                   <td>{k ? (r.isento ? <span className="muted">isento</span> : <>{money(k.ir)} <span className="muted">{brl(k.aliq * 100, 1)}%</span></>) : "—"}</td>
                   <td>{k ? money(k.liquido) : "—"}</td>
                   <td className={signCls(rendLiq ?? 0)}>{k ? <>{signedMoney(rendLiq)} <span className="muted">{pct(rendLiq! / r.aplicado * 100)}</span></> : "—"}</td>
-                  <td><Alloc v={k?.liquido} /></td>
+                  <td>{alloc(k?.liquido)}</td>
                   <td><Link to={`/operacoes?classe=rf&mov=saida&ativo=${encodeURIComponent(r.id)}`} aria-label={`Resgatar ${r.nome}`}>Resgatar</Link></td>
                 </tr>
               );
@@ -186,30 +194,30 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
             })}</tbody>
           </Table>
           <div className="status">Errou algum dado do título? Estorne a aplicação em <Link to="/operacoes">Operações</Link> e aplique de novo.</div>
-        </Accordion>
+        </PortfolioSection>
       )}
 
       {c.mo.length > 0 && (
-        <Accordion k="fx" resumo={<Resumo titulo="Moedas" n={c.mo.length} v={vFx} nomes={["moeda", "moedas"]} />}>
+        <PortfolioSection storageKey="fx" summary={summary("Moedas", c.mo.length, vFx, ["moeda", "moedas"])}>
           <Table><thead><tr><th>Moeda</th><th>Quantidade</th><th>Cotação</th><th>Valor</th><th>% da carteira</th><th>Hoje</th></tr></thead>
             <tbody>{c.mo.map(r => (
               <tr key={r.c}><td><span className="tk">{r.c}</span></td><td>{moneyC(r.q, r.c)}</td>
-                <td>{r.ok ? "R$ " + brl(r.rate!, r.rate! < 0.1 ? 5 : 4) : "—"}</td><td>{money(r.value)}</td><td><Alloc v={r.value} /></td>
+                <td>{r.ok ? "R$ " + brl(r.rate!, r.rate! < 0.1 ? 5 : 4) : "—"}</td><td>{money(r.value)}</td><td>{alloc(r.value)}</td>
                 <td className={signCls(r.dayChg ?? 0)}>{signedMoney(r.dayChg)}</td></tr>
             ))}</tbody></Table>
           <div className="status">Para comprar ou vender, use a página <Link to="/moedas">Moedas</Link>.</div>
-        </Accordion>
+        </PortfolioSection>
       )}
 
       {c.bens.length > 0 && (
-        <Accordion k="bens" resumo={<summary><span className="acc-t">Bens</span><span className="acc-s">{c.bens.length} · {money(vBens)} · fora dos investimentos</span></summary>}>
+        <PortfolioSection storageKey="bens" summary={<summary><span className="acc-t">Bens</span><span className="acc-s">{c.bens.length} · {money(vBens)} · fora dos investimentos</span></summary>}>
           <Table><thead><tr><th>Bem</th><th>Ano</th><th>Código FIPE</th><th>Referência</th><th>Valor FIPE</th></tr></thead>
             <tbody>{c.bens.map(b => (
               <tr key={b.id}><td><span className="tk">{bemNome(b)}</span> <span className="muted">{b.info?.model || ""}</span></td>
                 <td>{String(b.info?.modelYear || "")}</td><td>{b.info?.codeFipe || ""}</td><td>{b.last?.month || ""}</td><td>{money(b.value)}</td></tr>
             ))}</tbody></Table>
           <div className="status">Para adicionar ou remover, use a página <Link to="/bens">Bens</Link>.</div>
-        </Accordion>
+        </PortfolioSection>
       )}
 
       <div className="w-add" style={{ marginTop: 16, alignItems: "center" }}>
@@ -222,7 +230,7 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
 
 // Seção recolhível, fechada por padrão; o que você abrir fica guardado (acc2_rv, acc2_rf, acc2_fx, acc2_bens). As chaves
 // antigas (acc_*) são ignoradas: o navegador as gravava como "aberto" mesmo sem clique, quando esse era o padrão.
-function Accordion({ k, resumo, children }: { k: string; resumo: React.ReactNode; children: React.ReactNode }) {
-  const [aberto, setAberto] = useExpanded("acc2_" + k, "0");
-  return <details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>{resumo}{children}</details>;
+function PortfolioSection({ storageKey, summary, children }: { storageKey: string; summary: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useExpanded("acc2_" + storageKey, "0");
+  return <Accordion open={open} onOpenChange={setOpen} summary={summary}>{children}</Accordion>;
 }

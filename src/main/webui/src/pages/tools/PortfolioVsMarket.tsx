@@ -11,6 +11,7 @@ import type { Composicao } from "../../lib/composicao";
 import { PanelSkeleton, ChartSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Segmented } from "../../components/ui/Segmented";
 
 const RANGES: [string, string][] = [["6mo", "6 meses"], ["1y", "1 ano"], ["5y", "5 anos"]];
 const SERIES: [ChaveSerie, string, string, boolean?][] = [["carteira", "Sua carteira", "--s1"], ["CDI", "CDI", "--s2", true], ["IBOV", "Ibovespa", "--s3"], ["IFIX", "IFIX", "--s4"]];
@@ -32,9 +33,7 @@ function PortfolioVsMarketPanel({ c, pronta }: { c: Composicao; pronta: boolean 
   return (
     <div className="panel">
       <h2>Carteira × CDI, Ibovespa e IFIX</h2>
-      <div className="cmp-top"><div className="seg">
-        {RANGES.map(([k, l]) => <button key={k} type="button" className={range === k ? "on" : undefined} aria-pressed={range === k} onClick={() => { if (k !== range) setRange(k); }}>{l}</button>)}
-      </div></div>
+      <div className="cmp-top"><Segmented label="Período" options={RANGES} value={range} onChange={setRange} /></div>
       {c.vazia || d?.vazia ? <div className="hint" style={{ margin: "12px 0" }}>Cadastre ativos na carteira para comparar.</div>
         : erro ? <div className="err" style={{ margin: "12px 0" }}>{erro}</div>
         : carregando || !d ? <div style={{ margin: "12px 0" }}><ChartSkeleton altura={320} texto="Buscando os históricos…" /></div>

@@ -10,8 +10,10 @@ import type { RascunhoRegra } from "./BudgetSettings";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
+import { Segmented } from "../../components/ui/Segmented";
 
 const PAGINA = 25;
+const TIPOS_FORM: [Tipo, string][] = [["income", "Entrada"], ["expense", "Saída"]];
 const TIPOS: [Filtro["kind"], string][] = [["all", "Todos"], ["income", "Entradas"], ["expense", "Saídas"]];
 const ORDENS: [string, string][] = [["date-desc", "Data: mais recente"], ["date-asc", "Data: mais antiga"], ["amount-desc", "Maior valor"], ["amount-asc", "Menor valor"]];
 
@@ -43,12 +45,7 @@ export function Entries(p: Props) {
 
   return <>
     <div className="b-filters">
-      <div className="seg" role="group" aria-label="Tipo de lançamento">
-        {TIPOS.map(([k, l]) => (
-          <button key={k} type="button" className={f.kind === k ? "on" : undefined} aria-pressed={f.kind === k}
-            onClick={() => muda({ kind: k, ...(k === "income" ? { area: "" } : {}) })}>{l}</button>
-        ))}
-      </div>
+      <Segmented label="Tipo de lançamento" options={TIPOS} value={f.kind} onChange={k => muda({ kind: k, ...(k === "income" ? { area: "" } : {}) })} />
       <label>Área<Select name="area" disabled={f.kind === "income"} value={f.area} onChange={e => muda({ area: e.target.value })}>
         <option value="">Todas</option>{opcoes(AREAS_MANUAIS.map(a => [a.id, a.name]))}</Select></label>
       <label>Meio<Select name="method" value={f.method} onChange={e => muda({ method: e.target.value })}><option value="">Todos</option>{opcoes(meios)}</Select></label>
@@ -61,15 +58,15 @@ export function Entries(p: Props) {
     <div><EntriesTable {...p} /></div>
     <div className="b-new">
       <h3>{p.editando ? "Editar lançamento" : "Novo lançamento"}</h3>
-      <div className="seg" role="group" aria-label="Tipo do novo lançamento">
-        {([["income", "Entrada"], ["expense", "Saída"]] as [Tipo, string][]).map(([k, l]) => (
-          <button key={k} type="button" className={p.tipoForm === k ? "on" : undefined} aria-pressed={p.tipoForm === k}
-            onClick={() => { if (p.tipoForm !== k) { p.setTipoForm(k); p.setEditando(null); } }}>{l}</button>
-        ))}
-      </div>
+      <Segmented label="Tipo do novo lançamento" options={TIPOS_FORM} value={p.tipoForm}
+        onChange={k => { if (p.tipoForm !== k) { p.setTipoForm(k); p.setEditando(null); } }} />
     </div>
     <EntryForm key={p.tipoForm + (p.editando?.id ?? "") + p.mes} {...p} ultimaSaida={ultimaSaida} setUltimaSaida={setUltimaSaida} />
   </>;
+}
+
+function SortButton({ label, direction, onClick }: { label: string; direction: string | null; onClick: () => void }) {
+  return <button type="button" className={direction === null ? "sort" : "sort on"} onClick={onClick}>{label}{direction}</button>;
 }
 
 function EntriesTable({ dados, filtro: f, setFiltro, mostrarTodos, setMostrarTodos, editando, setEditando, setTipoForm, pedirFocoForm, onMudar, onRegra, onRecorrente }: Props) {
@@ -81,9 +78,6 @@ function EntriesTable({ dados, filtro: f, setFiltro, mostrarTodos, setMostrarTod
   const soma = (k: Tipo) => list.filter(x => x.kind === k).reduce((s, x) => s + x.amount, 0);
   const [sortKey, sortDir] = f.sort.split("-"), seta = sortDir === "asc" ? " ↑" : " ↓";
   const ordenar = (k: string) => setFiltro(x => ({ ...x, sort: sortKey === k ? `${k}-${sortDir === "asc" ? "desc" : "asc"}` : `${k}-desc` }));
-  const SortButton = ({ k, l }: { k: string; l: string }) => (
-    <button type="button" className={"sort" + (sortKey === k ? " on" : "")} onClick={() => ordenar(k)}>{l}{sortKey === k ? seta : ""}</button>
-  );
   const totais = [list.some(x => x.kind === "income") && <span key="i">Entradas <strong>{money(soma("income"))}</strong></span>,
     list.some(x => x.kind === "expense") && <span key="e">Saídas <strong>{money(soma("expense"))}</strong></span>].filter(Boolean);
   const achar = (k: Tipo, id: string) => dados[chaveDe(k)].find(x => x.id === id);
@@ -100,7 +94,7 @@ function EntriesTable({ dados, filtro: f, setFiltro, mostrarTodos, setMostrarTod
       <span>{totais.flatMap((x, i) => i ? [" · ", x] : [x])}</span>
     </div>
     <Table className="b-table">
-      <thead><tr><th><SortButton k="date" l="Data" /></th><th>Descrição</th><th className="b-left">Área</th><th><SortButton k="amount" l="Valor" /></th><th></th></tr></thead>
+      <thead><tr><th><SortButton label="Data" direction={sortKey === "date" ? seta : null} onClick={() => ordenar("date")} /></th><th>Descrição</th><th className="b-left">Área</th><th><SortButton label="Valor" direction={sortKey === "amount" ? seta : null} onClick={() => ordenar("amount")} /></th><th></th></tr></thead>
       <tbody>{shown.map(x => (
         <tr key={x.kind + x.id} className={editando?.kind === x.kind && editando.id === x.id ? "editing" : undefined}>
           <td>{isoBR(x.date)}</td>

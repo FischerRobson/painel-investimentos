@@ -6,6 +6,7 @@ import { novoIdOp } from "../../lib/operacoes";
 import { NOME_CLASSE, NOME_TIPO, processar, type Classe, type Operacao, type TaxasBCB, type TipoOperacao, type TituloRF } from "../../motor";
 import { InvestmentForm, RedemptionForm, deAplicacao, type CamposRF } from "./FixedIncomeForms";
 import { Input, Select } from "../../components/Fields";
+import { Segmented } from "../../components/ui/Segmented";
 
 export const COINS = ["BTC", "ETH", "SOL", "USDT", "USDC", "XRP", "BNB", "ADA", "DOGE", "LINK"];
 const CLASSES_RV: Classe[] = ["acao", "fii", "etf", "bdr", "exterior"];
@@ -59,12 +60,9 @@ export function TradeForm(p: Props) {
   return (
     <div ref={caixa}>
       <div className="op-segs">
-      <div className="seg" role="group" aria-label="Classe do ativo">
-        {(Object.keys(NOME_GRUPO) as Grupo[]).map(g => <button key={g} type="button" aria-pressed={grupo === g} className={grupo === g ? "on" : undefined} onClick={() => mudaGrupo(g)}>{NOME_GRUPO[g]}</button>)}
-      </div>
-      <div className="seg" role="group" aria-label="Operação">
-        {MOVIMENTOS[grupo].map(([m, nome]) => <button key={m} type="button" aria-pressed={mov === m} className={mov === m ? "on" : undefined} onClick={() => setMov(m)}>{nome}</button>)}
-      </div>
+      <Segmented label="Classe do ativo" value={grupo} onChange={mudaGrupo}
+        options={(Object.keys(NOME_GRUPO) as Grupo[]).map(g => [g, NOME_GRUPO[g]] as const)} />
+      <Segmented label="Operação" options={MOVIMENTOS[grupo]} value={mov} onChange={setMov} />
       </div>
       {grupo === "rf"
         ? mov === "entrada"

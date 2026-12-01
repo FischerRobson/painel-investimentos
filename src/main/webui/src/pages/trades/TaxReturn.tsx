@@ -5,6 +5,18 @@ import { Select, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
+type IncomeListProps = { titulo: string; itens: { ativo: string; valor: number; irRetido?: number }[]; extra?: string };
+
+function IncomeList({ titulo, itens, extra }: IncomeListProps) {
+  if (!itens.length) return null;
+  return <>
+    <h3>{titulo}</h3>
+    <Table><thead><tr><th>Ativo (fonte pagadora)</th><th>Valor</th>{extra && <th>{extra}</th>}</tr></thead>
+      <tbody>{itens.map(i => <tr key={i.ativo}><td><span className="tk">{i.ativo}</span> <span className="muted">CNPJ: ____</span></td><td>{money(i.valor)}</td>{extra && <td>{money(i.irRetido ?? 0)}</td>}</tr>)}</tbody>
+    </Table>
+  </>;
+}
+
 export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Operacao[]; proventos: Provento[]; realizados: Realizado[] }) {
   const atual = new Date().getFullYear();
   const anos = [...new Set([...operacoes.map(o => +o.data.slice(0, 4)), atual - 1, atual])].sort((a, b) => b - a);
@@ -13,11 +25,6 @@ export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Ope
   const bens = bensEDireitos(operacoes, ano);
   const r = rendimentosDoAno(proventos, realizados, ano);
   const copiar = (t: string) => { void navigator.clipboard?.writeText(t); };
-  const Lista = ({ titulo, itens, extra }: { titulo: string; itens: { ativo: string; valor: number; irRetido?: number }[]; extra?: string }) => itens.length ? <>
-    <h3>{titulo}</h3>
-    <Table><thead><tr><th>Ativo (fonte pagadora)</th><th>Valor</th>{extra && <th>{extra}</th>}</tr></thead>
-      <tbody>{itens.map(i => <tr key={i.ativo}><td><span className="tk">{i.ativo}</span> <span className="muted">CNPJ: ____</span></td><td>{money(i.valor)}</td>{extra && <td>{money(i.irRetido ?? 0)}</td>}</tr>)}</tbody>
-    </Table></> : null;
 
   return (
     <div className="panel">
@@ -45,10 +52,10 @@ export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Ope
         <Tile label="Lucro em ações (vendas até R$ 20 mil/mês)" value={money(r.lucroIsentoAcoes)} detail="ganhos líquidos isentos" />
         {r.lucroIsentoCripto > 0 && <Tile label="Lucro em cripto (vendas até R$ 35 mil/mês)" value={money(r.lucroIsentoCripto)} detail="ganho de capital isento" />}
       </Tiles>
-      <Lista titulo="Lucros e dividendos recebidos" itens={r.dividendos} />
-      <Lista titulo="Rendimentos de FII" itens={r.rendimentosFii} />
-      <Lista titulo="Tributação exclusiva: juros sobre capital próprio (JCP)" itens={r.jcp} extra="IR retido" />
-      <Lista titulo="Outros proventos" itens={r.outros} />
+      <IncomeList titulo="Lucros e dividendos recebidos" itens={r.dividendos} />
+      <IncomeList titulo="Rendimentos de FII" itens={r.rendimentosFii} />
+      <IncomeList titulo="Tributação exclusiva: juros sobre capital próprio (JCP)" itens={r.jcp} extra="IR retido" />
+      <IncomeList titulo="Outros proventos" itens={r.outros} />
       <div className="status" style={{ marginTop: 8 }}>Ganhos tributáveis de renda variável vão mês a mês na ficha "Renda variável" (veja a apuração acima); o ganho do exterior, na ficha de aplicações no exterior.</div>
     </div>
   );

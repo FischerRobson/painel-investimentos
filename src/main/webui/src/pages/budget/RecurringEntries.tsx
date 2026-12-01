@@ -7,6 +7,7 @@ import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
+import { Accordion } from "../../components/ui/Accordion";
 
 export type RascunhoRecorrente = { id: string | null; kind: Tipo; description: string; amount: string; area: AreaId; method: string; day: string; start: string; end: string };
 
@@ -52,8 +53,7 @@ export function RecurringEntries({ regras, aberto, setAberto, rascunho, setRascu
   };
 
   return (
-    <div className="panel"><details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>
-      <summary><span className="acc-t">Lançamentos recorrentes</span><span className="acc-s">{resumo}</span></summary>
+    <div className="panel"><Accordion open={aberto} onOpenChange={setAberto} summary={<summary><span className="acc-t">Lançamentos recorrentes</span><span className="acc-s">{resumo}</span></summary>}>
       <div className="hint">Aluguel, assinaturas, salário: a regra cria o lançamento em cada mês assim que você abre a página, no dia escolhido (mês curto usa o último dia).
         Se você apagar um lançamento criado por ela, ele não volta. Mudar o valor de uma regra vale para os próximos meses; ajuste o do mês aberto direto na tabela.</div>
       {lista.length > 0 && <Table className="b-table">
@@ -92,6 +92,6 @@ export function RecurringEntries({ regras, aberto, setAberto, rascunho, setRascu
         </div>
       </form>
       {(valido || erro) && <div className="err" style={{ marginTop: 8 }}>{valido ?? erro}</div>}
-    </details></div>
+    </Accordion></div>
   );
 }

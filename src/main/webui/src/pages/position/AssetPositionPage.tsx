@@ -14,6 +14,7 @@ import { ativosComOperacao, NOME_CLASSE, serieDaPosicao, type Fechamento, type P
 import { PortfolioHistory } from "../portfolio/PortfolioHistory";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Segmented } from "../../components/ui/Segmented";
 
 const PERIODOS: { id: string; nome: string; meses: number | null }[] = [
   { id: "3", nome: "3 meses", meses: 3 }, { id: "6", nome: "6 meses", meses: 6 },
@@ -52,9 +53,7 @@ export function AssetPositionPage() {
 
     {ativo && <div className="panel">
       <h2>{ativo}</h2>
-      <div className="seg" role="group" aria-label="Período">
-        {PERIODOS.map(p => <button key={p.id} type="button" className={p.id === periodo ? "on" : undefined} aria-pressed={p.id === periodo} onClick={() => setPeriodo(p.id)}>{p.nome}</button>)}
-      </div>
+      <Segmented label="Período" options={PERIODOS.map(p => [p.id, p.nome] as const)} value={periodo} onChange={setPeriodo} />
       <AssetTimeline key={ativo} ativo={ativo} ops={ops} proventos={proventos} periodo={periodo} />
     </div>}
 

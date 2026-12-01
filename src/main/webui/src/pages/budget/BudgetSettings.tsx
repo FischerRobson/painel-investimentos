@@ -5,6 +5,7 @@ import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
+import { Accordion } from "../../components/ui/Accordion";
 
 export type RascunhoRegra = { id: string | null; match: string; description: string; area: string; apply: boolean };
 
@@ -26,9 +27,8 @@ export function AreaGoals({ metas, aberto, setAberto, foco, onSalvar }: {
     if (await onSalvar({ targets: lidas, referenceIncome: v > 0 ? v : undefined })) setRascunho(null);
   };
   return (
-    <div className="panel"><details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>
-      <summary><span className="acc-t">Metas por área</span>
-        <span className="acc-s">{AREAS.map(a => `${brl(metas.targets[a.id] || 0, 0)}%`).join(" · ")}{metas.referenceIncome ? ` · renda ${money(metas.referenceIncome)}` : ""}</span></summary>
+    <div className="panel"><Accordion open={aberto} onOpenChange={setAberto} summary={<summary><span className="acc-t">Metas por área</span>
+        <span className="acc-s">{AREAS.map(a => `${brl(metas.targets[a.id] || 0, 0)}%`).join(" · ")}{metas.referenceIncome ? ` · renda ${money(metas.referenceIncome)}` : ""}</span></summary>}>
       <div className="hint">Quanto da renda líquida (tudo que entrou no mês) vai para cada área. A soma precisa dar 100%. A renda de referência vale nos meses sem entradas lançadas; deixe em branco para usar a do último mês com entradas.</div>
       <form className="w-add rf-form" ref={ref} onSubmit={e => void salvar(e)}>
         {AREAS.map(a => (
@@ -42,7 +42,7 @@ export function AreaGoals({ metas, aberto, setAberto, foco, onSalvar }: {
           <button className="primary" type="submit" disabled={!ok}>Salvar metas</button>
         </div>
       </form>
-    </details></div>
+    </Accordion></div>
   );
 }
 
@@ -75,8 +75,7 @@ export function Rules({ regras, mes, aberto, setAberto, rascunho, setRascunho, e
   };
 
   return (
-    <div className="panel"><details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>
-      <summary><span className="acc-t">Regras de descrição</span><span className="acc-s">{list.length ? `${list.length} ${list.length === 1 ? "regra" : "regras"}` : "de → para"}</span></summary>
+    <div className="panel"><Accordion open={aberto} onOpenChange={setAberto} summary={<summary><span className="acc-t">Regras de descrição</span><span className="acc-s">{list.length ? `${list.length} ${list.length === 1 ? "regra" : "regras"}` : "de → para"}</span></summary>}>
       <div className="hint">Quando a descrição contém o trecho (sem diferenciar maiúsculas e acentos), ela é trocada pelo novo nome e, se você escolher, vai para uma área fixa. Vale para as importações e, ao salvar, para os lançamentos do mês aberto. Use ⇄ em qualquer lançamento para criar uma regra.</div>
       {list.length > 0 && <Table className="b-table b-rules-table">
         <thead><tr><th className="b-left">Quando contém</th><th className="b-left">Vira</th><th className="b-left">Área</th><th></th></tr></thead>
@@ -104,6 +103,6 @@ export function Rules({ regras, mes, aberto, setAberto, rascunho, setRascunho, e
         </div>
       </form>
       {erro && <div className="err" style={{ marginTop: 8 }}>{erro}</div>}
-    </details></div>
+    </Accordion></div>
   );
 }
