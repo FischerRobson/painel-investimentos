@@ -2,7 +2,7 @@
 // histórico do patrimônio e orçamento.
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch, getJson } from "./api";
-import { useCarteira } from "./carteira";
+import { usePortfolio } from "./carteira";
 import { acumulado12, cenarioFocus, currentRates, type LinhaFocus, type ModoCenario, type TaxasBCB, type Tesouro, type TituloRF } from "../motor";
 
 export const hojeISO = (): string => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
@@ -12,8 +12,8 @@ export const isoBR = (d?: string | null): string => d ? d.split("-").reverse().j
 type RespostaTaxas = TaxasBCB & { stale?: string; error?: string };
 
 // Títulos da carteira e as séries do BCB desde a aplicação mais antiga. Sem títulos, não há taxas.
-export function useRendaFixa() {
-  const carteira = useCarteira();
+export function useFixedIncome() {
+  const carteira = usePortfolio();
   const titulos = (carteira.doc?.rendaFixa ?? []) as TituloRF[];
   const desde = titulos.map(e => e.data).sort()[0] ?? null;
   const q = useQuery({
@@ -43,7 +43,7 @@ export type Termometro = {
   focus?: LinhaFocus[]; focusData?: string; focusErro?: string;
 };
 
-export function useTermometro() {
+export function useThermometer() {
   return useQuery({
     queryKey: ["termometro"],
     queryFn: async () => {
@@ -61,7 +61,7 @@ export function useTermometro() {
 // ---------- Tesouro Direto (/api/tesouro) ----------
 // Taxas e preços do último dia publicado pelo Tesouro (sai com alguns dias de atraso). Se falhar, as ferramentas seguem com
 // as taxas digitadas: o erro só esconde os botões.
-export function useTesouro() {
+export function useTreasury() {
   return useQuery({
     queryKey: ["tesouro"],
     queryFn: async () => {
@@ -86,7 +86,7 @@ export function cenarioDoTermometro(t: Termometro | undefined, anos: number, mod
 
 // ---------- Histórico do patrimônio (/api/historico) ----------
 export type FotoPatrimonio = { t: number; i: number; [k: string]: number };
-export function useHistorico() {
+export function useHistory() {
   return useQuery({ queryKey: ["historico"], queryFn: () => getJson<Record<string, FotoPatrimonio>>("/api/historico") });
 }
 
@@ -100,11 +100,11 @@ export type LinhaPosicao = {
 export type DiaPosicoes = { date: string; previousDate?: string; takenAt: string; positions: LinhaPosicao[]; totals: { pv: number; ppv: number; pnl: number } };
 
 // Dias com posições salvas (do mais antigo ao mais recente)
-export function useDatasPosicoes() {
+export function usePositionDates() {
   return useQuery({ queryKey: ["positions"], queryFn: () => getJson<string[]>("/api/positions") });
 }
 
-export function usePosicoes(data: string | null | undefined) {
+export function usePositions(data: string | null | undefined) {
   return useQuery({
     queryKey: ["positions", data], enabled: !!data, retry: false, staleTime: Infinity, // um dia salvo não muda
     queryFn: () => getJson<DiaPosicoes>(`/api/positions/${data}`),

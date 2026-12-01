@@ -455,7 +455,7 @@ a.btn { display: inline-block; padding: 8px 14px; border-radius: 8px; border: 1p
   .w-table.cards-m td[colspan] { display: block; text-align: left; }
   .w-table.cards-m td:empty { display: none; }
 }
-/* ---------------------------------------------------------------- Campos (componentes/Campos.tsx) */
+/* ---------------------------------------------------------------- Campos (components/Fields.tsx) */
 /* Base sem especificidade (:where) para campo cru que sobrar; os componentes usam .campo */
 :where(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden]), select, textarea),
 .campo {
@@ -483,7 +483,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .campo-l.inline > .campo-r { font-size: 12px; color: var(--text-2); }
 .campo-d { font-size: 11px; color: var(--text-3); }
 .marcar { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-2); cursor: pointer; }
-/* Gráfico fantasma do skeleton (componentes/Esqueleto.tsx) */
+/* Gráfico fantasma do skeleton (components/Skeletons.tsx) */
 .skg { display: block; width: 100%; overflow: visible; border-radius: 10px; background: color-mix(in srgb, var(--grid) 45%, transparent); }
 .skg-grade { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .skg-area { fill: var(--border); opacity: .35; animation: skg-pulsa 1.8s ease-in-out infinite; }

@@ -147,7 +147,7 @@ async function gravar(): Promise<void> {
 }
 
 // Carteira na página: carrega na primeira vez e re-renderiza a cada mudança
-export function useCarteira(): Estado {
+export function usePortfolio(): Estado {
   useEffect(() => { void carteiraStore.carregar(); }, []);
   return useSyncExternalStore(carteiraStore.subscribe, carteiraStore.get);
 }

@@ -1,6 +1,6 @@
 // Páginas do app, na ordem do menu (as mesmas URLs da versão 1).
 export type Pagina = {
-  id: string;       // id do ícone (componentes/icones.tsx)
+  id: string;       // id do ícone (components/icons.tsx)
   caminho: string;  // relativo à base do app
   titulo: string;   // menu e <title>
 };

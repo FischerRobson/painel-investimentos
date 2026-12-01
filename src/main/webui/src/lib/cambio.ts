@@ -10,7 +10,7 @@ export const FX_SYM: Record<string, string> = { BRL: "R$", USD: "US$", EUR: "€
 export type Cotacao = { bid: number; low: number; high: number; pct: number; name: string; time: number };
 export type Cambio = { quotes: Record<string, Cotacao | undefined>; history: Record<string, [number, number][] | undefined>; source?: "bce"; stale?: string };
 
-export function useCambio(dias: number, ativo = true) {
+export function useExchangeRates(dias: number, ativo = true) {
   return useQuery({
     queryKey: ["fx", dias],
     enabled: ativo,

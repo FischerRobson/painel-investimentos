@@ -19,7 +19,7 @@ export const salvarStore = {
   },
 };
 
-export const useEstadoSalvar = (): EstadoSalvar => useSyncExternalStore(salvarStore.subscribe, salvarStore.get);
+export const useSaveStatus = (): EstadoSalvar => useSyncExternalStore(salvarStore.subscribe, salvarStore.get);
 
 export const textoSalvar = (s: EstadoSalvar): string =>
   ({ pendente: "Salvando…", ok: "Salvo ✓", erro: "Erro ao salvar: " + (s.msg ?? ""), "": "" })[s.estado];

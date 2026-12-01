@@ -1,7 +1,7 @@
 // Bens (tabela FIPE): consulta à /api/fipe e atualização do preço do mês dos bens salvos. Usado pelas páginas Bens e Carteira.
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "./api";
-import { carteiraStore, useCarteira, type Bem } from "./carteira";
+import { carteiraStore, usePortfolio, type Bem } from "./carteira";
 
 export type PrecoFipe = {
   brand: string; model: string; modelYear: number | string; fuel: string; codeFipe: string; month: string; price: number;
@@ -25,8 +25,8 @@ export function comPreco(b: Bem, d: PrecoFipe): Bem {
 
 // Preço FIPE do mês de cada bem salvo, uma vez por página aberta; se mudou algo,
 // grava na carteira. Sem resposta da FIPE, vale o último preço salvo no bem.
-export function usePrecosBens() {
-  const carteira = useCarteira();
+export function useBelongingPrices() {
+  const carteira = usePortfolio();
   const [precos, setPrecos] = useState<Record<string, PrecoFipe>>({});
   const [erro, setErro] = useState<string | null>(null);
   const atualizou = useRef(false);

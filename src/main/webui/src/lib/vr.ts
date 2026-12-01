@@ -66,7 +66,7 @@ async function gravar(): Promise<void> {
   }
 }
 
-export function useVR(): Estado {
+export function useMealVoucher(): Estado {
   useEffect(() => { void vrStore.carregar(); }, []);
   return useSyncExternalStore(vrStore.subscribe, vrStore.get);
 }

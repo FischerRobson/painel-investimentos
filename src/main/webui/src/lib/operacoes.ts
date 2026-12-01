@@ -2,7 +2,7 @@
 // operações: lançar acrescenta, estornar acrescenta um estorno (nada é editado ou apagado, o servidor recusa). Cada mudança
 // recalcula, na mesma gravação, as listas da carteira (acoesFiis, cripto, rendaFixa e moedas) dos ativos que têm operações,
 // então a foto diária e a página Carteira continuam lendo as listas de sempre. Ativos sem operações ficam como estão.
-import { carteiraStore, useCarteira, type DocCarteira, type Moeda } from "./carteira";
+import { carteiraStore, usePortfolio, type DocCarteira, type Moeda } from "./carteira";
 import {
   estorno, governados, moedasDaCarteira, quantidadesDaCarteira, titulosDaCarteira, valorDaOperacao, valorPresenteAntes,
   type Operacao, type Provento, type TituloRF,
@@ -85,7 +85,7 @@ export function aplicacoesDosTitulosAntigos(doc: DocCarteira): Operacao[] {
     }));
 }
 
-export function useOperacoes() {
-  const c = useCarteira();
+export function useTrades() {
+  const c = usePortfolio();
   return { ...c, operacoes: c.doc?.operacoes ?? [], proventos: c.doc?.proventos ?? [] };
 }
