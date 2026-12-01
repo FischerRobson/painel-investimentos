@@ -5,9 +5,9 @@ import type { Comparison } from "../../lib/comparativo";
 import { HeatMap } from "./HeatMap";
 import { Performance } from "./Performance";
 
-export function RecentDays({ d, erro: error, versao: version }: { d: Comparison | null; erro: string | null; versao: string }) {
+export function RecentDays({ d, error, version }: { d: Comparison | null; error: string | null; version: string }) {
   return <>
-    <HeatMap d={d} erro={error} />
-    <Performance d={d} erro={error} versao={version} />
+    <HeatMap d={d} error={error} />
+    <Performance d={d} error={error} version={version} />
   </>;
 }

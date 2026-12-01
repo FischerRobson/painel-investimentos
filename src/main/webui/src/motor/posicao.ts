@@ -1,7 +1,7 @@
 // Posição de um ativo ao longo do tempo: quantidade, valor aplicado (custo médio), saldo bruto pelo fechamento de cada
 // pregão e proventos recebidos até o dia. Usa as mesmas contas de processar() (operacoes.ts): o que a carteira mostra hoje
 // é o que a linha do último dia mostra.
-import { handle, effectiveTrades, type Trade, type Dividend } from "./operacoes";
+import { processTrades, effectiveTrades, type Trade, type Dividend } from "./operacoes";
 
 // Só o que tem cotação diária na B3 (o Yahoo da B3 é "TICKER.SA"): exterior e cripto ficam fora desta tela
 const B3 = ["acao", "fii", "etf", "bdr"];
@@ -26,7 +26,7 @@ export function assetsWithTrades(allOnes: Trade[]): { ativo: string; classe: str
   const ops = effectiveTrades(allOnes).filter(onB3);
   const first = new Map<string, string>();
   for (const o of ops) if (!first.has(o.ativo) || o.data < first.get(o.ativo)!) first.set(o.ativo, o.data);
-  const { posicoes: positions } = handle(ops);
+  const { posicoes: positions } = processTrades(ops);
   return [...first.keys()]
     .map(asset => ({ ativo: asset, classe: positions[asset]?.classe ?? ops.find(o => o.ativo === asset)!.classe, qtd: positions[asset]?.qtd ?? 0, primeira: first.get(asset)! }))
     .sort((a, b) => (b.qtd > 0 ? 1 : 0) - (a.qtd > 0 ? 1 : 0) || a.ativo.localeCompare(b.ativo));
@@ -43,7 +43,7 @@ export function positionSeries(allOnes: Trade[], dividends: Dividend[], closingP
   for (const f of [...closingPrices].sort((a, b) => a.data.localeCompare(b.data))) {
     if (f.data < first) continue;
     while (i < receivedItems.length && receivedItems[i].data <= f.data) accumulated += receivedItems[i++].valor;
-    const position = handle(ops, f.data).posicoes[asset];
+    const position = processTrades(ops, f.data).posicoes[asset];
     const qty = position?.qtd ?? 0, cost = position?.custo ?? 0;
     out.push({
       data: f.data, qtd: qty, custo: cost, pm: qty ? cost / qty : 0, preco: f.fechamento, saldo: qty * f.fechamento,

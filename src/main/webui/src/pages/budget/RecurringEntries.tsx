@@ -23,10 +23,10 @@ export const draftOf = (r: RecurringRule): RecurringDraft => ({
 const areaName = (id?: string) => AREAS.find(a => a.id === id)?.name;
 const validity = (r: RecurringRule) => `desde ${r.start.split("-").reverse().join("/")}${r.end ? ` até ${r.end.split("-").reverse().join("/")}` : ""}`;
 
-export function RecurringEntries({ regras: rules, aberto: isOpen, setAberto: setIsOpen, rascunho: draft, setRascunho: setDraft, erro: error, foco: focus, onSalvar: onSave }: {
-  regras: RecurringRule[]; aberto: boolean; setAberto: (v: boolean) => void;
-  rascunho: RecurringDraft | null; setRascunho: (r: RecurringDraft | null) => void;
-  erro: string | null; foco: number; onSalvar: (list: RecurringRule[]) => Promise<boolean>;
+export function RecurringEntries({ rules, open: isOpen, setOpen: setIsOpen, draft, setDraft, error, focus, onSave }: {
+  rules: RecurringRule[]; open: boolean; setOpen: (v: boolean) => void;
+  draft: RecurringDraft | null; setDraft: (r: RecurringDraft | null) => void;
+  error: string | null; focus: number; onSave: (list: RecurringRule[]) => Promise<boolean>;
 }) {
   const ref = useFocusRequest<HTMLFormElement>(focus, f => f.querySelector("[name=description]"));
   const [valid, setValid] = useState<string | null>(null);

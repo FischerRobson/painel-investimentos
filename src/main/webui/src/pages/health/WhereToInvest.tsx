@@ -3,14 +3,14 @@ import { TARGET_NAME, type TargetClass } from "../../motor";
 import type { HealthPrefs, Health } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
 
-export function WhereToInvest({ saude: s, prefs, setPrefs }: { saude: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
+export function WhereToInvest({ health: s, prefs, setPrefs }: { health: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
   const a = s.aporte;
   const hint: Partial<Record<TargetClass, string>> = { rf: "Tesouro Selic ou CDB de liquidez diária se a reserva está incompleta; senão compare na ferramenta Comparador.", exterior: "ETF ou BDR de índice amplo, em vários aportes.", cripto: "Parcela pequena e fixa; é a classe mais volátil." };
   return (
     <div className="panel">
       <h2>Onde aportar</h2>
       <div className="hint">Ordem: 1) completar a reserva de emergência; 2) classes mais abaixo da meta; 3) em ações e FIIs, ativos com nota ≥ 60, sem alerta grave, abaixo de 15% da carteira, e preço atraente (Graham, P/VP).</div>
-      <Field inline rotulo="Aporte deste mês (R$)"><Input type="number" min="0" step="50" value={prefs.aporte} onChange={e => setPrefs({ aporte: e.target.value })} style={{ width: 120 }} placeholder="Ex.: 2000" /></Field>
+      <Field inline label="Aporte deste mês (R$)"><Input type="number" min="0" step="50" value={prefs.aporte} onChange={e => setPrefs({ aporte: e.target.value })} style={{ width: 120 }} placeholder="Ex.: 2000" /></Field>
       {!a && <div className="hint" style={{ marginTop: 8 }}>Informe o valor para ver a divisão.</div>}
       {a && <>
         <div className="table-wrap" style={{ marginTop: 10 }}><table className="w-table">

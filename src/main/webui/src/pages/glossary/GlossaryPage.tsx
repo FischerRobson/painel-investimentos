@@ -35,10 +35,10 @@ export function GlossaryPage() {
   const { data, isError } = useQuery({ queryKey: ["glossario"], queryFn: loadGlossary, staleTime: Infinity });
   if (isError) return <ErrorPanel>Não consegui carregar o glossário. Confira a conexão e recarregue a página.</ErrorPanel>;
   if (!data) return null;
-  return <GlossaryContent g={data.g} termos={data.termos} />;
+  return <GlossaryContent glossary={data.g} terms={data.termos} />;
 }
 
-function GlossaryContent({ g, termos: termList }: { g: Glossary; termos: IndexedTerm[] }) {
+function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary; terms: IndexedTerm[] }) {
   const [storedCat, setCat] = useStoredState("gCat", "");
   const cat = g.categorias.some(x => x.id === storedCat) ? storedCat : "";
   const [search, setSearch] = useState("");

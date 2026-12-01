@@ -17,7 +17,7 @@ type Config = { [K in keyof HousingConfig]?: HousingConfig[K] | null };
 export function RentVsBuy() {
   const rf = useFixedIncome();
   const [saved, setCfg] = usePortfolioPreference<Config>("moradia", {});
-  if (rf.erroCarteira) return <PortfolioError msg={rf.erroCarteira} />;
+  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
   if (!saved) return null;
 
   const ipca = rf.atuais ? +rf.atuais.ipca.toFixed(2) : 4.5;
@@ -39,21 +39,21 @@ export function RentVsBuy() {
       <h2>Alugar × Financiar</h2>
       <div className="hint">Os dois gastam o mesmo por mês. Quem aluga começa investindo a entrada e os custos da compra, e em cada mês quem paga menos investe a diferença. Os valores iniciais são só um exemplo: use os da sua proposta.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <NumberField rotulo="Valor do imóvel (R$)" min="0" step="10000" valor={c.valor} onValor={field("valor")} />
-        <NumberField rotulo="Entrada (R$)" min="0" step="5000" valor={c.entrada} onValor={field("entrada")} />
-        <NumberField rotulo="ITBI e cartório (% do imóvel)" min="0" step="0.5" valor={c.custosCompra} onValor={field("custosCompra")} />
-        <NumberField rotulo="Juros do financiamento (% a.a.)" min="0" step="0.1" valor={c.juros} onValor={field("juros")} />
-        <NumberField rotulo="Prazo do financiamento (meses)" min="1" max="420" step="12" valor={c.prazo} onValor={field("prazo")} />
+        <NumberField label="Valor do imóvel (R$)" min="0" step="10000" value={c.valor} onValue={field("valor")} />
+        <NumberField label="Entrada (R$)" min="0" step="5000" value={c.entrada} onValue={field("entrada")} />
+        <NumberField label="ITBI e cartório (% do imóvel)" min="0" step="0.5" value={c.custosCompra} onValue={field("custosCompra")} />
+        <NumberField label="Juros do financiamento (% a.a.)" min="0" step="0.1" value={c.juros} onValue={field("juros")} />
+        <NumberField label="Prazo do financiamento (meses)" min="1" max="420" step="12" value={c.prazo} onValue={field("prazo")} />
         <label>Tabela<Select value={c.sistema} onChange={e => setCfg({ sistema: e.target.value as HousingConfig["sistema"] })}>
           <option value="sac">SAC (prestação cai)</option><option value="price">Price (prestação fixa)</option></Select></label>
-        <NumberField rotulo="Seguros e taxa mensal (R$)" min="0" step="10" valor={c.seguros} onValor={field("seguros")} />
-        <NumberField rotulo="Tarifas do banco na contratação (R$)" min="0" step="100" valor={c.tarifas} onValor={field("tarifas")} />
-        <NumberField rotulo="Aluguel de um imóvel igual (R$/mês)" min="0" step="100" valor={c.aluguel} onValor={field("aluguel")} />
-        <NumberField rotulo="Reajuste do aluguel (% a.a.)" step="0.1" valor={c.reajuste} onValor={field("reajuste")} />
-        <NumberField rotulo="Valorização do imóvel (% a.a.)" step="0.1" valor={c.valorizacao} onValor={field("valorizacao")} />
-        <NumberField rotulo="Manutenção só do dono (% do imóvel ao ano)" min="0" step="0.1" valor={c.manutencao} onValor={field("manutencao")} />
-        <NumberField rotulo="Rendimento dos investimentos (% a.a., antes do IR)" min="0" step="0.1" valor={c.rendimento} onValor={field("rendimento")} />
-        <NumberField rotulo="Comparar depois de (anos)" min="1" max="50" step="1" valor={c.anos} onValor={field("anos")} />
+        <NumberField label="Seguros e taxa mensal (R$)" min="0" step="10" value={c.seguros} onValue={field("seguros")} />
+        <NumberField label="Tarifas do banco na contratação (R$)" min="0" step="100" value={c.tarifas} onValue={field("tarifas")} />
+        <NumberField label="Aluguel de um imóvel igual (R$/mês)" min="0" step="100" value={c.aluguel} onValue={field("aluguel")} />
+        <NumberField label="Reajuste do aluguel (% a.a.)" step="0.1" value={c.reajuste} onValue={field("reajuste")} />
+        <NumberField label="Valorização do imóvel (% a.a.)" step="0.1" value={c.valorizacao} onValue={field("valorizacao")} />
+        <NumberField label="Manutenção só do dono (% do imóvel ao ano)" min="0" step="0.1" value={c.manutencao} onValue={field("manutencao")} />
+        <NumberField label="Rendimento dos investimentos (% a.a., antes do IR)" min="0" step="0.1" value={c.rendimento} onValue={field("rendimento")} />
+        <NumberField label="Comparar depois de (anos)" min="1" max="50" step="1" value={c.anos} onValue={field("anos")} />
       </form>
       <div className="hint">Padrões: reajuste e valorização = IPCA dos últimos 12 meses; rendimento = {DEFAULT_REAL_RATE}% acima desse IPCA, uma premissa de longo prazo (o resultado depende muito dela). Condomínio e IPTU ficam de fora, supondo que o inquilino também os paga.</div>
       {!s && <div className="status down">Confira os valores: a entrada não pode passar do valor do imóvel.</div>}
@@ -69,8 +69,8 @@ export function RentVsBuy() {
           <Tile label="CET do financiamento" value={s.cet != null ? brl(s.cet, 2) + "% a.a." : "—"} detail={<>juros, seguros e tarifas ({brl(c.juros, 2)}% só de juros)</>} />
           <Tile label="Primeira prestação" value={s.tabela.length ? money(s.tabela[0].prestacao + c.seguros) : "—"} detail={s.tabela.length ? `última ${money(s.tabela[s.tabela.length - 1].prestacao + c.seguros)} · juros no total ${money(s.totalJuros)}` : "sem financiamento"} />
         </Tiles>
-        <Legend itens={[["Comprar: imóvel − dívida + investimentos", "var(--s1)"], ["Alugar e investir", "var(--s2)"]]} />
-        <ChartBox rotulo="Patrimônio comprando e alugando" deps={[JSON.stringify(c)]} config={canvas => lineChartConfig(canvas, [
+        <Legend items={[["Comprar: imóvel − dívida + investimentos", "var(--s1)"], ["Alugar e investir", "var(--s2)"]]} />
+        <ChartBox label="Patrimônio comprando e alugando" deps={[JSON.stringify(c)]} config={canvas => lineChartConfig(canvas, [
             { label: "Comprar", color: css("--s1"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.comprar })) },
             { label: "Alugar", color: css("--s2"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.alugar })) },
           ], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230, fill: false })} />

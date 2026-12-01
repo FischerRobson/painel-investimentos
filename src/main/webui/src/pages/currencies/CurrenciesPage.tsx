@@ -28,10 +28,10 @@ export function CurrenciesPage() {
   const exchange = useExchangeRates(days);
   const portfolio = usePortfolio();
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
   const fx = exchange.data;
   if (!fx && exchange.isError) return <ErrorPanel>{fxError(exchange.error)}</ErrorPanel>;
-  if (!fx || !portfolio.doc) return <><PanelSkeleton tiles={1} texto="Carregando as cotações…" /><CardsSkeleton n={4} /></>;
+  if (!fx || !portfolio.doc) return <><PanelSkeleton tiles={1} text="Carregando as cotações…" /><CardsSkeleton count={4} /></>;
 
   const currencies = portfolio.doc.moedas ?? [];
   const owned = (c: string) => currencies.find(m => m.c === c)?.q || 0;
@@ -53,12 +53,12 @@ export function CurrenciesPage() {
       </Tiles>
     </div>
     <div className="grid">
-      {FX_CODES.map((c, i) => <CurrencyCard key={c} c={c} i={i} fx={fx} tenho={owned(c)} semHistorico={owned(c) > 0 && !withOps.has(c)} />)}
+      {FX_CODES.map((c, i) => <CurrencyCard key={c} code={c} index={i} fx={fx} owned={owned(c)} noHistory={owned(c) > 0 && !withOps.has(c)} />)}
     </div>
   </>;
 }
 
-function CurrencyCard({ c, i, fx, tenho: owned, semHistorico: noHistory }: { c: string; i: number; fx: ExchangeRates; tenho: number; semHistorico: boolean }) {
+function CurrencyCard({ code: c, index: i, fx, owned, noHistory }: { code: string; index: number; fx: ExchangeRates; owned: number; noHistory: boolean }) {
   const q = fx.quotes[c];
   if (!q) return null;
   const h = fx.history[c] || [], first = h[0]?.[1], per = first ? (q.bid / first - 1) * 100 : null;
@@ -89,14 +89,14 @@ function CurrencyCard({ c, i, fx, tenho: owned, semHistorico: noHistory }: { c: 
         <div>Você tem <b>{owned ? moneyC(owned, c) : "—"}</b></div>
         <div>{owned ? <>vale <b>{money(owned * q.bid)}</b></> : <span className="muted">R$ 100 = {moneyC(100 / q.bid, c)}</span>}</div>
       </div>
-      <CurrencyTradeForm key={c + owned} c={c} bid={q.bid} tenho={owned} semHistorico={noHistory} />
+      <CurrencyTradeForm key={c + owned} code={c} bid={q.bid} owned={owned} noHistory={noHistory} />
     </div>
   );
 }
 
 // Compra ou venda da moeda; o valor em reais vem sugerido pela cotação de hoje (troque pelo que você pagou ou recebeu).
 // Moeda que já estava na carteira sem histórico pede antes o saldo inicial (quanto custou o que você tem).
-function CurrencyTradeForm({ c, bid, tenho: owned, semHistorico: noHistory }: { c: string; bid: number; tenho: number; semHistorico: boolean }) {
+function CurrencyTradeForm({ code: c, bid, owned, noHistory }: { code: string; bid: number; owned: number; noHistory: boolean }) {
   const [kind, setKind] = useState<"compra" | "venda">("compra");
   const [qty, setQty] = useState(""), [amount, setAmount] = useState(""), [data, setDate] = useState(todayIso());
   const n = noHistory ? owned : Number(qty);

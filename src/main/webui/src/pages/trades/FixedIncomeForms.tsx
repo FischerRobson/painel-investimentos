@@ -18,7 +18,7 @@ export const fromInvestment = (o: Trade): Partial<FixedIncomeFields> => o.titulo
   venc: o.titulo.venc ?? "", isento: !!o.titulo.isento, instituicao: o.titulo.instituicao ?? "", liquidez: !!o.titulo.liquidezDiaria,
 } : {};
 
-export function InvestmentForm({ inicial: initial, onSalvar: onSave, botoes: buttons }: { inicial?: Partial<FixedIncomeFields>; onSalvar: (o: Trade) => void; botoes?: React.ReactNode }) {
+export function InvestmentForm({ initial, onSave, buttons }: { initial?: Partial<FixedIncomeFields>; onSave: (o: Trade) => void; buttons?: React.ReactNode }) {
   const [f, setF] = useState<FixedIncomeFields>(() => ({ ...EMPTY, data: todayIso(), ...initial }));
   const changes = (p: Partial<FixedIncomeFields>) => setF(x => ({ ...x, ...p }));
 
@@ -68,9 +68,9 @@ export function InvestmentForm({ inicial: initial, onSalvar: onSave, botoes: but
 
 // Resgate de um título da carteira. O valor presente (o título líquido na curva, no dia) vem calculado e pode ser trocado
 // pelo do extrato; no parcial, sai do principal a mesma fração que o valor recebido é do valor presente.
-export function RedemptionForm({ titulos: bonds, rates, inicial: initial, onSalvar: onSave, botoes: buttons }: {
-  titulos: FixedIncomeHolding[]; rates: BcbRates | null; inicial?: { ativo?: string; data?: string };
-  onSalvar: (o: Trade) => void; botoes?: React.ReactNode;
+export function RedemptionForm({ bonds, rates, initial, onSave, buttons }: {
+  bonds: FixedIncomeHolding[]; rates: BcbRates | null; initial?: { ativo?: string; data?: string };
+  onSave: (o: Trade) => void; buttons?: React.ReactNode;
 }) {
   const [id, setId] = useState(() => bonds.some(t => t.id === initial?.ativo) ? initial!.ativo! : bonds[0]?.id ?? "");
   const [data, setDate] = useState(initial?.data ?? todayIso());

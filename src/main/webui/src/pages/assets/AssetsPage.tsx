@@ -76,7 +76,7 @@ export function AssetsPage() {
     placeholderData: prev => prev,
   });
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
   const byTicker = Object.fromEntries((q.data?.items ?? []).map(it => [it.ticker, it]));
   const data: Row[] = shown.filter(t => byTicker[t]).map((t, i) => ({ ...byTicker[t], idx: i, ret: periodReturn(byTicker[t]) }));
   const remove = (t: string) => {
@@ -93,12 +93,12 @@ export function AssetsPage() {
       <Segmented label="Período" options={RANGES} value={range} onChange={r => load(text ?? "", r)} />
     </div>
     {q.isError ? <ErrorPanel>Não consegui carregar os dados. Recarregue a página em instantes.</ErrorPanel>
-      : !q.data ? <CardsSkeleton n={4} texto="Carregando os ativos…" />
-      : <AssetsDashboard data={data} range={range} onRemover={remove} />}
+      : !q.data ? <CardsSkeleton count={4} text="Carregando os ativos…" />
+      : <AssetsDashboard data={data} range={range} onRemove={remove} />}
   </>;
 }
 
-function AssetsDashboard({ data, range, onRemover: onRemove }: { data: Row[]; range: string; onRemover: (t: string) => void }) {
+function AssetsDashboard({ data, range, onRemove }: { data: Row[]; range: string; onRemove: (t: string) => void }) {
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   if (!data.length) return <div className="panel muted">Digite alguns tickers acima.</div>;
   const ok = data.filter(d => !d.error), bad = data.filter(d => d.error);
@@ -128,7 +128,7 @@ function AssetsDashboard({ data, range, onRemover: onRemove }: { data: Row[]; ra
       <div className="hint">Clique no cabeçalho para ordenar. DY, P/L, P/VP e ROE vêm do Fundamentus (DY = proventos dos últimos 12 meses ÷ preço).</div>
       <AssetSummaryTable ok={ok} />
     </div>
-    <div className="grid">{ok.map(it => <AssetCard key={it.symbol} it={it} onRemover={() => onRemove(it.ticker)} />)}</div>
+    <div className="grid">{ok.map(it => <AssetCard key={it.symbol} item={it} onRemove={() => onRemove(it.ticker)} />)}</div>
   </>;
 }
 
@@ -212,7 +212,7 @@ function AssetSummaryTable({ ok }: { ok: Row[] }) {
   );
 }
 
-function AssetCard({ it, onRemover: onRemove }: { it: Row; onRemover: () => void }) {
+function AssetCard({ item: it, onRemove }: { item: Row; onRemove: () => void }) {
   const [noLogo, setNoLogo] = useState(false);
   const [dividendsOpen, setDividendsOpen] = useState(false);
   const c = color(it.idx);

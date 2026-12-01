@@ -30,8 +30,8 @@ export function AssetPositionPage() {
   const [chosenItem, setChosenItem] = useState<string | null>(null);
   const [period, setPeriod] = useState("12");
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
-  if (!portfolio.doc) return <PanelSkeleton tiles={0} linhas={4} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (!portfolio.doc) return <PanelSkeleton tiles={0} rows={4} />;
   const ops = portfolio.doc.operacoes ?? [], dividends = portfolio.doc.proventos ?? [];
   const assets = assetsWithTrades(ops);
   const asset = chosenItem && assets.some(a => a.ativo === chosenItem) ? chosenItem : assets.find(a => a.qtd > 0)?.ativo ?? assets[0]?.ativo ?? null;
@@ -56,19 +56,19 @@ export function AssetPositionPage() {
     {asset && <div className="panel">
       <h2>{asset}</h2>
       <Segmented label="Período" options={PERIODS.map(p => [p.id, p.nome] as const)} value={period} onChange={setPeriod} />
-      <AssetTimeline key={asset} ativo={asset} ops={ops} proventos={dividends} periodo={period} />
+      <AssetTimeline key={asset} asset={asset} trades={ops} dividends={dividends} period={period} />
     </div>}
 
-    <PortfolioHistory hist={hist.data ?? {}} tipos={kinds} />
+    <PortfolioHistory history={hist.data ?? {}} kinds={kinds} />
   </>;
 }
 
-function AssetTimeline({ ativo: asset, ops, proventos: dividends, periodo: period }: { ativo: string; ops: Trade[]; proventos: Dividend[]; periodo: string }) {
+function AssetTimeline({ asset, trades: ops, dividends, period }: { asset: string; trades: Trade[]; dividends: Dividend[]; period: string }) {
   const q = useQuery({
     queryKey: ["precos", asset], retry: false, staleTime: 30 * 60_000,
     queryFn: () => getJson<ClosingPrice[]>(`/api/precos/${encodeURIComponent(asset)}`),
   });
-  if (q.isPending) return <ChartSkeleton altura={300} texto={`Buscando as cotações de ${asset}…`} />;
+  if (q.isPending) return <ChartSkeleton height={300} text={`Buscando as cotações de ${asset}…`} />;
   if (q.isError) return <div className="status down">Não consegui as cotações de {asset} agora.</div>;
 
   const today = todayIso();
@@ -85,8 +85,8 @@ function AssetTimeline({ ativo: asset, ops, proventos: dividends, periodo: perio
       <Tile label="Valor aplicado" value={money(last.custo)} detail={<>com proventos descontados: {money(last.descontado)}</>} />
       <Tile label="Saldo bruto" value={money(last.saldo)} detail={<>recebido em proventos: {money(last.proventos)}</>} />
     </Tiles>
-    <Legend itens={[["Saldo bruto", "var(--s1)"], ["Valor aplicado", "var(--s2)"], ["Valor aplicado com desconto de proventos", "var(--s3)"], ["Proventos da posição", "var(--s4)"]]} />
-    <ChartBox style={{ height: 320 }} rotulo={`Posição de ${asset} ao longo do tempo`} deps={[asset, period, points.length, last.data]}
+    <Legend items={[["Saldo bruto", "var(--s1)"], ["Valor aplicado", "var(--s2)"], ["Valor aplicado com desconto de proventos", "var(--s3)"], ["Proventos da posição", "var(--s4)"]]} />
+    <ChartBox style={{ height: 320 }} label={`Posição de ${asset} ao longo do tempo`} deps={[asset, period, points.length, last.data]}
         config={() => positionChartConfig(points)} />
     <div className="status">Saldo bruto = quantidade × fechamento do pregão (Yahoo). Valor aplicado = o que foi pago pelo custo médio das vendas.
       Cotações de até 2 anos, então o "desde o início" começa no mais antigo entre o primeiro aporte e esse limite.</div>

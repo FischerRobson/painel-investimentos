@@ -5,9 +5,9 @@ import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { YearSelect } from "../../components/ui/YearSelect";
 
-type IncomeListProps = { titulo: string; itens: { ativo: string; valor: number; irRetido?: number }[]; extra?: string };
+type IncomeListProps = { title: string; items: { ativo: string; valor: number; irRetido?: number }[]; extra?: string };
 
-function IncomeList({ titulo: title, itens: items, extra }: IncomeListProps) {
+function IncomeList({ title, items, extra }: IncomeListProps) {
   if (!items.length) return null;
   return <>
     <h3>{title}</h3>
@@ -17,7 +17,7 @@ function IncomeList({ titulo: title, itens: items, extra }: IncomeListProps) {
   </>;
 }
 
-export function TaxReturn({ operacoes: trades, proventos: dividends, realizados: realizedItems }: { operacoes: Trade[]; proventos: Dividend[]; realizados: Realized[] }) {
+export function TaxReturn({ trades, dividends, realized: realizedItems }: { trades: Trade[]; dividends: Dividend[]; realized: Realized[] }) {
   const current = new Date().getFullYear();
   const years = [...new Set([...trades.map(o => +o.data.slice(0, 4)), current - 1, current])].sort((a, b) => b - a);
   // até abril vale a declaração do ano anterior
@@ -52,10 +52,10 @@ export function TaxReturn({ operacoes: trades, proventos: dividends, realizados:
         <Tile label="Lucro em ações (vendas até R$ 20 mil/mês)" value={money(r.lucroIsentoAcoes)} detail="ganhos líquidos isentos" />
         {r.lucroIsentoCripto > 0 && <Tile label="Lucro em cripto (vendas até R$ 35 mil/mês)" value={money(r.lucroIsentoCripto)} detail="ganho de capital isento" />}
       </Tiles>
-      <IncomeList titulo="Lucros e dividendos recebidos" itens={r.dividendos} />
-      <IncomeList titulo="Rendimentos de FII" itens={r.rendimentosFii} />
-      <IncomeList titulo="Tributação exclusiva: juros sobre capital próprio (JCP)" itens={r.jcp} extra="IR retido" />
-      <IncomeList titulo="Outros proventos" itens={r.outros} />
+      <IncomeList title="Lucros e dividendos recebidos" items={r.dividendos} />
+      <IncomeList title="Rendimentos de FII" items={r.rendimentosFii} />
+      <IncomeList title="Tributação exclusiva: juros sobre capital próprio (JCP)" items={r.jcp} extra="IR retido" />
+      <IncomeList title="Outros proventos" items={r.outros} />
       <div className="status" style={{ marginTop: 8 }}>Ganhos tributáveis de renda variável vão mês a mês na ficha "Renda variável" (veja a apuração acima); o ganho do exterior, na ficha de aplicações no exterior.</div>
     </div>
   );

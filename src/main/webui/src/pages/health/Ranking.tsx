@@ -7,7 +7,7 @@ const TEXT: Record<Verdict, string> = { compensando: "Compensando", "no-cdi": "N
 const COLOR: Record<Verdict, string> = { compensando: "up", "no-cdi": "", abaixo: "down", cedo: "muted", "sem-dados": "muted" };
 const KIND: Record<AssetRow["kind"], string> = { acao: "Ação", fii: "FII", cripto: "Cripto", exterior: "Exterior", rf: "Renda fixa" };
 
-export function Ranking({ saude: s }: { saude: Health }) {
+export function Ranking({ health: s }: { health: Health }) {
   const rows = [...s.ativos].sort((a, b) => (b.av?.spread ?? -999) - (a.av?.spread ?? -999));
   return (
     <div className="panel">

@@ -13,8 +13,8 @@ import { todayIso } from "../../lib/todayIso";
 
 const NAME: Record<DividendType, string> = { dividendo: "Dividendo", jcp: "JCP", rendimento: "Rendimento (FII)", outro: "Outro" };
 
-export function Dividends({ operacoes: trades, proventos: dividends, historico: history }: {
-  operacoes: Trade[]; proventos: Dividend[]; historico: Record<string, { date: string; amount: number }[]>;
+export function Dividends({ trades, dividends, history }: {
+  trades: Trade[]; dividends: Dividend[]; history: Record<string, { date: string; amount: number }[]>;
 }) {
   const years = [...new Set([...dividends.map(p => +p.data.slice(0, 4)), new Date().getFullYear()])].sort((a, b) => b - a);
   const [year, setYear] = useState(years[0]);

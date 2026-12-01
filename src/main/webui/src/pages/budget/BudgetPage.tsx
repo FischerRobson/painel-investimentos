@@ -114,7 +114,7 @@ export function BudgetPage() {
   useEffect(() => () => { void monthWriter.descarregar(); void qc.invalidateQueries({ queryKey: ["planejador-orcamento"] }); }, []);
 
   if (error) return <><BudgetTabs /><ErrorPanel>{error}</ErrorPanel></>;
-  if (!viewMode || !targets) return <><BudgetTabs /><PanelSkeleton tiles={4} grafico linhas={6} texto="Carregando o orçamento…" /></>;
+  if (!viewMode || !targets) return <><BudgetTabs /><PanelSkeleton tiles={4} chart rows={6} text="Carregando o orçamento…" /></>;
   const { dados: payload } = viewMode;
 
   const changeData = (newItem: Month) => {
@@ -221,29 +221,29 @@ export function BudgetPage() {
 
     {warnings.length > 0 && <div className="panel">
       <h2>Avisos do mês</h2>
-      <div className="b-avisos" role="status">{warnings.map(a => <SpendingAlert key={a.area} a={a} />)}</div>
+      <div className="b-avisos" role="status">{warnings.map(a => <SpendingAlert key={a.area} notice={a} />)}</div>
     </div>}
 
     <div className="panel">
       <h2>Meta × realizado</h2>
       <div className="hint">{ref.income ? "Cada ponta da estrela é uma área. A linha tracejada é a meta (100%); a área azul é o realizado. Pontas vermelhas passaram da meta." : "As metas são uma porcentagem da renda. Informe a sua renda para ver os valores em reais e o gráfico."}</div>
-      <ReferenceNotice ref_={ref} mes={viewMode.mes} onSalvar={v => void saveTargets({ referenceIncome: v })}
-        onEditar={() => { setTargetsOpen(true); setFocus({ alvo: "renda", n: Date.now() }); }} />
+      <ReferenceNotice reference={ref} month={viewMode.mes} onSave={v => void saveTargets({ referenceIncome: v })}
+        onEdit={() => { setTargetsOpen(true); setFocus({ alvo: "renda", n: Date.now() }); }} />
       <div className={"b-meta" + (ref.income ? "" : " solo")}>
         {ref.income > 0 && <div>
           <div className="legend"><span><i className="dash" />Meta</span><span><i style={{ background: "var(--s1)" }} />Realizado</span></div>
           <div className="b-radar">
-            <ChartCanvas rotulo={"Meta e realizado por área: " + areas.map(v => `${v.area.name} ${money(v.spent)} de ${money(v.goal)}`).join("; ")}
+            <ChartCanvas label={"Meta e realizado por área: " + areas.map(v => `${v.area.name} ${money(v.spent)} de ${money(v.goal)}`).join("; ")}
               deps={[JSON.stringify(areas.map(v => [v.goal, v.spent]))]} config={() => radarChartConfig(areas)} />
           </div>
         </div>}
-        <div className="b-areas">{areas.map(v => <AreaBar key={v.area.id} v={v} ref_={ref} />)}</div>
+        <div className="b-areas">{areas.map(v => <AreaBar key={v.area.id} areaValue={v} reference={ref} />)}</div>
       </div>
     </div>
 
-    {importData?.preview && <StatementImport imp={importData} setImp={setImportData} mes={viewMode.mes} foco={focus?.alvo === "importacao" ? focus.n : 0}
-      onRegra={openRule}
-      onConcluir={async (res) => {
+    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} month={viewMode.mes} focus={focus?.alvo === "importacao" ? focus.n : 0}
+      onRule={openRule}
+      onDone={async (res) => {
         setImportData(null);
         void qc.invalidateQueries({ queryKey: ["budget-import-last"] });
         setDidImport(`${res.imported} ${res.imported === 1 ? "lançamento importado" : "lançamentos importados"}`
@@ -257,18 +257,18 @@ export function BudgetPage() {
         <span className="acc-s">{count(payload.incomes.length + payload.expenses.length)} · Entradas {money(t.income)} · Saídas {money(t.expenses)}</span></summary>}>
       <div className="w-head">
         <div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Troque a área direto na tabela; clique em Data ou Valor para ordenar.</div>
-        <ImportButton imp={importData} onArquivo={async f => {
+        <ImportButton importState={importData} onFile={async f => {
           setDidImport(null);
           const r = await StatementImport.ler(f, setImportData);
           if (r) setFocus({ alvo: "importacao", n: Date.now() });
         }} />
       </div>
       <LastImportLine />
-      <ImportStatus imp={importData} importou={didImport} />
-      <Entries dados={payload} mes={viewMode.mes} filtro={filter} setFiltro={setFilter} mostrarTodos={showAll} setMostrarTodos={setShowAll}
-        editando={editing} setEditando={setEditing} tipoForm={formType} setTipoForm={setFormType}
-        focoForm={focus?.alvo === "form" ? focus.n : 0} pedirFocoForm={() => setFocus({ alvo: "form", n: Date.now() })}
-        onMudar={changeData} onRegra={openRule} onRecorrente={repeatMonthly} />
+      <ImportStatus importState={importData} didImport={didImport} />
+      <Entries data={payload} month={viewMode.mes} filter={filter} setFilter={setFilter} showAll={showAll} setShowAll={setShowAll}
+        editing={editing} setEditing={setEditing} formType={formType} setFormType={setFormType}
+        formFocus={focus?.alvo === "form" ? focus.n : 0} requestFormFocus={() => setFocus({ alvo: "form", n: Date.now() })}
+        onChange={changeData} onRule={openRule} onRecurring={repeatMonthly} />
     </Accordion></div>
 
     {inv.itens.length > 0 && <div className="panel">
@@ -297,29 +297,29 @@ export function BudgetPage() {
 
     {hasHistory && <div className="panel">
       <h2>Últimos 12 meses</h2>
-      <Legend itens={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
+      <Legend items={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
       <ChartBox deps={[JSON.stringify(series)]} config={() => historyChartConfig(series)} />
     </div>}
 
     {recurring && <Upcoming doc={recurring} />}
 
-    {recurring && <RecurringEntries regras={recurring.rules} aberto={recurringOpen} setAberto={setRecurringOpen}
-      rascunho={recurringDraft} setRascunho={setRecurringDraft} erro={recurringError}
-      foco={focus?.alvo === "recorrente" ? focus.n : 0} onSalvar={saveRecurring} />}
+    {recurring && <RecurringEntries rules={recurring.rules} open={recurringOpen} setOpen={setRecurringOpen}
+      draft={recurringDraft} setDraft={setRecurringDraft} error={recurringError}
+      focus={focus?.alvo === "recorrente" ? focus.n : 0} onSave={saveRecurring} />}
 
-    <AreaGoals metas={targets} aberto={targetsOpen} setAberto={setTargetsOpen} foco={focus?.alvo === "renda" ? focus.n : 0} onSalvar={saveTargets} />
-    {rules && <Rules regras={rules} mes={viewMode.mes} aberto={rulesOpen} setAberto={setRulesOpen}
-      rascunho={ruleDraft} setRascunho={setRuleDraft} erro={rulesError} setErro={setRulesError}
-      foco={focus?.alvo === "regra" ? focus.n : 0}
-      onSalvar={saveRules} onUsar={applySavedRule} />}
+    <AreaGoals targets={targets} open={targetsOpen} setOpen={setTargetsOpen} focus={focus?.alvo === "renda" ? focus.n : 0} onSave={saveTargets} />
+    {rules && <Rules rules={rules} month={viewMode.mes} open={rulesOpen} setOpen={setRulesOpen}
+      draft={ruleDraft} setDraft={setRuleDraft} error={rulesError} setError={setRulesError}
+      focus={focus?.alvo === "regra" ? focus.n : 0}
+      onSave={saveRules} onUse={applySavedRule} />}
   </>;
 }
 
-function SpendingAlert({ a }: { a: Notice }) {
+function SpendingAlert({ notice: a }: { notice: Notice }) {
   return <div className={"b-aviso " + a.nivel}>{a.texto}</div>;
 }
 
-function ReferenceNotice({ ref_: ref, mes: month, onSalvar: onSave, onEditar: onEdit }: { ref_: Reference; mes: string; onSalvar: (v: number) => void; onEditar: () => void }) {
+function ReferenceNotice({ reference: ref, month, onSave, onEdit }: { reference: Reference; month: string; onSave: (v: number) => void; onEdit: () => void }) {
   const [income, setIncome] = useState("");
   const m = <strong>{monthTitle(month)}</strong>;
   if (ref.source === "setting") return (
@@ -337,7 +337,7 @@ function ReferenceNotice({ ref_: ref, mes: month, onSalvar: onSave, onEditar: on
   );
 }
 
-function AreaBar({ v: { area, target, goal, spent }, ref_: ref }: { v: AreaValue; ref_: Reference }) {
+function AreaBar({ areaValue: { area, target, goal, spent }, reference: ref }: { areaValue: AreaValue; reference: Reference }) {
   const head = <span className="b-area-name"><i style={{ background: `var(${area.color})` }} />{area.name}</span>;
   if (!ref.income) return (
     <div className="b-area">

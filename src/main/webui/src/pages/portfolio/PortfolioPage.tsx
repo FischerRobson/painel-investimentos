@@ -46,16 +46,16 @@ export function PortfolioPage() {
   const migrate = doc ? investmentsFromLegacyBonds(doc).length : 0;
   useEffect(() => { if (migrate) tradesStore.migrarTitulos(); }, [migrate]);
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
   // Espera tudo o que entra nos números (cotações, cripto, câmbio, taxas) e o histórico: nada aparece pela metade
   const chartsReady = isEmptyRow || gaveUp || !!comparison.d || !!comparison.erro;
   if (!doc || !composition || !readyOne || history.isPending || !chartsReady) return <PortfolioSkeleton />;
   const c = composition;
 
   return <>
-    <PortfolioDashboard c={c} comOps={new Set((doc.operacoes ?? []).map(o => o.ativo))} erros={[cryptoError, rf.ratesErr]} semTaxas={!!rf.titulos.length && !rf.rates} ratesErr={rf.ratesErr}
-      historico={history.data ?? {}} />
-    {!c.vazia && <RecentDays d={comparison.d} erro={comparison.erro} versao={comparison.versao} />}
+    <PortfolioDashboard composition={c} hasOps={new Set((doc.operacoes ?? []).map(o => o.ativo))} errors={[cryptoError, rf.ratesErr]} noRates={!!rf.titulos.length && !rf.rates} ratesErr={rf.ratesErr}
+      history={history.data ?? {}} />
+    {!c.vazia && <RecentDays d={comparison.d} error={comparison.erro} version={comparison.versao} />}
     {/* sem /api/historico (erro), o painel trata como histórico vazio */}
   </>;
 }
@@ -70,8 +70,8 @@ function SectionSummary({ title, count, value, percent, nouns: [one, many] = ["a
   return <summary><span className="acc-t">{title}</span><span className="acc-s">{count} {count === 1 ? one : many} · {money(value)} · {brl(percent, 1)}%</span></summary>;
 }
 
-function PortfolioDashboard({ c, comOps: withOps, erros: errors, semTaxas: noRates, ratesErr, historico: history }: {
-  c: Composition; comOps: Set<string>; erros: (string | null)[]; semTaxas: boolean; ratesErr: string | null; historico: Record<string, unknown>;
+function PortfolioDashboard({ composition: c, hasOps: withOps, errors, noRates, ratesErr, history }: {
+  composition: Composition; hasOps: Set<string>; errors: (string | null)[]; noRates: boolean; ratesErr: string | null; history: Record<string, unknown>;
 }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -131,7 +131,7 @@ function PortfolioDashboard({ c, comOps: withOps, erros: errors, semTaxas: noRat
           {c.rf.length > 0 && <Tile label="Rendimento renda fixa" value={noRates ? "—" : signedMoney(c.rfRend)} tone={signCls(c.rfRend)} detail={<>líquido desde a aplicação · {c.rfAplic ? pct(c.rfRend / c.rfAplic * 100) : "—"} sobre {money(c.rfAplic)}</>} />}
         </Tiles>
       )}
-      {cats.length > 0 && <Allocation cats={cats} total={total} vBens={vBelongings} share={share} />}
+      {cats.length > 0 && <Allocation categories={cats} total={total} belongingsValue={vBelongings} share={share} />}
       {c.vazia && <div className="hint" style={{ marginTop: 8 }}>Sua carteira está vazia. Adicione algo abaixo.</div>}
 
       {equityRows.length > 0 && (

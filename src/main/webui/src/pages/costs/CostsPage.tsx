@@ -35,7 +35,7 @@ export function CostsPage() {
 
   let body;
   if (costs.isError) body = <ErrorPanel>{msg(costs.error, "Não consegui carregar os custos agora.")}</ErrorPanel>;
-  else if (!costs.data) body = <PanelSkeleton tiles={3} grafico texto="Carregando os custos…" />;
+  else if (!costs.data) body = <PanelSkeleton tiles={3} chart text="Carregando os custos…" />;
   else {
     const c = costs.data, months = c.meses || [], current = months[months.length - 1], previous = months[months.length - 2];
     body = <>

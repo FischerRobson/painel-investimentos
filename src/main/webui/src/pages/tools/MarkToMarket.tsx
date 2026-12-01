@@ -25,7 +25,7 @@ export function MarkToMarket() {
   const [mkCfg, setMarkConfig] = usePreference<Config>("marcacao", { ...EXAMPLE, modo: "base" });
   const [msg, setMsg] = useState("");
   const [chosenItem, setChosenItem] = useState("");
-  if (termItem.isPending) return <PanelSkeleton campos={4} tiles={3} grafico texto="Carregando as taxas do Banco Central…" />;
+  if (termItem.isPending) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando as taxas do Banco Central…" />;
 
   const t = termItem.data;
   const today = todayIso();
@@ -87,14 +87,14 @@ export function MarkToMarket() {
           const kind = e.target.value as Config["tipo"];
           setMarkConfig({ tipo: kind, taxa: kind === "Tesouro Prefixado" ? 12 : 6, taxaMerc: null }); // taxa-padrão de cada título
         }}>{["Tesouro IPCA+", "Tesouro Prefixado"].map(x => <option key={x}>{x}</option>)}</Select></label>
-        <NumberField rotulo="Quantidade de títulos" min="0" step="1" valor={mkCfg.qtd} onValor={field("qtd")} />
-        <NumberField rotulo="Preço de compra por título (R$)" min="0" step="0.01" valor={mkCfg.pu} onValor={field("pu")} />
-        <NumberField rotulo={ipca ? "Taxa contratada (IPCA + % a.a.)" : "Taxa contratada (% a.a.)"} step="0.01" valor={mkCfg.taxa} onValor={field("taxa")} />
-        <TextField rotulo="Data de compra" type="date" valor={mkCfg.dataCompra} onValor={v => setMarkConfig({ dataCompra: v })} />
-        <TextField rotulo="Vencimento" type="date" min={addDays(today, 1)} valor={mkCfg.dataVenc} onValor={v => setMarkConfig({ dataVenc: v })} />
-        <TextField rotulo="Data da análise" type="date" min={mkCfg.dataCompra} max={mkCfg.dataVenc} valor={analysisDate} onValor={v => setMarkConfig({ dataAnal: v })} />
-        <NumberField rotulo={"Taxa de mercado hoje" + (ipca ? " (IPCA + % a.a.)" : " (% a.a.)")} step="0.01" valor={marketRate} onValor={field("taxaMerc")} />
-        <NumberField rotulo="Reaplicar a % do CDI" min="0" step="1" valor={mkCfg.reinv} onValor={field("reinv")} />
+        <NumberField label="Quantidade de títulos" min="0" step="1" value={mkCfg.qtd} onValue={field("qtd")} />
+        <NumberField label="Preço de compra por título (R$)" min="0" step="0.01" value={mkCfg.pu} onValue={field("pu")} />
+        <NumberField label={ipca ? "Taxa contratada (IPCA + % a.a.)" : "Taxa contratada (% a.a.)"} step="0.01" value={mkCfg.taxa} onValue={field("taxa")} />
+        <TextField label="Data de compra" type="date" value={mkCfg.dataCompra} onValue={v => setMarkConfig({ dataCompra: v })} />
+        <TextField label="Vencimento" type="date" min={addDays(today, 1)} value={mkCfg.dataVenc} onValue={v => setMarkConfig({ dataVenc: v })} />
+        <TextField label="Data da análise" type="date" min={mkCfg.dataCompra} max={mkCfg.dataVenc} value={analysisDate} onValue={v => setMarkConfig({ dataAnal: v })} />
+        <NumberField label={"Taxa de mercado hoje" + (ipca ? " (IPCA + % a.a.)" : " (% a.a.)")} step="0.01" value={marketRate} onValue={field("taxaMerc")} />
+        <NumberField label="Reaplicar a % do CDI" min="0" step="1" value={mkCfg.reinv} onValue={field("reinv")} />
         <label>Cenário (Focus)<Select value={mkCfg.modo} onChange={e => setMarkConfig({ modo: e.target.value as ScenarioMode })}>
           {Object.entries(FIXED_INCOME_SCENARIOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select></label>

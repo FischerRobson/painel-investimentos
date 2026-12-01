@@ -16,8 +16,8 @@ export function TextArea({ className, ...remainder }: TextareaHTMLAttributes<HTM
   return <textarea {...remainder} className={cls("campo", className)} />;
 }
 
-export function Field({ rotulo: label, dica: hint, inline, className, children, style }:
-  { rotulo: ReactNode; dica?: ReactNode; inline?: boolean; className?: string; children: ReactNode; style?: React.CSSProperties }) {
+export function Field({ label, hint, inline, className, children, style }:
+  { label: ReactNode; hint?: ReactNode; inline?: boolean; className?: string; children: ReactNode; style?: React.CSSProperties }) {
   return (
     <label className={cls("campo-l", inline && "inline", className)} style={style}>
       <span className="campo-r">{label}</span>
@@ -27,7 +27,7 @@ export function Field({ rotulo: label, dica: hint, inline, className, children, 
   );
 }
 
-export function Checkbox({ rotulo: label, className, style, ...remainder }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { rotulo: ReactNode }) {
+export function Checkbox({ label, className, style, ...remainder }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: ReactNode }) {
   return <label className={cls("marcar", className)} style={style}><input type="checkbox" {...remainder} />{label}</label>;
 }
 
@@ -46,9 +46,9 @@ function useDraft(amount: string) {
 }
 
 // O valor vale ao sair do campo ou com Enter; vazio vira null (a ferramenta volta ao padrão). Com aoDigitar, vale a cada tecla.
-export type NumberProps = BaseInput & { valor: number | null | undefined; onValor: (v: number | null) => void; aoDigitar?: boolean };
+export type NumberProps = BaseInput & { value: number | null | undefined; onValue: (v: number | null) => void; onTyping?: boolean };
 
-export function NumberInput({ valor: amount, onValor: onValue, aoDigitar: handleType = false, className, ...remainder }: NumberProps) {
+export function NumberInput({ value: amount, onValue, onTyping: handleType = false, className, ...remainder }: NumberProps) {
   const text = amount == null || !isFinite(amount) ? "" : String(amount);
   const { rascunho: draft, setRascunho: setDraft, focado: focused } = useDraft(text);
   const apply = (t: string) => {
@@ -64,14 +64,14 @@ export function NumberInput({ valor: amount, onValor: onValue, aoDigitar: handle
   );
 }
 
-export function NumberField({ rotulo: label, ...remainder }: NumberProps & { rotulo: ReactNode }) {
+export function NumberField({ label, ...remainder }: NumberProps & { label: ReactNode }) {
   return <label>{label}<NumberInput {...remainder} /></label>;
 }
 
-export type TextProps = BaseInput & { valor: string; onValor: (v: string) => void; type?: "text" | "date" };
+export type TextProps = BaseInput & { value: string; onValue: (v: string) => void; type?: "text" | "date" };
 
 // Texto ou data: vale ao sair do campo (data: ao escolher no calendário também)
-export function TextInput({ valor: amount, onValor: onValue, type = "text", className, ...remainder }: TextProps) {
+export function TextInput({ value: amount, onValue, type = "text", className, ...remainder }: TextProps) {
   const { rascunho: draft, setRascunho: setDraft, focado: focused } = useDraft(amount);
   return (
     <input {...remainder} className={cls("campo", className)} type={type} value={draft}
@@ -82,12 +82,12 @@ export function TextInput({ valor: amount, onValor: onValue, type = "text", clas
   );
 }
 
-export function TextField({ rotulo: label, ...remainder }: TextProps & { rotulo: ReactNode }) {
+export function TextField({ label, ...remainder }: TextProps & { label: ReactNode }) {
   return <label>{label}<TextInput {...remainder} /></label>;
 }
 
 // Legenda dos gráficos: [nome, cor, tracejada?]
-export function Legend({ itens: items }: { itens: [string, string, boolean?][] }) {
+export function Legend({ items }: { items: [string, string, boolean?][] }) {
   return (
     <div className="legend">
       {items.map(([n, c, dash]) => (

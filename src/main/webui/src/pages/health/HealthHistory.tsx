@@ -3,7 +3,7 @@ import type { MonthRecord } from "../../lib/saude";
 import { monthTitle } from "../../lib/orcamento";
 import { Table } from "../../components/ui/Table";
 
-export function HealthHistory({ hist }: { hist: Record<string, MonthRecord> }) {
+export function HealthHistory({ history: hist }: { history: Record<string, MonthRecord> }) {
   const months = Object.keys(hist).sort().slice(-12);
   if (months.length < 1) return null;
   return (

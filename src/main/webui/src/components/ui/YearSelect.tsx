@@ -12,7 +12,7 @@ type YearSelectProps = {
 
 export function YearSelect({ caption = "Ano", label, years, value, onChange, children }: YearSelectProps) {
   return (
-    <Field inline rotulo={caption}>
+    <Field inline label={caption}>
       <Select value={value} onChange={e => onChange(e.target.value)} aria-label={label}>
         {children}
         {years.map(year => <option key={year}>{year}</option>)}

@@ -8,7 +8,7 @@ const COLOR = { alta: "down", media: "", info: "muted" } as const;
 const NAME = { alta: "Atenção", media: "Revisar", info: "Informação" } as const;
 const VERDICT: Record<Swap["veredicto"], [string, string]> = { vale: ["Vale trocar", "up"], avaliar: ["Avaliar", ""], "nao-vale": ["Não vale agora", "down"] };
 
-export function Signals({ saude: s, prefs, setPrefs }: { saude: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
+export function Signals({ health: s, prefs, setPrefs }: { health: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
   const por = new Map(s.ativos.map(a => [a.ticker, a]));
   return <>
     <div className="panel">
@@ -32,7 +32,7 @@ export function Signals({ saude: s, prefs, setPrefs }: { saude: Health; prefs: H
     <div className="panel">
       <h2>Trocas</h2>
       <div className="hint">Para cada ação ou FII fraco (nota abaixo de 50, ou abaixo do CDI com nota abaixo de 60), procura um substituto do mesmo setor (ações) ou tipo (FIIs) com nota pelo menos 15 pontos maior. O veredicto compara o IR da venda com a renda extra em proventos do substituto.</div>
-      <Field inline rotulo="Outros ativos para considerar (separe por vírgula)"><Input value={prefs.candidatos} onChange={e => setPrefs({ candidatos: e.target.value })} style={{ width: 260 }} placeholder="Ex.: BBAS3, KNCR11, HGLG11" /></Field>
+      <Field inline label="Outros ativos para considerar (separe por vírgula)"><Input value={prefs.candidatos} onChange={e => setPrefs({ candidatos: e.target.value })} style={{ width: 260 }} placeholder="Ex.: BBAS3, KNCR11, HGLG11" /></Field>
       {s.trocas.length === 0 ? <div className="hint" style={{ marginTop: 8 }}>Nenhuma troca a sugerir: nenhum ativo fraco tem um substituto claramente melhor.</div> : (
         <div className="table-wrap" style={{ marginTop: 10 }}><table className="w-table">
           <thead><tr><th className="txt-sm">Sair de</th><th className="txt-sm">Entrar em</th><th>Notas</th><th>IR da troca</th><th className="txt-sm">Veredicto</th><th className="txt">Por quê</th></tr></thead>

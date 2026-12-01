@@ -3,11 +3,11 @@ import { Chart, type ChartConfiguration } from "chart.js";
 
 type Config = ChartConfiguration<"line"> | ChartConfiguration<"bar"> | ChartConfiguration<"doughnut"> | ChartConfiguration<"radar">;
 
-export function ChartCanvas({ config, deps, rotulo: label, aoCriar: handleCreate, onMouseLeave }: {
+export function ChartCanvas({ config, deps, label, onCreate: handleCreate, onMouseLeave }: {
   config: (canvas: HTMLCanvasElement) => Config | null;
   deps: unknown[];
-  rotulo?: string;
-  aoCriar?: (ch: Chart | null) => void; // o gráfico criado (null ao destruir), para a página mexer nele (ex.: destacar uma fatia)
+  label?: string;
+  onCreate?: (ch: Chart | null) => void; // o gráfico criado (null ao destruir), para a página mexer nele (ex.: destacar uma fatia)
   onMouseLeave?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);

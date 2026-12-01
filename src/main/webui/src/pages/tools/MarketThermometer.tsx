@@ -15,12 +15,12 @@ const isoMonthYear = (d: string) => new Date(d + "T12:00:00").toLocaleDateString
 
 export function MarketThermometer() {
   const q = useThermometer();
-  if (q.isPending) return <PanelSkeleton tiles={4} grafico linhas={3} texto="Carregando as taxas do Banco Central…" />;
+  if (q.isPending) return <PanelSkeleton tiles={4} chart rows={3} text="Carregando as taxas do Banco Central…" />;
   if (!q.data || !q.data.ipca?.length) return <ErrorPanel>{q.error?.message || "Sem dados de inflação no Banco Central agora."}</ErrorPanel>;
-  return <ThermometerContent termo={q.data} />;
+  return <ThermometerContent thermometer={q.data} />;
 }
 
-function ThermometerContent({ termo: termItem }: { termo: ThermometerData }) {
+function ThermometerContent({ thermometer: termItem }: { thermometer: ThermometerData }) {
   const ipca = termItem.ipca, selic = termItem.selic || [], cdi = termItem.cdi || [];
   const ipca12 = trailing12(ipca.map(([date, value]) => ({ date, value })));
   const ult = ipca[ipca.length - 1], ult12 = ipca12[ipca12.length - 1];
@@ -44,7 +44,7 @@ function ThermometerContent({ termo: termItem }: { termo: ThermometerData }) {
     ? <><b>{brl(f.mediana)}%</b><br /><span className="muted" style={{ fontSize: 12 }}>faixa {brl(f.minimo)} a {brl(f.maximo)}</span></>
     : <span className="muted">—</span>;
   const chartInfo = (label: string, datasets: LineSeries[]) => (
-    <ChartBox style={{ height: 200 }} rotulo={label} deps={[datasets.map(d => d.data.length).join()]} config={canvas => lineChartConfig(canvas, datasets,
+    <ChartBox style={{ height: 200 }} label={label} deps={[datasets.map(d => d.data.length).join()]} config={canvas => lineChartConfig(canvas, datasets,
         { fill: false, fmtY: v => brl(v, 1) + "%", fmtTip: v => brl(v, 2) + "%", height: 200 })} />
   );
 
@@ -65,10 +65,10 @@ function ThermometerContent({ termo: termItem }: { termo: ThermometerData }) {
       <div className="tm-chart"><h3>IPCA em 12 meses</h3>
         {chartInfo("IPCA acumulado em 12 meses", [{ label: "IPCA em 12 meses", color: css("--s2"), data: xy(ipca12Pairs) }])}</div>
       <div className="tm-chart"><h3>Juros: Selic meta e CDI anualizado</h3>
-        <Legend itens={[["Selic meta", "var(--s1)"], ["CDI anualizado (média mensal)", "var(--s3)"]]} />
+        <Legend items={[["Selic meta", "var(--s1)"], ["CDI anualizado (média mensal)", "var(--s3)"]]} />
         {chartInfo("Selic meta e CDI anualizado", [{ label: "Selic meta", color: css("--s1"), data: xy(selic) }, { label: "CDI anualizado", color: css("--s3"), data: xy(monthlyCdi) }])}</div>
       <div className="tm-chart"><h3>Juros × inflação</h3>
-        <Legend itens={[["Selic meta", "var(--s1)"], ["IPCA em 12 meses", "var(--s2)"]]} />
+        <Legend items={[["Selic meta", "var(--s1)"], ["IPCA em 12 meses", "var(--s2)"]]} />
         {chartInfo("Selic meta contra IPCA em 12 meses", [{ label: "Selic meta", color: css("--s1"), data: xy(selic) }, { label: "IPCA em 12 meses", color: css("--s2"), data: xy(ipca12Pairs) }])}</div>
 
       <div className="focus-box">

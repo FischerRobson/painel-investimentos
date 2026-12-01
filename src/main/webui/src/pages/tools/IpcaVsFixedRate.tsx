@@ -31,10 +31,10 @@ export function IpcaVsFixedRate() {
       <div className="hint">Um <Link to="/glossario#tesouro-prefixado">Prefixado</Link> paga uma taxa fixa; um <Link to="/glossario#tesouro-ipca">IPCA+</Link> paga a inflação mais um juro real.
         {" "}Qual dos dois rende mais depende da inflação média até o vencimento. Arraste a inflação e veja quem ganha.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <NumberField rotulo="Valor investido (R$)" min="0" step="100" valor={cfg.valor} onValor={field("valor")} aoDigitar />
-        <NumberField rotulo="Prazo até o vencimento (anos)" min="0.5" max="40" step="0.5" valor={cfg.anos} onValor={field("anos")} aoDigitar />
-        <NumberField rotulo="Prefixado (% a.a.)" min="0" step="0.01" valor={cfg.pre} onValor={field("pre")} aoDigitar />
-        <NumberField rotulo="IPCA+: juro real (% a.a.)" min="0" step="0.01" valor={cfg.real} onValor={field("real")} aoDigitar />
+        <NumberField label="Valor investido (R$)" min="0" step="100" value={cfg.valor} onValue={field("valor")} onTyping />
+        <NumberField label="Prazo até o vencimento (anos)" min="0.5" max="40" step="0.5" value={cfg.anos} onValue={field("anos")} onTyping />
+        <NumberField label="Prefixado (% a.a.)" min="0" step="0.01" value={cfg.pre} onValue={field("pre")} onTyping />
+        <NumberField label="IPCA+: juro real (% a.a.)" min="0" step="0.01" value={cfg.real} onValue={field("real")} onTyping />
         <label className="ip-slider">Inflação média que você espera (IPCA % a.a.): <b>{brl(cfg.ipca)}%</b>
           <Input type="range" min="0" max="15" step="0.01" value={cfg.ipca} onChange={e => field("ipca")(Number(e.target.value))} />
         </label>
@@ -48,12 +48,12 @@ export function IpcaVsFixedRate() {
       </form>
       {usesTreasury && <div className="hint">Taxas do Tesouro Direto em {isoBR(treasury!.data)}: {treasuryFixed.tipo} {treasuryFixed.vencimento.slice(0, 4)} e {treasuryIpca.tipo} {treasuryIpca.vencimento.slice(0, 4)}
         {treasuryFixed.vencimento !== treasuryIpca.vencimento ? " (vencimentos diferentes: o Tesouro não tem os dois no mesmo ano)" : ""}.</div>}
-      <ComparisonResult cfg={cfg} />
+      <ComparisonResult config={cfg} />
     </div>
   );
 }
 
-function ComparisonResult({ cfg }: { cfg: Required<Config> }) {
+function ComparisonResult({ config: cfg }: { config: Required<Config> }) {
   if (!(cfg.valor > 0) || !(cfg.anos > 0) || cfg.pre < 0 || cfg.real < 0) {
     return <div className="hint" style={{ marginTop: 10 }}>Preencha valor, prazo e as duas taxas para ver a comparação.</div>;
   }
@@ -82,8 +82,8 @@ function ComparisonResult({ cfg }: { cfg: Required<Config> }) {
       <Tile label={<>{ipcaName} com IPCA de {brl(cfg.ipca)}%</>} value={money(r.ipca.liquido)} detail={<>líquido de IR · {money(r.ipca.real)} em reais de hoje</>} />
       <Tile label={<>Com IPCA de {brl(cfg.ipca)}%, quem ganha</>} value={wins} tone={winner === "empate" ? "" : "up"} detail={winner === "empate" ? "os dois rendem o mesmo" : `+${money(Math.abs(r.dif))} líquido (${pct(Math.abs(r.dif) / base * 100)})`} />
     </Tiles>
-    <Legend itens={[[fixedRateName, "var(--s1)"], [`${ipcaName} com IPCA de ${brl(cfg.ipca)}%`, "var(--s2)"], ["Valor investido", "var(--text-3)", true]]} />
-    <ChartBox rotulo="Valor bruto acumulado do Prefixado e do IPCA+ até o vencimento" deps={[cfg.valor, cfg.anos, cfg.pre, cfg.real, cfg.ipca]} config={canvas => lineChartConfig(canvas, [
+    <Legend items={[[fixedRateName, "var(--s1)"], [`${ipcaName} com IPCA de ${brl(cfg.ipca)}%`, "var(--s2)"], ["Valor investido", "var(--text-3)", true]]} />
+    <ChartBox label="Valor bruto acumulado do Prefixado e do IPCA+ até o vencimento" deps={[cfg.valor, cfg.anos, cfg.pre, cfg.real, cfg.ipca]} config={canvas => lineChartConfig(canvas, [
         { label: fixedRateName, color: css("--s1"), data: pts(a => fixedRateFactor(cfg.pre, a)) },
         { label: `${ipcaName} (IPCA ${brl(cfg.ipca)}%)`, color: css("--s2"), data: pts(a => ipcaFactor(cfg.real, cfg.ipca, a)) },
         { label: "Valor investido", color: css("--text-3"), dash: [5, 4], data: pts(() => 1) },

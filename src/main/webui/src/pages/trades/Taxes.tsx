@@ -10,7 +10,7 @@ import { todayIso } from "../../lib/todayIso";
 const monthName = (month: string) => { const s = new Date(month + "-15T12:00:00").toLocaleDateString("pt-BR", { month: "long" }); return s[0].toUpperCase() + s.slice(1); };
 const SignedValue = ({ v }: { v: number }) => <span className={signCls(v)}>{v < 0 ? "−" : ""}{money(Math.abs(v))}</span>;
 
-export function Taxes({ realizados: realizedItems }: { realizados: Realized[] }) {
+export function Taxes({ realized: realizedItems }: { realized: Realized[] }) {
   const allItems = computeIncomeTax(realizedItems);
   const years = [...new Set([...allItems.map(m => +m.mes.slice(0, 4)), new Date().getFullYear()])].sort((a, b) => b - a);
   const [year, setYear] = useState(years[0]);

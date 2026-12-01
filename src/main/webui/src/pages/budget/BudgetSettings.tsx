@@ -10,8 +10,8 @@ import { newId } from "../../lib/newId";
 
 export type RuleDraft = { id: string | null; match: string; description: string; area: string; apply: boolean };
 
-export function AreaGoals({ metas: targets, aberto: isOpen, setAberto: setIsOpen, foco: focus, onSalvar: onSave }: {
-  metas: Targets; aberto: boolean; setAberto: (v: boolean) => void; foco: number; onSalvar: (p: Partial<Targets>) => Promise<boolean>;
+export function AreaGoals({ targets, open: isOpen, setOpen: setIsOpen, focus, onSave }: {
+  targets: Targets; open: boolean; setOpen: (v: boolean) => void; focus: number; onSave: (p: Partial<Targets>) => Promise<boolean>;
 }) {
   // Rascunho do que está nos campos (texto), até salvar
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
@@ -49,10 +49,10 @@ export function AreaGoals({ metas: targets, aberto: isOpen, setAberto: setIsOpen
 
 const EMPTY_ONE: RuleDraft = { id: null, match: "", description: "", area: "", apply: true };
 
-export function Rules({ regras: rules, mes: month, aberto: isOpen, setAberto: setIsOpen, rascunho: draft, setRascunho: setDraft, erro: error, setErro: setError, foco: focus, onSalvar: onSave, onUsar: onUse }: {
-  regras: Rule[]; mes: string; aberto: boolean; setAberto: (v: boolean) => void;
-  rascunho: RuleDraft | null; setRascunho: (r: RuleDraft | null) => void; erro: string | null; setErro: (e: string | null) => void;
-  foco: number; onSalvar: (r: Rule[]) => Promise<boolean>; onUsar: (r: Rule, inMonth: boolean) => void;
+export function Rules({ rules, month, open: isOpen, setOpen: setIsOpen, draft, setDraft, error, setError, focus, onSave, onUse }: {
+  rules: Rule[]; month: string; open: boolean; setOpen: (v: boolean) => void;
+  draft: RuleDraft | null; setDraft: (r: RuleDraft | null) => void; error: string | null; setError: (e: string | null) => void;
+  focus: number; onSave: (r: Rule[]) => Promise<boolean>; onUse: (r: Rule, inMonth: boolean) => void;
 }) {
   const ref = useFocusRequest<HTMLFormElement>(focus, f => f.querySelector("[name=description]"));
   const list = [...rules].sort((a, b) => a.description.localeCompare(b.description, "pt-BR") || a.match.localeCompare(b.match, "pt-BR"));

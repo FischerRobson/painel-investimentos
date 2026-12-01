@@ -8,7 +8,7 @@ import { ChartCanvas } from "../../components/ChartCanvas";
 export type Category = { name: string; color: string; value: number; note: string; items: { name: string; sub: string; value: number }[] };
 type Slice = { i: number; x: number; y: number };
 
-export function Allocation({ cats, total, vBens: vBelongings, share }: { cats: Category[]; total: number; vBens: number; share: (v: number) => number }) {
+export function Allocation({ categories: cats, total, belongingsValue: vBelongings, share }: { categories: Category[]; total: number; belongingsValue: number; share: (v: number) => number }) {
   const [slice, setSlice] = useState<Slice | null>(null);
   const chartInfo = useRef<Chart | null>(null);
   const highlight = (i: number | null) => {
@@ -27,8 +27,8 @@ export function Allocation({ cats, total, vBens: vBelongings, share }: { cats: C
   return (
     <div className="dist">
       <div className="pie-box">
-        <ChartCanvas rotulo="Divisão da carteira" deps={[JSON.stringify(cats.map(c => [c.name, c.value, c.color]))]}
-          aoCriar={ch => { chartInfo.current = ch; }} onMouseLeave={() => setSlice(null)}
+        <ChartCanvas label="Divisão da carteira" deps={[JSON.stringify(cats.map(c => [c.name, c.value, c.color]))]}
+          onCreate={ch => { chartInfo.current = ch; }} onMouseLeave={() => setSlice(null)}
           config={() => donutChartConfig(cats.map(c => c.name), cats.map(c => c.value), cats.map(c => css(c.color)), setSlice)} />
         <div className="pie-center"><div className="k">Total</div><div className="v">{money(total)}</div></div>
       </div>
@@ -42,12 +42,12 @@ export function Allocation({ cats, total, vBens: vBelongings, share }: { cats: C
           </div>
         ))}
       </div>
-      {slice && cats[slice.i] && createPortal(<AllocationDetail c={cats[slice.i]} total={total} x={slice.x} y={slice.y} />, document.body)}
+      {slice && cats[slice.i] && createPortal(<AllocationDetail category={cats[slice.i]} total={total} x={slice.x} y={slice.y} />, document.body)}
     </div>
   );
 }
 
-function AllocationDetail({ c, total, x, y }: { c: Category; total: number; x: number; y: number }) {
+function AllocationDetail({ category: c, total, x, y }: { category: Category; total: number; x: number; y: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPos] = useState({ left: x + 16, top: y + 12 });
   useLayoutEffect(() => {

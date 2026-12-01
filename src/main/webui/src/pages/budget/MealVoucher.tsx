@@ -37,16 +37,16 @@ export function MealVoucher() {
   const [accountId, setAccountId] = useState<string | null>(null);
 
   if (error) return <><BudgetTabs /><ErrorPanel>Não consegui carregar o VR ({error}). Recarregue a página em instantes.</ErrorPanel></>;
-  if (!doc) return <><BudgetTabs /><PanelSkeleton tiles={3} linhas={4} texto="Carregando o VR…" /></>;
-  if (!doc.contas.length) return <><BudgetTabs /><NewAccountForm primeira /></>;
+  if (!doc) return <><BudgetTabs /><PanelSkeleton tiles={3} rows={4} text="Carregando o VR…" /></>;
+  if (!doc.contas.length) return <><BudgetTabs /><NewAccountForm isFirst /></>;
   const account = doc.contas.find(c => c.id === accountId) ?? doc.contas[0];
   return <>
     <BudgetTabs />
-    <VoucherAccount key={account.id} conta={account} doc={doc} contas={doc.contas} onConta={setAccountId} />
+    <VoucherAccount key={account.id} account={account} doc={doc} accounts={doc.contas} onAccount={setAccountId} />
   </>;
 }
 
-function VoucherAccount({ conta: account, doc, contas: accounts, onConta: onAccount }: { conta: VoucherAccountData; doc: VoucherDoc; contas: VoucherAccountData[]; onConta: (id: string) => void }) {
+function VoucherAccount({ account, doc, accounts, onAccount }: { account: VoucherAccountData; doc: VoucherDoc; accounts: VoucherAccountData[]; onAccount: (id: string) => void }) {
   const today = todayIso();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [editing, setEditing] = useState<VoucherMovement | null>(null);
@@ -93,7 +93,7 @@ function VoucherAccount({ conta: account, doc, contas: accounts, onConta: onAcco
         </div>
       )}
       <form className="w-add" style={{ marginTop: 12 }} onSubmit={check}>
-        <Field inline rotulo="Conferir com o app: saldo lá"><Input type="number" step="0.01" aria-label="Saldo no app do cartão" placeholder={brl(current)} value={inApp} onChange={e => setInApp(e.target.value)} /></Field>
+        <Field inline label="Conferir com o app: saldo lá"><Input type="number" step="0.01" aria-label="Saldo no app do cartão" placeholder={brl(current)} value={inApp} onChange={e => setInApp(e.target.value)} /></Field>
         <button type="submit" disabled={inApp === ""}>Ajustar</button>
         {inApp !== "" && adjustmentForBalance(current, Number(inApp)) !== 0 && <span className="status">vai lançar um ajuste de <SignedMoney value={adjustmentForBalance(current, Number(inApp))} /></span>}
       </form>
@@ -122,14 +122,14 @@ function VoucherAccount({ conta: account, doc, contas: accounts, onConta: onAcco
         ))}</tbody>
       </Table> : <div className="hint" style={{ marginTop: 8 }}>Nenhum lançamento em {monthTitle(month).toLowerCase()}.</div>}
       <h3>{editing ? "Editar lançamento" : "Novo lançamento"}</h3>
-      <MovementForm key={editing?.id ?? "novo"} conta={account} editando={editing} categorias={[...new Set([...CATEGORIES, ...ms.map(m => m.categoria).filter((c): c is string => !!c)])]}
-        onSalvar={m => { post(m); setEditing(null); }} onCancelar={() => setEditing(null)} />
+      <MovementForm key={editing?.id ?? "novo"} account={account} editing={editing} categories={[...new Set([...CATEGORIES, ...ms.map(m => m.categoria).filter((c): c is string => !!c)])]}
+        onSave={m => { post(m); setEditing(null); }} onCancel={() => setEditing(null)} />
     </div>
 
     {lastOnes.length > 1 && <div className="panel">
       <h2>Últimos meses</h2>
-      <Legend itens={[["Créditos", "var(--s3)"], ["Gastos", "var(--s2)"], ["Saldo no fim do mês", "var(--s1)"]]} />
-      <ChartBox deps={[JSON.stringify(lastOnes)]} config={() => monthsChartConfig(lastOnes)} rotulo="Créditos, gastos e saldo por mês" />
+      <Legend items={[["Créditos", "var(--s3)"], ["Gastos", "var(--s2)"], ["Saldo no fim do mês", "var(--s1)"]]} />
+      <ChartBox deps={[JSON.stringify(lastOnes)]} config={() => monthsChartConfig(lastOnes)} label="Créditos, gastos e saldo por mês" />
       <Table>
         <thead><tr><th>Mês</th><th>Créditos</th><th>Gastos</th><th>Estornos e ajustes</th><th>Sobrou</th><th>Saldo</th></tr></thead>
         <tbody>{[...lastOnes].reverse().map(r => (
@@ -139,13 +139,13 @@ function VoucherAccount({ conta: account, doc, contas: accounts, onConta: onAcco
       </Table>
     </div>}
 
-    <AccountSettings conta={account} />
+    <AccountSettings account={account} />
     <NewAccountForm />
   </>;
 }
 
-function MovementForm({ conta: account, editando: editing, categorias: categories, onSalvar: onSave, onCancelar: onCancel }: {
-  conta: VoucherAccountData; editando: VoucherMovement | null; categorias: string[]; onSalvar: (m: VoucherMovement) => void; onCancelar: () => void;
+function MovementForm({ account, editing, categories, onSave, onCancel }: {
+  account: VoucherAccountData; editing: VoucherMovement | null; categories: string[]; onSave: (m: VoucherMovement) => void; onCancel: () => void;
 }) {
   const empty = { tipo: "gasto" as MovementType, data: todayIso(), descricao: "", categoria: "", valor: "" };
   const [f, setF] = useState(() => editing
@@ -181,7 +181,7 @@ function MovementForm({ conta: account, editando: editing, categorias: categorie
 type AccountFields = { nome: string; creditoMensal: string; diaCredito: string; saldoInicial: string; dataInicio: string };
 
 // Primeira conta (ou mais uma: VA, outro cartão). Saldo inicial = o que está no app hoje.
-function NewAccountForm({ primeira: first = false }: { primeira?: boolean }) {
+function NewAccountForm({ isFirst: first = false }: { isFirst?: boolean }) {
   const [isOpen, setIsOpen] = useState(first);
   const [f, setF] = useState<AccountFields>({ nome: first ? "VR" : "", creditoMensal: "", diaCredito: "1", saldoInicial: "", dataInicio: todayIso() });
   const save = (e: React.FormEvent) => {
@@ -217,7 +217,7 @@ function NewAccountForm({ primeira: first = false }: { primeira?: boolean }) {
   );
 }
 
-function AccountSettings({ conta: account }: { conta: VoucherAccountData }) {
+function AccountSettings({ account }: { account: VoucherAccountData }) {
   const [isOpen, setIsOpen] = useState(false);
   const [f, setF] = useState<AccountFields>({
     nome: account.nome, creditoMensal: account.creditoMensal ? String(account.creditoMensal) : "", diaCredito: String(account.diaCredito ?? 1),

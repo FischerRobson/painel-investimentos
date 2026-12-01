@@ -17,12 +17,12 @@ const SERIES: [SeriesKey, string, string, boolean?][] = [["carteira", "Sua carte
 
 export function PortfolioVsMarket() {
   const { carteira: portfolio, composicao: composition, pronta: readyOne } = useComposition();
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
-  if (!composition) return <PanelSkeleton tiles={4} grafico texto="Carregando sua carteira…" />;
-  return <PortfolioVsMarketPanel c={composition} pronta={readyOne} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (!composition) return <PanelSkeleton tiles={4} chart text="Carregando sua carteira…" />;
+  return <PortfolioVsMarketPanel composition={composition} ready={readyOne} />;
 }
 
-function PortfolioVsMarketPanel({ c, pronta: readyOne }: { c: Composition; pronta: boolean }) {
+function PortfolioVsMarketPanel({ composition: c, ready: readyOne }: { composition: Composition; ready: boolean }) {
   const [range, setRange] = useStoredState("cmpRange", "1y");
   const { d, erro: error, carregando: loading, versao: version } = useComparison(c, range, readyOne && !c.vazia);
 
@@ -34,13 +34,13 @@ function PortfolioVsMarketPanel({ c, pronta: readyOne }: { c: Composition; pront
       <div className="cmp-top"><Segmented label="Período" options={RANGES} value={range} onChange={setRange} /></div>
       {c.vazia || d?.vazia ? <div className="hint" style={{ margin: "12px 0" }}>Cadastre ativos na carteira para comparar.</div>
         : error ? <div className="err" style={{ margin: "12px 0" }}>{error}</div>
-        : loading || !d ? <div style={{ margin: "12px 0" }}><ChartSkeleton altura={320} texto="Buscando os históricos…" /></div>
+        : loading || !d ? <div style={{ margin: "12px 0" }}><ChartSkeleton height={320} text="Buscando os históricos…" /></div>
         : <>
               <Tiles>{SERIES.map(([k, name, color]) => (
                 <Tile key={k} label={<><span className="dot" style={{ background: `var(${color})` }} /> {name}{k === "IFIX" && <> <span className="muted">(XFIX11)</span></>}</>} value={pct(d.ret[k])} tone={signCls(d.ret[k] ?? 0)}>{k === "carteira" && pctCdi != null && <div className="s">{brl(pctCdi, 0)}% do CDI</div>}</Tile>
               ))}</Tiles>
-              <Legend itens={withData.map(([, name, color, dash]) => [name, `var(${color})`, dash])} />
-              <ChartBox rotulo="Carteira comparada com CDI, Ibovespa e IFIX" deps={[version]}
+              <Legend items={withData.map(([, name, color, dash]) => [name, `var(${color})`, dash])} />
+              <ChartBox label="Carteira comparada com CDI, Ibovespa e IFIX" deps={[version]}
                   config={canvas => lineChartConfig(canvas, withData.map(([k, name, color, dash]) => ({
                     label: name, color: css(color), dash: dash ? [5, 4] : [], data: d.series[k].map(([x, y]) => ({ x, y: (y - 1) * 100 })),
                   })), { fill: false, height: 230, fmtY: v => brl(v, 0) + "%", fmtTip: v => pct(v) })} />

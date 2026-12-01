@@ -21,26 +21,26 @@ export const fixedIncomeRate = (e: { idx: string; taxa: number }) =>
 export function FixedIncomeProjection() {
   const rf = useFixedIncome();
   const [projectionConfig, setProjectionConfig] = usePortfolioPreference<Config>("projecao", { reinvest: true });
-  if (rf.erroCarteira) return <PortfolioError msg={rf.erroCarteira} />;
+  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
   if (!projectionConfig) return null;
   const fixedIncomeWeight = rf.titulos;
   if (!fixedIncomeWeight.length) return (
     <div className="panel"><h2>Projeção da renda fixa</h2>
       <div className="hint" style={{ marginTop: 8 }}>Você ainda não cadastrou títulos de renda fixa. Cadastre na página <Link to="/carteira">Carteira</Link> (aba "Renda fixa") para ver a projeção deles.</div></div>
   );
-  if (!rf.rates && !rf.ratesErr) return <PanelSkeleton campos={3} tiles={3} grafico texto="Carregando as taxas do Banco Central…" />;
+  if (!rf.rates && !rf.ratesErr) return <PanelSkeleton fields={3} tiles={3} chart text="Carregando as taxas do Banco Central…" />;
   if (!rf.rates) return (
     <div className="panel"><h2>Projeção da renda fixa</h2>
       <div className="err" style={{ marginTop: 8 }}>{rf.ratesErr}</div></div>
   );
   return <>
     {rf.ratesErr && <ErrorPanel>{rf.ratesErr}</ErrorPanel>}
-    <ProjectionPanel rfW={fixedIncomeWeight} rates={rf.rates} cur={rf.atuais!} projCfg={projectionConfig} setProjCfg={setProjectionConfig} />
+    <ProjectionPanel fixedIncomeWeight={fixedIncomeWeight} rates={rf.rates} currentRates={rf.atuais!} config={projectionConfig} setConfig={setProjectionConfig} />
   </>;
 }
 
-function ProjectionPanel({ rfW: fixedIncomeWeight, rates, cur, projCfg: projectionConfig, setProjCfg: setProjectionConfig }: {
-  rfW: FixedIncomeHolding[]; rates: BcbRates; cur: { cdi: number; ipca: number }; projCfg: Config; setProjCfg: (m: Partial<Config>) => void;
+function ProjectionPanel({ fixedIncomeWeight, rates, currentRates: cur, config: projectionConfig, setConfig: setProjectionConfig }: {
+  fixedIncomeWeight: FixedIncomeHolding[]; rates: BcbRates; currentRates: { cdi: number; ipca: number }; config: Config; setConfig: (m: Partial<Config>) => void;
 }) {
   const today = todayIso();
   const only = projectionConfig.only && fixedIncomeWeight.some(x => x.id === projectionConfig.only) ? projectionConfig.only : null;
@@ -74,9 +74,9 @@ function ProjectionPanel({ rfW: fixedIncomeWeight, rates, cur, projCfg: projecti
           <option value="">Todos os títulos ({fixedIncomeWeight.length})</option>
           {fixedIncomeWeight.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo}</option>)}
         </Select></label>
-        <TextField rotulo="Quanto terei em" type="date" min={addDays(today, 1)} valor={cfg.target} onValor={v => setProjectionConfig({ target: v || null })} />
-        <NumberField rotulo="CDI projetado (% a.a.)" step="0.01" valor={cfg.cdi} onValor={v => setProjectionConfig({ cdi: v })} />
-        <NumberField rotulo="IPCA projetado (% a.a.)" step="0.01" valor={cfg.ipca} onValor={v => setProjectionConfig({ ipca: v })} />
+        <TextField label="Quanto terei em" type="date" min={addDays(today, 1)} value={cfg.target} onValue={v => setProjectionConfig({ target: v || null })} />
+        <NumberField label="CDI projetado (% a.a.)" step="0.01" value={cfg.cdi} onValue={v => setProjectionConfig({ cdi: v })} />
+        <NumberField label="IPCA projetado (% a.a.)" step="0.01" value={cfg.ipca} onValue={v => setProjectionConfig({ ipca: v })} />
         <label className="chk"><Input type="checkbox" checked={cfg.reinvest} onChange={e => setProjectionConfig({ reinvest: e.target.checked })} /> Reaplicar títulos que vencerem a 100% do CDI</label>
         <div className="quick">
           {([[6, "6 meses"], [12, "1 ano"], [24, "2 anos"], [60, "5 anos"]] as const).map(([m, l]) => (
@@ -92,7 +92,7 @@ function ProjectionPanel({ rfW: fixedIncomeWeight, rates, cur, projCfg: projecti
           <div className="s">{netNow ? pct((totalNet / netNow - 1) * 100) : "—"} em {yrs >= 1 ? brl(yrs, 1) + " ano" + (yrs >= 2 ? "s" : "") : span + " dias"}</div></div>
         <Tile label="IR estimado" value={money(totalTax)} detail="total descontado no resgate" />
       </Tiles>
-      <ChartBox rotulo="Evolução projetada da renda fixa" deps={[JSON.stringify(series)]} config={canvas => projectionChartConfig(canvas, series)} />
+      <ChartBox label="Evolução projetada da renda fixa" deps={[JSON.stringify(series)]} config={canvas => projectionChartConfig(canvas, series)} />
       <Table>
         <thead><tr><th>Título</th><th>Rentabilidade</th><th>Vencimento</th><th>Líquido hoje</th><th>Bruto em {isoBR(cfg.target)}</th><th>IR</th><th>Líquido em {isoBR(cfg.target)}</th><th>Observação</th></tr></thead>
         <tbody>{[...per].sort((a, b) => b.p.liquido - a.p.liquido).map(({ r, p }) => (

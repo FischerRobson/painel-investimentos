@@ -42,7 +42,7 @@ async function read(file: File, set: (e: ImportState) => void): Promise<boolean>
   }
 }
 
-export function ImportButton({ imp: importState, onArquivo: onFile }: { imp: ImportState | null; onArquivo: (f: File) => void }) {
+export function ImportButton({ importState, onFile }: { importState: ImportState | null; onFile: (f: File) => void }) {
   const file = useRef<HTMLInputElement>(null);
   const reading = importState?.busy && !importState.preview;
   return (
@@ -78,14 +78,14 @@ export function LastImportLine() {
   return <div className="status" style={{ marginTop: 6 }}>Última importação: <strong>{when}</strong>{what ? ` · ${what}` : ""} · {howMany}</div>;
 }
 
-export function ImportStatus({ imp: importState, importou: didImport }: { imp: ImportState | null; importou: string | null }) {
+export function ImportStatus({ importState, didImport }: { importState: ImportState | null; didImport: string | null }) {
   if (!importState?.preview && importState?.err) return <div className="err" style={{ marginTop: 8 }}>Não deu para ler {importState.fileName}: {importState.err}</div>;
   return didImport ? <div className="up" style={{ marginTop: 8 }}>{didImport}</div> : null;
 }
 
-export function StatementImport({ imp: importState, setImp: setImportState, mes: _mes, foco: focus, onRegra: onRule, onConcluir: onDone }: {
-  imp: ImportState; setImp: (e: ImportState | null) => void; mes: string; foco: number;
-  onRegra: (d: Omit<RuleDraft, "id" | "apply">) => void; onConcluir: (r: Result) => Promise<void>;
+export function StatementImport({ importState, setImportState, month: _mes, focus, onRule, onDone }: {
+  importState: ImportState; setImportState: (e: ImportState | null) => void; month: string; focus: number;
+  onRule: (d: Omit<RuleDraft, "id" | "apply">) => void; onDone: (r: Result) => Promise<void>;
 }) {
   const ref = useFocusRequest<HTMLDivElement>(focus);
   const preview = importState.preview!, items = importState.items!;
@@ -135,7 +135,7 @@ export function StatementImport({ imp: importState, setImp: setImportState, mes:
             <td className="b-check"><Input type="checkbox" checked={i.selected} aria-label={`Importar ${i.description}`} onChange={e => changeItem(i.idx, { selected: e.target.checked })} /></td>
             <td>{isoBR(i.date)}</td>
             <td className="b-desc">{i.description}<PaymentMethodBadge m={i.method} />{sub(i) && <span className="b-sub">{sub(i)}</span>}{i.note && <span className="b-sub warn">{i.note}</span>}</td>
-            <td className="b-left">{i.type === "expense" ? <AreaSelect valor={i.area} onMudar={a => changeItem(i.idx, { area: a })} /> : <span className="muted">Entrada</span>}</td>
+            <td className="b-left">{i.type === "expense" ? <AreaSelect value={i.area} onChange={a => changeItem(i.idx, { area: a })} /> : <span className="muted">Entrada</span>}</td>
             <td className={i.type === "income" ? "up" : undefined}>{i.type === "income" ? "+" : ""}{money(i.amount)}</td>
             <td><IconButton title="Criar regra para esta descrição" onClick={() => onRule({ match: i.originalDescription || i.description, description: "", area: i.type === "expense" ? i.area ?? "" : "" })}>⇄</IconButton></td>
           </tr>

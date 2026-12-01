@@ -8,8 +8,8 @@ import { Tile, Tiles } from "../../components/ui/Tiles";
 const p1 = (v: number) => v.toFixed(1).replace(".", ",") + "%";
 const quantity = (q: number) => q.toLocaleString("pt-BR", { maximumFractionDigits: 8 });
 
-export function Rebalance({ saude: s, prefs, setPrefs, operacoes: trades, hoje: today }: {
-  saude: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void; operacoes: Trade[]; hoje: string;
+export function Rebalance({ health: s, prefs, setPrefs, trades, today }: {
+  health: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void; trades: Trade[]; today: string;
 }) {
   const contribution = Math.max(0, Number(prefs.aporte.replace(",", ".")) || 0);
   const plan = s.semCotacao.length || !s.total ? null : planRebalance({
@@ -20,7 +20,7 @@ export function Rebalance({ saude: s, prefs, setPrefs, operacoes: trades, hoje: 
       <h2>Rebalancear vendendo</h2>
       <div className="hint">Aportar na classe atrasada é o jeito mais barato de voltar à meta, porque não paga IR. Vender vale quando o desvio é grande e o aporte demora demais para corrigir.
         {" "}Aqui só são vendidas as classes que passam da meta além da tolerância, e a reserva de emergência fica de fora.</div>
-      <Field inline rotulo="Tolerância (pontos percentuais acima da meta)"><Input type="number" min="0" max="50" step="1" value={prefs.banda} onChange={e => setPrefs({ banda: Math.min(50, Math.max(0, Number(e.target.value) || 0)) })} style={{ width: 70 }} /></Field>
+      <Field inline label="Tolerância (pontos percentuais acima da meta)"><Input type="number" min="0" max="50" step="1" value={prefs.banda} onChange={e => setPrefs({ banda: Math.min(50, Math.max(0, Number(e.target.value) || 0)) })} style={{ width: 70 }} /></Field>
       {s.semCotacao.length > 0 && <div className="status down" role="status">Sem o valor de {s.semCotacao.join(", ")} agora. O plano fica suspenso, porque sem esses ativos as classes sairiam erradas.</div>}
       {plan && !plan.vendas.length && <>
         <div className="status" style={{ marginTop: 8 }}>{plan.naoVendido.length ? "Há classe acima da tolerância, mas nada pode ser vendido agora." : "Nada a vender: nenhuma classe passa da meta além da tolerância."}

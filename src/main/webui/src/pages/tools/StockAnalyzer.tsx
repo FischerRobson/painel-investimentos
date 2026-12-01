@@ -62,11 +62,11 @@ export function StockAnalyzer() {
     </div>
     {loading ? <div className="status">Consultando os indicadores…</div>
       : error ? <ErrorPanel>{error}</ErrorPanel>
-      : res && <AnalysisResults res={res} />}
+      : res && <AnalysisResults results={res} />}
   </>;
 }
 
-function AnalysisResults({ res }: { res: Result[] }) {
+function AnalysisResults({ results: res }: { results: Result[] }) {
   // Comparação dentro do setor (AUVP, Módulo 4.1): só faz sentido entre concorrentes
   const stocks = res.filter(x => x.analise?.kind === "acao");
   // "Energia" no Yahoo junta petróleo e elétricas, que não são concorrentes: nesse caso o grupo é a indústria
@@ -106,11 +106,11 @@ function AnalysisResults({ res }: { res: Result[] }) {
         </Table>
       </div>
     )) : stocks.length ? <div className="status">Para comparar no setor, como o AUVP recomenda, inclua concorrentes do mesmo setor (por exemplo, BBAS3, ITUB4 e BBDC4).</div> : null}
-    {res.map(x => <AnalysisCard key={x.ticker} x={x} unico={res.length === 1} />)}
+    {res.map(x => <AnalysisCard key={x.ticker} analyzed={x} single={res.length === 1} />)}
   </>;
 }
 
-function AnalysisCard({ x, unico: single }: { x: Result; unico: boolean }) {
+function AnalysisCard({ analyzed: x, single }: { analyzed: Result; single: boolean }) {
   const a = x.analise;
   if (!a) return <div className="panel"><b>{x.ticker}</b><div className="hint">{x.erro || "Sem dados para pontuar."}</div></div>;
   // Referências do AUVP (Módulos 4.1 e 4.2): não entram na nota, porque dependem da tese de cada investidor

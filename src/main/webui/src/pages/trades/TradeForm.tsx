@@ -1,7 +1,7 @@
 // Operação lançada não se edita: para corrigir, estorne no histórico; o formulário volta preenchido (inicialDe).
 import { useEffect, useRef, useState } from "react";
 import { brl, parseTickers } from "../../lib/formato";
-import { CLASS_NAME, TYPE_NAME, handle, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../motor";
+import { CLASS_NAME, TYPE_NAME, processTrades, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../motor";
 import { InvestmentForm, RedemptionForm, fromInvestment, type FixedIncomeFields } from "./FixedIncomeForms";
 import { Input, Select } from "../../components/Fields";
 import { Segmented } from "../../components/ui/Segmented";
@@ -37,25 +37,25 @@ export function initialOf(o: Trade): Initial | null {
 }
 
 type Props = {
-  inicial?: Initial | null;
-  operacoes: Trade[];
-  titulos: FixedIncomeHolding[];                                  // renda fixa na carteira (para o resgate)
+  initial?: Initial | null;
+  trades: Trade[];
+  bonds: FixedIncomeHolding[];                                  // renda fixa na carteira (para o resgate)
   rates: BcbRates | null;
-  pendentes: { t: string; cripto: boolean }[];          // na carteira sem histórico: pedem saldo inicial antes
-  classeDe: (asset: string) => AssetClass | undefined;      // classe que o ativo já tem (operações anteriores ou cotação)
-  cambioDe: (asset: string) => number | undefined;      // câmbio de hoje para ativos do exterior
-  precoDe: (assetClass: AssetClass, asset: string) => number | null; // preço de hoje em reais (sugestão)
-  onSalvar: (o: Trade) => void; onCancelar: () => void;
+  pending: { t: string; cripto: boolean }[];          // na carteira sem histórico: pedem saldo inicial antes
+  classOf: (asset: string) => AssetClass | undefined;      // classe que o ativo já tem (operações anteriores ou cotação)
+  fxRateOf: (asset: string) => number | undefined;      // câmbio de hoje para ativos do exterior
+  priceOf: (assetClass: AssetClass, asset: string) => number | null; // preço de hoje em reais (sugestão)
+  onSave: (o: Trade) => void; onCancel: () => void;
 };
 
 export function TradeForm(p: Props) {
-  const [group, setGroup] = useState<Group>(p.inicial?.grupo ?? "rv");
-  const [movement, setMovement] = useState<Movement>(p.inicial?.mov ?? "entrada");
+  const [group, setGroup] = useState<Group>(p.initial?.grupo ?? "rv");
+  const [movement, setMovement] = useState<Movement>(p.initial?.mov ?? "entrada");
   const cash = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (p.inicial) cash.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, [p.inicial]);
+  useEffect(() => { if (p.initial) cash.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, [p.initial]);
   const changeGroup = (g: Group) => { setGroup(g); if (!MOVEMENTS[g].some(([m]) => m === movement)) setMovement("entrada"); };
-  const ini = p.inicial && p.inicial.grupo === group && p.inicial.mov === movement ? p.inicial : undefined;
-  const cancel = p.inicial ? <button type="button" onClick={p.onCancelar}>Cancelar</button> : null;
+  const ini = p.initial && p.initial.grupo === group && p.initial.mov === movement ? p.initial : undefined;
+  const cancel = p.initial ? <button type="button" onClick={p.onCancel}>Cancelar</button> : null;
 
   return (
     <div ref={cash}>
@@ -66,20 +66,20 @@ export function TradeForm(p: Props) {
       </div>
       {group === "rf"
         ? movement === "entrada"
-          ? <InvestmentForm key={"apl" + JSON.stringify(ini?.rf ?? {})} inicial={ini?.rf} onSalvar={p.onSalvar} botoes={cancel} />
-          : <RedemptionForm key={"res" + (ini?.campos?.ativo ?? "")} titulos={p.titulos} rates={p.rates} inicial={ini?.campos} onSalvar={p.onSalvar} botoes={cancel} />
-        : <AssetTradeForm key={group + movement + JSON.stringify(ini?.campos ?? {})} {...p} grupo={group} mov={movement} inicial={ini?.campos} cancelar={cancel} />}
+          ? <InvestmentForm key={"apl" + JSON.stringify(ini?.rf ?? {})} initial={ini?.rf} onSave={p.onSave} buttons={cancel} />
+          : <RedemptionForm key={"res" + (ini?.campos?.ativo ?? "")} bonds={p.bonds} rates={p.rates} initial={ini?.campos} onSave={p.onSave} buttons={cancel} />
+        : <AssetTradeForm key={group + movement + JSON.stringify(ini?.campos ?? {})} {...p} group={group} movement={movement} initial={ini?.campos} cancelButton={cancel} />}
     </div>
   );
 }
 
-function AssetTradeForm({ grupo: group, mov: movement, inicial: initial, operacoes: trades, pendentes: pendingItems, classeDe: classOf, cambioDe: fxRateOf, precoDe: priceOf, onSalvar: onSave, cancelar: cancel }: Omit<Props, "inicial"> & {
-  grupo: "rv" | "cripto"; mov: Movement; inicial?: Partial<Fields>; cancelar: React.ReactNode;
+function AssetTradeForm({ group, movement, initial, trades, pending: pendingItems, classOf, fxRateOf, priceOf, onSave, cancelButton: cancel }: Omit<Props, "initial"> & {
+  group: "rv" | "cripto"; movement: Movement; initial?: Partial<Fields>; cancelButton: React.ReactNode;
 }) {
   const crypto = group === "cripto";
   const initialKind: TradeType = movement === "entrada" ? "compra" : movement === "saida" ? "venda" : EVENTS.includes(initial?.tipo as TradeType) ? initial!.tipo! : "desdobramento";
   // O que dá para vender (ou ter evento): as posições de hoje, da classe escolhida
-  const positions = Object.values(handle(trades).posicoes).filter(x => x.qtd > 0 && (x.classe === "cripto") === crypto).sort((a, b) => a.ativo.localeCompare(b.ativo));
+  const positions = Object.values(processTrades(trades).posicoes).filter(x => x.qtd > 0 && (x.classe === "cripto") === crypto).sort((a, b) => a.ativo.localeCompare(b.ativo));
   const noHistory = pendingItems.filter(x => x.cripto === crypto);
   const empty: Fields = {
     tipo: initialKind, data: todayIso(), classe: crypto ? "cripto" : "acao", ativo: movement === "entrada" ? (crypto ? COINS[0] : "") : positions[0]?.ativo ?? "",
@@ -96,7 +96,7 @@ function AssetTradeForm({ grupo: group, mov: movement, inicial: initial, operaco
   const asset = crypto || chosenItem ? f.ativo : parseTickers(f.ativo)[0] ?? "";
   const pending = noHistory.some(x => x.t === asset);
   const eventItem = f.tipo === "desdobramento" || f.tipo === "grupamento";
-  const available = chosenItem && asset ? handle(trades.filter(o => o.ativo === asset), f.data).posicoes[asset]?.qtd ?? 0 : 0;
+  const available = chosenItem && asset ? processTrades(trades.filter(o => o.ativo === asset), f.data).posicoes[asset]?.qtd ?? 0 : 0;
   const today = priceOf(f.classe, asset);
 
   const changeAsset = (text: string) => {

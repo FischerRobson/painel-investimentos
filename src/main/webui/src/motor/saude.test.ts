@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  evaluateCashFlows, costToSell, distributionList, chooseAssets, fgc, assetCashFlows, DEFAULT_TARGETS, overallScore, contributionPlan, reserve,
+  evaluateCashFlows, costToSell, computeAllocation, chooseAssets, fgc, assetCashFlows, DEFAULT_TARGETS, overallScore, contributionPlan, reserve,
   assetSignals, fixedIncomeSignals, suggestSwaps, maturities, xirr, type AnalyzedAsset, type TargetClass,
 } from "./index";
 
@@ -24,7 +24,7 @@ describe("xirr", () => {
 
 describe("distribuicao", () => {
   it("calcula desvio e quanto falta aportar sem vender", () => {
-    const d = distributionList(vals({ rf: 50, acao: 50 }), DEFAULT_TARGETS);
+    const d = computeAllocation(vals({ rf: 50, acao: 50 }), DEFAULT_TARGETS);
     expect(d.total).toBe(100);
     expect(d.linhas.find(l => l.classe === "rf")!.desvio).toBeCloseTo(25);
     // rf está 2× a meta: o total precisa chegar a 200 para as outras classes alcançarem a meta

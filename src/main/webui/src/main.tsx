@@ -22,7 +22,7 @@ startSession()
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <App sessao={session} />
+          <App session={session} />
         </BrowserRouter>
       </QueryClientProvider>
     </StrictMode>,

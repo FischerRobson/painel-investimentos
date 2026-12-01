@@ -111,7 +111,7 @@ const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const rateOf = (income: number, expensesList: number) => income > 0 ? (income - expensesList) / income * 100 : null;
 
 export function monthSavings(summaries: BudgetMonthData[], month: string): Savings {
-  const current = summaries.find(r => r.month === month) ?? { month: month, income: 0, expenses: 0, areas: {} };
+  const current = summaries.find(r => r.month === month) ?? { month, income: 0, expenses: 0, areas: {} };
   const earlier = summaries.filter(r => r.month < month && (r.income > 0 || r.expenses > 0)).sort((a, b) => a.month.localeCompare(b.month)).slice(-COMPARISON_MONTHS);
   // taxa média ponderada: só os meses com renda lançada
   const withIncome = earlier.filter(r => r.income > 0);

@@ -14,12 +14,12 @@ const fundItem = (ret: number) => {
   return `color-mix(in srgb, var(${ret > 0 ? "--good" : "--bad"}) ${force.toFixed(0)}%, var(--surface))`;
 };
 
-export function HeatMap({ d, erro: error }: { d: Comparison | null; erro: string | null }) {
+export function HeatMap({ d, error }: { d: Comparison | null; error: string | null }) {
   return (
     <div className="panel">
       <h2>Mapa da carteira</h2>
       <div className="hint">Cada retângulo é um ativo: o tamanho é quanto ele vale hoje, e a cor é a variação nos últimos 30 dias. Toque num retângulo para ver os detalhes.</div>
-      {error ? <div className="err">{error}</div> : !d ? <ChartSkeleton altura={380} texto="Buscando os históricos…" />
+      {error ? <div className="err">{error}</div> : !d ? <ChartSkeleton height={380} text="Buscando os históricos…" />
         : !d.ativos.length ? <div className="hint">Sem ativos com histórico para desenhar.</div> : <HeatMapTiles d={d} />}
     </div>
   );

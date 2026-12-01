@@ -10,7 +10,7 @@ import { useExchangeRates } from "../../lib/cambio";
 import { isoBR, useFixedIncome } from "../../lib/dados";
 import { brl, money, pct, signCls } from "../../lib/formato";
 import { tradesStore, useTrades } from "../../lib/operacoes";
-import { CLASS_NAME, TRADE_CLASS_NAME, TYPE_NAME, isEquity, reversedList, handle, tradeAmount, type AssetClass, type Trade, type FixedIncomeHolding } from "../../motor";
+import { CLASS_NAME, TRADE_CLASS_NAME, TYPE_NAME, isEquity, reversedList, processTrades, tradeAmount, type AssetClass, type Trade, type FixedIncomeHolding } from "../../motor";
 import type { AssetItem } from "../../lib/composicao";
 import { PortfolioError } from "../../components/PortfolioError";
 import { TradeForm, initialOf, type Group, type Initial, type Movement } from "./TradeForm";
@@ -54,8 +54,8 @@ export function TradesPage() {
   const cryptoPriceOf = useCryptoPrices(coins);
   const exchange = useExchangeRates(30);
 
-  if (error) return <PortfolioError msg={error} />;
-  if (!doc) return <PanelSkeleton tiles={3} campos={4} linhas={6} texto="Carregando as operações…" />;
+  if (error) return <PortfolioError message={error} />;
+  if (!doc) return <PanelSkeleton tiles={3} fields={4} rows={6} text="Carregando as operações…" />;
 
   const items = Object.fromEntries((shares.data?.items ?? []).map(i => [i.ticker, i]));
   const fx = (cur?: string) => !cur || cur === "BRL" ? 1 : exchange.data?.quotes[cur]?.bid;
@@ -64,7 +64,7 @@ export function TradesPage() {
     const it = items[asset], r = fx(it?.currency);
     return it?.price != null && r != null ? it.price * r : null;
   };
-  const { posicoes: positions, realizados: realizedItems, alertas: alerts } = handle(trades);
+  const { posicoes: positions, realizados: realizedItems, alertas: alerts } = processTrades(trades);
   const withOps = new Set(trades.map(o => o.ativo));
   const pendingItems = [...stocks.map(p => ({ ...p, cripto: false })), ...crypto.map(p => ({ ...p, cripto: true }))].filter(p => p.q > 0 && !withOps.has(p.t));
   const classOf = (asset: string): AssetClass | undefined => {
@@ -117,13 +117,13 @@ export function TradesPage() {
         <Tile label="Resultado em aberto" value={money(totalsOf.valor - totalsOf.custo)} tone={signCls(totalsOf.valor - totalsOf.custo)} detail={<>{totalsOf.custo ? pct((totalsOf.valor / totalsOf.custo - 1) * 100) : "—"} sobre o custo</>} />
         <Tile label="Lucro realizado" value={money(totalsOf.realizado)} tone={signCls(totalsOf.realizado)} detail="vendas, líquido de taxas" />
       </Tiles>}
-      {pendingItems.length > 0 && <OpeningBalances pendentes={pendingItems} classeDe={classOf} />}
+      {pendingItems.length > 0 && <OpeningBalances pending={pendingItems} classOf={classOf} />}
       <h3>{reversed ? "Lançar de novo, corrigida" : "Lançar operação"}</h3>
       {reversed && <div className="hint">Operação estornada. Corrija o que estava errado e lance de novo (ou cancele).</div>}
-      <TradeForm key={redo ? JSON.stringify(redo) : "nova"} inicial={redo} operacoes={trades}
-        titulos={(doc.rendaFixa ?? []) as FixedIncomeHolding[]} rates={rf.rates} pendentes={pendingItems.map(p => ({ t: p.t, cripto: p.cripto }))}
-        classeDe={classOf} cambioDe={a => fx(items[a]?.currency ?? "USD") ?? undefined} precoDe={currentPrice}
-        onSalvar={save} onCancelar={clearAll} />
+      <TradeForm key={redo ? JSON.stringify(redo) : "nova"} initial={redo} trades={trades}
+        bonds={(doc.rendaFixa ?? []) as FixedIncomeHolding[]} rates={rf.rates} pending={pendingItems.map(p => ({ t: p.t, cripto: p.cripto }))}
+        classOf={classOf} fxRateOf={a => fx(items[a]?.currency ?? "USD") ?? undefined} priceOf={currentPrice}
+        onSave={save} onCancel={clearAll} />
     </div>
 
     {rows.length > 0 && <div className="panel">
@@ -190,9 +190,9 @@ export function TradesPage() {
       </Table>
     </div>}
 
-    {trades.length > 0 && <Taxes realizados={realizedItems} />}
-    <Dividends operacoes={trades} proventos={dividends} historico={history} />
-    {trades.length > 0 && <TaxReturn operacoes={trades} proventos={dividends} realizados={realizedItems} />}
+    {trades.length > 0 && <Taxes realized={realizedItems} />}
+    <Dividends trades={trades} dividends={dividends} history={history} />
+    {trades.length > 0 && <TaxReturn trades={trades} dividends={dividends} realized={realizedItems} />}
   </>;
 }
 
@@ -202,7 +202,7 @@ const registeredBR = (iso?: string) => iso ? new Date(iso).toLocaleString("pt-BR
 const qty = (q: number) => brl(q, q % 1 ? Math.min(8, String(q).split(".")[1]?.length ?? 2) : 0);
 
 // Ativos que já estavam na carteira: um "saldo inicial" com a data e o preço médio de hoje em diante
-function OpeningBalances({ pendentes: pendingItems, classeDe: classOf }: { pendentes: (Pos & { cripto: boolean })[]; classeDe: (a: string) => AssetClass | undefined }) {
+function OpeningBalances({ pending: pendingItems, classOf }: { pending: (Pos & { cripto: boolean })[]; classOf: (a: string) => AssetClass | undefined }) {
   const [fields, setFields] = useState<Record<string, { data: string; pm: string; classe: AssetClass }>>({});
   const de = (p: Pos & { cripto: boolean }) => fields[p.t] ?? { data: todayIso(), pm: "", classe: p.cripto ? "cripto" : classOf(p.t) ?? "acao" };
   const changes = (t: string, v: Partial<{ data: string; pm: string; classe: AssetClass }>, p: Pos & { cripto: boolean }) => setFields(c => ({ ...c, [t]: { ...de(p), ...v } }));

@@ -38,7 +38,7 @@ export function GoalPlanner() {
   const { atuais: cur } = useFixedIncome();
   const [plannerConfig, setPlannerConfig] = usePreference<Config>("planejador", {});
   // "Atualizar orçamento" volta para o carregando
-  if (budget.isPending || budget.isFetching) return <PanelSkeleton campos={4} tiles={3} grafico texto="Carregando o seu orçamento…" />;
+  if (budget.isPending || budget.isFetching) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando o seu orçamento…" />;
   if (budget.isError) return <ErrorPanel>{budget.error.message || "Falha ao ler o orçamento."}</ErrorPanel>;
 
   const def = { nome: "Minha meta", alvo: 100000, atual: 0, meses: 60, taxa: cur ? +cur.cdi.toFixed(2) : 12 };
@@ -72,11 +72,11 @@ export function GoalPlanner() {
       <div className="hint">Quanto aportar todo mês para chegar na sua meta, e se isso cabe no seu orçamento. As contas são brutas: sem IR e com rentabilidade constante.
         {" "}Pelo AUVP, o dinheiro de metas (viagem, compra planejada) é separado do aporte de longo prazo e fica no Tesouro Selic, que permite resgatar sem perdas.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <TextField rotulo="Nome da meta" maxLength={60} valor={cfg.nome} onValor={v => setPlannerConfig({ nome: v })} />
-        <NumberField rotulo="Valor da meta (R$)" min="0" step="1000" valor={cfg.alvo} onValor={field("alvo")} />
-        <NumberField rotulo="Já guardado para ela (R$)" min="0" step="100" valor={cfg.atual} onValor={field("atual")} />
-        <NumberField rotulo="Prazo (meses)" min="1" max="600" step="1" valor={cfg.meses} onValor={field("meses")} />
-        <NumberField rotulo="Rentabilidade (% a.a.)" min="0" step="0.1" valor={cfg.taxa} onValor={field("taxa")} />
+        <TextField label="Nome da meta" maxLength={60} value={cfg.nome} onValue={v => setPlannerConfig({ nome: v })} />
+        <NumberField label="Valor da meta (R$)" min="0" step="1000" value={cfg.alvo} onValue={field("alvo")} />
+        <NumberField label="Já guardado para ela (R$)" min="0" step="100" value={cfg.atual} onValue={field("atual")} />
+        <NumberField label="Prazo (meses)" min="1" max="600" step="1" value={cfg.meses} onValue={field("meses")} />
+        <NumberField label="Rentabilidade (% a.a.)" min="0" step="0.1" value={cfg.taxa} onValue={field("taxa")} />
         <div className="quick">
           <button type="button" title="Volta a rentabilidade para o CDI atual" onClick={() => setPlannerConfig({ taxa: null })}>Usar CDI atual</button>
           <button type="button" title="Lê o orçamento de novo" onClick={() => void budget.refetch()}>Atualizar orçamento</button>

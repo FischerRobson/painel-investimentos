@@ -20,7 +20,7 @@ const SORT_ORDERS: [string, string][] = [["date-desc", "Data: mais recente"], ["
 
 export const PaymentMethodBadge = ({ m }: { m?: string }) => m && PAYMENT_METHODS[m] ? <span className={"b-method " + m}>{PAYMENT_METHODS[m]}</span> : null;
 
-export function AreaSelect({ valor: amount, onMudar: onChangeItem }: { valor?: string; onMudar: (a: AreaId) => void }) {
+export function AreaSelect({ value: amount, onChange: onChangeItem }: { value?: string; onChange: (a: AreaId) => void }) {
   return (
     <Select aria-label="Área" value={amount} onChange={e => onChangeItem(e.target.value as AreaId)}>
       {MANUAL_AREAS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -29,17 +29,17 @@ export function AreaSelect({ valor: amount, onMudar: onChangeItem }: { valor?: s
 }
 
 type Props = {
-  dados: Month; mes: string; filtro: Filter; setFiltro: (f: Filter | ((f: Filter) => Filter)) => void;
-  mostrarTodos: boolean; setMostrarTodos: (v: boolean) => void;
-  editando: Editing; setEditando: (e: Editing) => void; tipoForm: Kind; setTipoForm: (t: Kind) => void;
-  focoForm: number; pedirFocoForm: () => void;
-  onMudar: (d: Month) => void; onRegra: (d: Omit<RuleDraft, "id" | "apply">) => void;
-  onRecorrente: (x: ListItem) => void;
+  data: Month; month: string; filter: Filter; setFilter: (f: Filter | ((f: Filter) => Filter)) => void;
+  showAll: boolean; setShowAll: (v: boolean) => void;
+  editing: Editing; setEditing: (e: Editing) => void; formType: Kind; setFormType: (t: Kind) => void;
+  formFocus: number; requestFormFocus: () => void;
+  onChange: (d: Month) => void; onRule: (d: Omit<RuleDraft, "id" | "apply">) => void;
+  onRecurring: (x: ListItem) => void;
 };
 
 export function Entries(p: Props) {
-  const { filtro: f, setFiltro: setFilter } = p;
-  const changes = (partial: Partial<Filter>) => { setFilter({ ...f, ...partial }); p.setMostrarTodos(false); };
+  const { filter: f, setFilter } = p;
+  const changes = (partial: Partial<Filter>) => { setFilter({ ...f, ...partial }); p.setShowAll(false); };
   const options = (list: [string, string][]) => list.map(([v, l]) => <option key={v} value={v}>{l}</option>);
   const methods = Object.entries(PAYMENT_METHODS) as [string, string][];
   const [lastOutflow, setLastOutflow] = useState<{ date: string; area: AreaId } | null>(null);
@@ -54,15 +54,15 @@ export function Entries(p: Props) {
       <label>Até<Input type="date" name="to" value={f.to} onChange={e => changes({ to: e.target.value })} /></label>
       <label className="b-q">Buscar<Input type="search" name="q" placeholder="Descrição" value={f.q} onChange={e => changes({ q: e.target.value })} /></label>
       <label>Ordenar<Select name="sort" value={f.sort} onChange={e => changes({ sort: e.target.value })}>{options(SORT_ORDERS)}</Select></label>
-      <button type="button" className="link" hidden={!isFilterActive(f)} onClick={() => { setFilter({ ...DEFAULT_FILTER, sort: f.sort }); p.setMostrarTodos(false); }}>Limpar filtros</button>
+      <button type="button" className="link" hidden={!isFilterActive(f)} onClick={() => { setFilter({ ...DEFAULT_FILTER, sort: f.sort }); p.setShowAll(false); }}>Limpar filtros</button>
     </div>
     <div><EntriesTable {...p} /></div>
     <div className="b-new">
-      <h3>{p.editando ? "Editar lançamento" : "Novo lançamento"}</h3>
-      <Segmented label="Tipo do novo lançamento" options={FORM_TYPES} value={p.tipoForm}
-        onChange={k => { if (p.tipoForm !== k) { p.setTipoForm(k); p.setEditando(null); } }} />
+      <h3>{p.editing ? "Editar lançamento" : "Novo lançamento"}</h3>
+      <Segmented label="Tipo do novo lançamento" options={FORM_TYPES} value={p.formType}
+        onChange={k => { if (p.formType !== k) { p.setFormType(k); p.setEditing(null); } }} />
     </div>
-    <EntryForm key={p.tipoForm + (p.editando?.id ?? "") + p.mes} {...p} ultimaSaida={lastOutflow} setUltimaSaida={setLastOutflow} />
+    <EntryForm key={p.formType + (p.editing?.id ?? "") + p.month} {...p} lastOutflow={lastOutflow} setLastOutflow={setLastOutflow} />
   </>;
 }
 
@@ -70,7 +70,7 @@ function SortButton({ label, direction, onClick }: { label: string; direction: s
   return <button type="button" className={direction === null ? "sort" : "sort on"} onClick={onClick}>{label}{direction}</button>;
 }
 
-function EntriesTable({ dados: payload, filtro: f, setFiltro: setFilter, mostrarTodos: showAll, setMostrarTodos: setShowAll, editando: editing, setEditando: setEditing, setTipoForm: setFormType, pedirFocoForm: requestFormFocus, onMudar: onChangeItem, onRegra: onRule, onRecorrente: onRecurring }: Props) {
+function EntriesTable({ data: payload, filter: f, setFilter, showAll, setShowAll, editing, setEditing, setFormType, requestFormFocus, onChange: onChangeItem, onRule, onRecurring }: Props) {
   const all = payload.incomes.length + payload.expenses.length;
   if (!all) return <div className="hint" style={{ marginTop: 8 }}>Nenhum lançamento neste mês.</div>;
   const list = filterEntries(payload, f);
@@ -101,7 +101,7 @@ function EntriesTable({ dados: payload, filtro: f, setFiltro: setFilter, mostrar
           <td>{isoBR(x.date)}</td>
           <td className="b-desc">{x.description}{x.installment && <> <span className="muted">{x.installment}</span></>}{isRecurring(x.id) && <> <span className="muted" title="Criado por um lançamento recorrente">recorrente</span></>}<PaymentMethodBadge m={x.method} /></td>
           <td className="b-left">{x.kind === "expense"
-            ? <AreaSelect valor={x.area} onMudar={a => onChangeItem({ ...payload, expenses: payload.expenses.map(e => e.id === x.id ? { ...e, area: a } : e) })} />
+            ? <AreaSelect value={x.area} onChange={a => onChangeItem({ ...payload, expenses: payload.expenses.map(e => e.id === x.id ? { ...e, area: a } : e) })} />
             : <span className="b-kind">Entrada</span>}</td>
           <td className={x.kind === "income" ? "b-in" : undefined}>{x.kind === "income" ? "+ " : ""}{money(x.amount)}</td>
           <td style={{ whiteSpace: "nowrap" }}>
@@ -117,8 +117,8 @@ function EntriesTable({ dados: payload, filtro: f, setFiltro: setFilter, mostrar
   </>;
 }
 
-function EntryForm({ dados: payload, mes: month, tipoForm: kind, editando: editing, setEditando: setEditing, focoForm: formFocus, onMudar: onChangeItem, ultimaSaida: lastOutflow, setUltimaSaida: setLastOutflow }: Props & {
-  ultimaSaida: { date: string; area: AreaId } | null; setUltimaSaida: (v: { date: string; area: AreaId }) => void;
+function EntryForm({ data: payload, month, formType: kind, editing, setEditing, formFocus, onChange: onChangeItem, lastOutflow, setLastOutflow }: Props & {
+  lastOutflow: { date: string; area: AreaId } | null; setLastOutflow: (v: { date: string; area: AreaId }) => void;
 }) {
   const isExpense = kind === "expense";
   const current = editing?.kind === kind ? payload[keyOf(kind)].find(x => x.id === editing.id) ?? null : null;

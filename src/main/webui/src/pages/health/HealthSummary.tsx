@@ -6,7 +6,7 @@ import { Tile, Tiles } from "../../components/ui/Tiles";
 const color = (n: number | null) => n == null ? "" : n >= 70 ? "up" : n >= 50 ? "" : "down";
 const band = (n: number | null) => n == null ? "sem dados" : n >= 70 ? "boa" : n >= 50 ? "regular" : "pede atenção";
 
-export function HealthSummary({ saude: s, avisos: warnings }: { saude: Health; avisos: string[] }) {
+export function HealthSummary({ health: s, warnings }: { health: Health; warnings: string[] }) {
   const priorities = [
     ...s.sinais.filter(x => x.severidade === "alta"),
     ...s.subs.filter(x => x.nota != null && x.nota < 50 && x.acao).map(x => ({ id: x.id, ativo: undefined, titulo: x.nome, detalhe: x.acao! })),

@@ -1,6 +1,6 @@
 import {
-  analyzeStock, analyzeFii, evaluateCashFlows, TARGET_CLASSES, costToSell, distributionList, chooseAssets, fgc, assetCashFlows, DEFAULT_RESERVE_MONTHS,
-  DEFAULT_BAND, DEFAULT_TARGETS, concentrationScore, overallScore, linearScore, targetsScore, contributionPlan, grahamPrice, handle, reserve, assetSignals, fixedIncomeSignals,
+  analyzeStock, analyzeFii, evaluateCashFlows, TARGET_CLASSES, costToSell, computeAllocation, chooseAssets, fgc, assetCashFlows, DEFAULT_RESERVE_MONTHS,
+  DEFAULT_BAND, DEFAULT_TARGETS, concentrationScore, overallScore, linearScore, targetsScore, contributionPlan, grahamPrice, processTrades, reserve, assetSignals, fixedIncomeSignals,
   suggestSwaps, fiiType, maturities,
   type Evaluation, type Candidate, type AssetClass, type TargetClass, type Purchase, type Fundamentals, type ClassRow, type Trade, type ContributionPart,
   type Dividend, type Signal, type SubScore, type BcbRates, type Swap, type Sellable,
@@ -42,10 +42,10 @@ export function computeHealth({ comp: composition, itens: items, rates, hoje: to
   const values = {
     rf: composition.vRf, acao: composition.vAcoes - composition.vExt, fii: composition.vFiis, exterior: composition.vExt, cripto: composition.vCripto,
   } as Record<TargetClass, number>;
-  const allocation = distributionList(values, prefs.metas);
+  const allocation = computeAllocation(values, prefs.metas);
   const total = allocation.total;
   const weight = (v: number) => total ? v / total : 0;
-  const { posicoes: positions, realizados: realizedItems } = handle(trades);
+  const { posicoes: positions, realizados: realizedItems } = processTrades(trades);
   const month = monthOfDate(today);
   const monthStockSales = realizedItems.filter(r => r.classe === "acao" && !r.dayTrade && monthOfDate(r.data) === month).reduce((s, r) => s + r.venda, 0);
   const earlier = (t: string) => Object.keys(prefs.hist).filter(m => m < month).sort().reverse().map(m => prefs.hist[m].ativos[t]).filter((n): n is number => n != null);

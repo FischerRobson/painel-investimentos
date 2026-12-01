@@ -17,7 +17,7 @@ export function CompoundSimulator() {
   const hist = useHistory();
   const [simulatorConfig, setSimulatorConfig] = usePortfolioPreference<Config>("simulador", SIM_DEFAULT);
   const [proj] = usePortfolioPreference<{ cdi?: number | null }>("projecao", {});
-  if (rf.erroCarteira) return <PortfolioError msg={rf.erroCarteira} />;
+  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
   if (!simulatorConfig || !hist.data && !hist.isError) return null;
 
   const histW = hist.data ?? {};
@@ -43,12 +43,12 @@ export function CompoundSimulator() {
       <h2>Simulador de aportes</h2>
       <div className="hint">Quanto você terá aportando todo mês, e quando chega na sua meta de patrimônio ou de renda mensal.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <NumberField rotulo="Valor inicial (R$)" min="0" step="100" valor={c.inicial} onValor={field("inicial")} />
-        <NumberField rotulo="Aporte mensal (R$)" min="0" step="50" valor={c.aporte} onValor={field("aporte")} />
-        <NumberField rotulo="Rentabilidade (% a.a.)" step="0.1" valor={c.taxa} onValor={field("taxa")} />
-        <NumberField rotulo="Inflação (% a.a.)" step="0.1" valor={c.inflacao} onValor={field("inflacao")} />
-        <NumberField rotulo="Meta de patrimônio (R$)" min="0" step="1000" valor={c.meta} onValor={field("meta")} />
-        <NumberField rotulo="Renda mensal desejada (R$)" min="0" step="100" valor={c.renda} onValor={field("renda")} />
+        <NumberField label="Valor inicial (R$)" min="0" step="100" value={c.inicial} onValue={field("inicial")} />
+        <NumberField label="Aporte mensal (R$)" min="0" step="50" value={c.aporte} onValue={field("aporte")} />
+        <NumberField label="Rentabilidade (% a.a.)" step="0.1" value={c.taxa} onValue={field("taxa")} />
+        <NumberField label="Inflação (% a.a.)" step="0.1" value={c.inflacao} onValue={field("inflacao")} />
+        <NumberField label="Meta de patrimônio (R$)" min="0" step="1000" value={c.meta} onValue={field("meta")} />
+        <NumberField label="Renda mensal desejada (R$)" min="0" step="100" value={c.renda} onValue={field("renda")} />
         <label className="chk"><Input type="checkbox" checked={c.real} onChange={e => setSimulatorConfig({ real: e.target.checked })} /> Mostrar em reais de hoje (descontando a inflação)</label>
         <div className="quick">
           <button type="button" title="Volta valor inicial, rentabilidade e inflação para os valores atuais" onClick={() => setSimulatorConfig({ inicial: null, taxa: null, inflacao: null })}>Usar valores atuais</button>
@@ -62,8 +62,8 @@ export function CompoundSimulator() {
         <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? formatTerm(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${monthYear(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].saldo)}` : "não atinge em 50 anos"} />
         <Tile label={<>Em 10 anos{unit}</>} value={money(sim.rows[120].saldo)} detail={<>aportado {money(sim.rows[120].aportado)} · rendimentos {money(sim.rows[120].saldo - sim.rows[120].aportado)}</>} />
       </Tiles>
-      <Legend itens={[["Patrimônio" + unit, "var(--s1)"], ["Total aportado", "var(--s2)", true]]} />
-      <ChartBox rotulo="Evolução simulada do patrimônio" deps={[JSON.stringify(c), horizon]} config={canvas => lineChartConfig(canvas, [
+      <Legend items={[["Patrimônio" + unit, "var(--s1)"], ["Total aportado", "var(--s2)", true]]} />
+      <ChartBox label="Evolução simulada do patrimônio" deps={[JSON.stringify(c), horizon]} config={canvas => lineChartConfig(canvas, [
           { label: "Patrimônio", color: css("--s1"), data: rows.map(r => ({ x: tx(r.m), y: r.saldo })) },
           { label: "Total aportado", color: css("--s2"), dash: [5, 4], data: rows.map(r => ({ x: tx(r.m), y: r.aportado })) },
         ], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230 })} />

@@ -83,7 +83,7 @@ export function HealthPage() {
     // só reage a um cálculo novo; prefs é lido da mesma versão do documento
   }, [health, incompleteData]);
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
   if (!doc || !prefs) return <HealthSkeleton />;
   if (!stocks.length && !cryptoWeight.length && !(doc.rendaFixa ?? []).length) {
     return <div className="panel"><h2>Saúde da carteira</h2><div className="hint" style={{ margin: 0 }}>Adicione ativos em Carteira para ver a análise.</div></div>;
@@ -97,12 +97,12 @@ export function HealthPage() {
   ].filter(Boolean) as string[];
 
   return <>
-    <HealthSummary saude={health} avisos={warnings} />
-    <WhereToInvest saude={health} prefs={prefs} setPrefs={setPrefs} />
-    <Ranking saude={health} />
-    <Signals saude={health} prefs={prefs} setPrefs={setPrefs} />
-    <Goals saude={health} prefs={prefs} setPrefs={setPrefs} />
-    <Rebalance saude={health} prefs={prefs} setPrefs={setPrefs} operacoes={doc.operacoes ?? []} hoje={today} />
-    <HealthHistory hist={prefs.hist} />
+    <HealthSummary health={health} warnings={warnings} />
+    <WhereToInvest health={health} prefs={prefs} setPrefs={setPrefs} />
+    <Ranking health={health} />
+    <Signals health={health} prefs={prefs} setPrefs={setPrefs} />
+    <Goals health={health} prefs={prefs} setPrefs={setPrefs} />
+    <Rebalance health={health} prefs={prefs} setPrefs={setPrefs} trades={doc.operacoes ?? []} today={today} />
+    <HealthHistory history={prefs.hist} />
   </>;
 }

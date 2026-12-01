@@ -79,8 +79,8 @@ export function MonthlyClosing() {
     }
   };
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
-  if (!portfolio.doc) return <><PanelSkeleton tiles={4} grafico texto="Montando o fechamento…" /><PanelSkeleton tiles={0} linhas={5} /></>;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
+  if (!portfolio.doc) return <><PanelSkeleton tiles={4} chart text="Montando o fechamento…" /><PanelSkeleton tiles={0} rows={5} /></>;
 
   return <>
     <div className="panel">
@@ -95,11 +95,11 @@ export function MonthlyClosing() {
         {result && <span className={result.ok ? "" : "down"} role="status">{result.texto}</span>}
       </div>
     </div>
-    <ClosingContent key={month} mes={month} fotos={snapshots} historicoFalhou={hist.isError} hoje={today} />
+    <ClosingContent key={month} month={month} snapshots={snapshots} historyFailed={hist.isError} today={today} />
   </>;
 }
 
-function ClosingContent({ mes: month, fotos: snapshots, historicoFalhou: historyFailed, hoje: today }: { mes: string; fotos: Record<string, MonthSnapshot>; historicoFalhou: boolean; hoje: string }) {
+function ClosingContent({ month, snapshots, historyFailed, today }: { month: string; snapshots: Record<string, MonthSnapshot>; historyFailed: boolean; today: string }) {
   const doc = usePortfolio().doc!;
   const trades = doc.operacoes ?? [], dividends = doc.proventos ?? [], fixedIncome = (doc.rendaFixa ?? []) as FixedIncomeHolding[];
   const partial = month === today.slice(0, 7);
@@ -146,15 +146,15 @@ function ClosingContent({ mes: month, fotos: snapshots, historicoFalhou: history
       <h2>Patrimônio investido</h2>
       {historyFailed ? <div className="status down">Não consegui o histórico do patrimônio agora.</div>
         : !bridge ? <div className="hint" style={{ margin: 0 }}>Sem fotos suficientes para este mês. O painel tira uma foto dos investimentos às 18h nos dias de pregão, e o fechamento precisa de pelo menos duas.</div>
-        : <NetWorthBridgePanel p={bridge} cdi={cdi.data ?? null} />}
+        : <NetWorthBridgePanel bridge={bridge} cdi={cdi.data ?? null} />}
     </div>
 
     {!historyFailed && <div className="panel">
       <h2>Aportes, valorização e proventos</h2>
       <div className="hint" style={{ margin: 0 }}>Cada mês dos últimos 12. Barras acima de zero somam o patrimônio; abaixo, tiram dele. Meses sem fotos ou sem operações ficam de fora.</div>
       {monthlyNetWorth.every(p => !p?.separavel) ? <div className="status">Sem operações lançadas nestes meses: não dá para separar aporte de rendimento.</div> : <>
-        <Legend itens={[["Aportes líquidos", "var(--s1)"], ["Valorização", "var(--good)"], ["Proventos", "var(--s3)"]]} />
-        <ChartBox rotulo={"Aportes, valorização e proventos dos últimos 12 meses"}
+        <Legend items={[["Aportes líquidos", "var(--s1)"], ["Valorização", "var(--good)"], ["Proventos", "var(--s3)"]]} />
+        <ChartBox label={"Aportes, valorização e proventos dos últimos 12 meses"}
             deps={[JSON.stringify(months.map((m, i) => [m, monthlyNetWorth[i]?.aportes, monthlyNetWorth[i]?.retiradas, monthlyNetWorth[i]?.valorizacao, monthlyNetWorth[i]?.proventos]))]}
             config={() => netWorthChartConfig(months, monthlyNetWorth)} />
       </>}
@@ -162,29 +162,29 @@ function ClosingContent({ mes: month, fotos: snapshots, historicoFalhou: history
 
     {bridge && <div className="panel">
       <h2>Quem puxou o resultado</h2>
-      {!readyPositions ? <RowsSkeleton n={5} texto="Somando as posições de cada dia…" />
+      {!readyPositions ? <RowsSkeleton n={5} text="Somando as posições de cada dia…" />
         : !loadedItems.length ? <div className="hint" style={{ margin: 0 }}>Não há posições por ativo salvas neste período.</div>
-        : <Contributions c={contributions(loadedItems)} comDados={loadedItems.length} total={bridge.datas.length - 1} />}
+        : <Contributions contributions={contributions(loadedItems)} withData={loadedItems.length} total={bridge.datas.length - 1} />}
     </div>}
 
     <div className="panel">
       <h2>Renda e gastos</h2>
-      {budget.isPending ? <RowsSkeleton n={4} texto="Lendo o orçamento…" />
+      {budget.isPending ? <RowsSkeleton n={4} text="Lendo o orçamento…" />
         : budget.isError ? <div className="status down">Não consegui ler o orçamento agora.</div>
         : !hasBudget ? <div className="hint" style={{ margin: 0 }}>Sem lançamentos neste mês. <Link to={`/orcamento#${month}`}>Abrir o Orçamento</Link></div>
-        : <IncomeAndSpending p={savings!} investido={investedInMonth(trades, month)} temOperacoes={trades.length > 0} dados={budget.data.dados} mes={month} parcial={partial} />}
+        : <IncomeAndSpending bridge={savings!} invested={investedInMonth(trades, month)} hasTrades={trades.length > 0} data={budget.data.dados} month={month} partial={partial} />}
     </div>
 
     {series.data && series.data.some(s => s.income > 0 || s.expenses > 0) && <div className="panel">
       <h2>Entradas e saídas, 12 meses</h2>
-      <Legend itens={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
-      <ChartBox rotulo="Entradas e saídas dos últimos 12 meses"
+      <Legend items={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
+      <ChartBox label="Entradas e saídas dos últimos 12 meses"
           deps={[JSON.stringify(series.data)]} config={() => cashInOutChartConfig(series.data!)} />
     </div>}
 
     <div className="panel">
       <h2>Proventos recebidos</h2>
-      <MonthDividends proventos={ofMonth} />
+      <MonthDividends dividends={ofMonth} />
     </div>
   </>;
 }
@@ -232,7 +232,7 @@ function cashInOutChartConfig(series: BudgetMonthData[]): ChartConfiguration<"ba
   };
 }
 
-function NetWorthBridgePanel({ p, cdi }: { p: Bridge; cdi: number | null }) {
+function NetWorthBridgePanel({ bridge: p, cdi }: { bridge: Bridge; cdi: number | null }) {
   const variation = p.valorFim - p.valorInicio, netValue = p.aportes - p.retiradas;
   const bars = [
     { nome: "Aportes líquidos", valor: netValue, detalhe: `aportes ${money(p.aportes)} − retiradas ${money(p.retiradas)}`, cor: "var(--s1)" },
@@ -266,7 +266,7 @@ function NetWorthBridgePanel({ p, cdi }: { p: Bridge; cdi: number | null }) {
   </>;
 }
 
-function Contributions({ c, comDados: withData, total }: { c: { altas: Contribution[]; baixas: Contribution[] }; comDados: number; total: number }) {
+function Contributions({ contributions: c, withData, total }: { contributions: { altas: Contribution[]; baixas: Contribution[] }; withData: number; total: number }) {
   const list = (title: string, items: Contribution[], empty: string) => (
     <div>
       <h3>{title}</h3>
@@ -281,8 +281,8 @@ function Contributions({ c, comDados: withData, total }: { c: { altas: Contribut
   </>;
 }
 
-function IncomeAndSpending({ p, investido: investedAmount, temOperacoes: hasTrades, dados: payload, mes: month, parcial: partial }: {
-  p: Savings; investido: number; temOperacoes: boolean; dados: Month; mes: string; parcial: boolean;
+function IncomeAndSpending({ bridge: p, invested: investedAmount, hasTrades, data: payload, month, partial }: {
+  bridge: Savings; invested: number; hasTrades: boolean; data: Month; month: string; partial: boolean;
 }) {
   const largest = [...payload.expenses].sort((a, b) => b.amount - a.amount).slice(0, 5);
   const ratesData = p.serie.filter(s => s.taxa != null);
@@ -328,7 +328,7 @@ function IncomeAndSpending({ p, investido: investedAmount, temOperacoes: hasTrad
   </>;
 }
 
-function MonthDividends({ proventos: dividends }: { proventos: Dividend[] }) {
+function MonthDividends({ dividends }: { dividends: Dividend[] }) {
   if (!dividends.length) return <div className="hint" style={{ margin: 0 }}>Nenhum provento lançado neste mês. <Link to="/operacoes">Lançar em Operações</Link></div>;
   const byAsset = new Map<string, number>();
   for (const p of dividends) byAsset.set(p.ativo, (byAsset.get(p.ativo) ?? 0) + p.valor);

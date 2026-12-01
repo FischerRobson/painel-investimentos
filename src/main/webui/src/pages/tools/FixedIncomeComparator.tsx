@@ -48,7 +48,7 @@ export function FixedIncomeComparator() {
   const [compareConfig, setCompareConfig] = usePreference<Config>("comparador", { valor: 10000, anos: 5, modo: "base", ordem: "liquido", produtos: sampleProducts() });
   const [msg, setMsg] = useState("");
   const [chosenItem, setChosenItem] = useState<string>("");
-  if (termItem.isPending) return <PanelSkeleton campos={4} tiles={3} linhas={4} texto="Carregando as expectativas do Banco Central…" />;
+  if (termItem.isPending) return <PanelSkeleton fields={4} tiles={3} rows={4} text="Carregando as expectativas do Banco Central…" />;
 
   const t = termItem.data;
   const amount = compareConfig.valor ?? 0, years = compareConfig.anos ?? 0;
@@ -128,8 +128,8 @@ export function FixedIncomeComparator() {
       <h2>Comparador de renda fixa</h2>
       <div className="hint">Mesmo valor, mesmo prazo, produtos diferentes. Cada um rende de um jeito: % do CDI, prefixado ou IPCA+. Cadastre os produtos com a taxa da oferta que você tem em mãos.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <NumberField rotulo="Valor investido (R$)" min="0" step="100" valor={compareConfig.valor} onValor={v => setCompareConfig({ valor: v })} />
-        <NumberField rotulo="Prazo (anos)" min="0.1" max="40" step="any" valor={compareConfig.anos} onValor={v => setCompareConfig({ anos: v })} />
+        <NumberField label="Valor investido (R$)" min="0" step="100" value={compareConfig.valor} onValue={v => setCompareConfig({ valor: v })} />
+        <NumberField label="Prazo (anos)" min="0.1" max="40" step="any" value={compareConfig.anos} onValue={v => setCompareConfig({ anos: v })} />
         <label>Cenário de juros e inflação<Select value={compareConfig.modo} onChange={e => setCompareConfig({ modo: e.target.value as ScenarioMode })}>
           {Object.entries(FIXED_INCOME_SCENARIOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select></label>
@@ -158,13 +158,13 @@ export function FixedIncomeComparator() {
           const tp = FIXED_INCOME_KINDS[p.tipo] || FIXED_INCOME_KINDS["CDB"];
           return (
             <tr key={p.id}>
-              <td data-label="Produto"><TextInput valor={p.nome} placeholder={p.tipo} style={{ width: 150 }} aria-label="Nome do produto" onValor={v => changeProduct(p.id, { nome: v })} /></td>
+              <td data-label="Produto"><TextInput value={p.nome} placeholder={p.tipo} style={{ width: 150 }} aria-label="Nome do produto" onValue={v => changeProduct(p.id, { nome: v })} /></td>
               <td data-label="Tipo"><Select value={p.tipo} aria-label="Tipo" onChange={e => changeProduct(p.id, { tipo: e.target.value, taxa: FIXED_INCOME_KINDS[e.target.value].padrao })}>
                 {Object.keys(FIXED_INCOME_KINDS).map(k => <option key={k}>{k}</option>)}
               </Select></td>
-              <td data-label="Taxa"><NumberInput step="0.01" min="0" style={{ width: 90 }} aria-label="Taxa" valor={p.taxa ?? tp.padrao} onValor={v => changeProduct(p.id, { taxa: v })} />{" "}
+              <td data-label="Taxa"><NumberInput step="0.01" min="0" style={{ width: 90 }} aria-label="Taxa" value={p.taxa ?? tp.padrao} onValue={v => changeProduct(p.id, { taxa: v })} />{" "}
                 <span className="muted">{tp.idx === "cdi" ? "% CDI" : tp.idx === "pre" ? "% a.a." : "IPCA +"}</span></td>
-              <td data-label="Vencimento (anos)"><NumberInput step="0.5" min="0.5" max="40" style={{ width: 80 }} aria-label="Vencimento (anos)" valor={p.anosVenc ?? compareConfig.anos} onValor={v => changeProduct(p.id, { anosVenc: v })} /></td>
+              <td data-label="Vencimento (anos)"><NumberInput step="0.5" min="0.5" max="40" style={{ width: 80 }} aria-label="Vencimento (anos)" value={p.anosVenc ?? compareConfig.anos} onValue={v => changeProduct(p.id, { anosVenc: v })} /></td>
               <td data-label="Liquidez diária">{FGC(p.tipo)
                 ? <Input type="checkbox" checked={!!p.liquidezDiaria} aria-label="Liquidez diária" onChange={e => changeProduct(p.id, { liquidezDiaria: e.target.checked })} />
                 : <span className="muted">{LIQUIDITY_TEXT[fixedIncomeLiquidity(p)]}</span>}</td>

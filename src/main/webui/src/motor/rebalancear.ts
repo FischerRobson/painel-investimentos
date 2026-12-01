@@ -1,8 +1,8 @@
 // Rebalanceamento com venda: vende o que passa da meta além da tolerância, calcula o IR e distribui o dinheiro nas classes abaixo.
 // O IR sai das mesmas apurações da página Operações (apurarIR e apurarExterior): as vendas viram operações simuladas e o
 // imposto é a diferença entre apurar com e sem elas (entram a isenção do mês, as vendas já feitas e os prejuízos acumulados).
-import { TARGET_CLASSES, distributionList, type TargetClass } from "./saude";
-import { computeForeignTax, computeIncomeTax, STOCKS_LIMIT, handle, type AssetClass, type Trade } from "./operacoes";
+import { TARGET_CLASSES, computeAllocation, type TargetClass } from "./saude";
+import { computeForeignTax, computeIncomeTax, STOCKS_LIMIT, processTrades, type AssetClass, type Trade } from "./operacoes";
 
 export const DEFAULT_BAND = 5; // pontos percentuais acima da meta que ainda não justificam vender
 
@@ -24,14 +24,14 @@ export type PlannedSale = {
 export type Plan = {
   vendas: PlannedSale[]; compras: { classe: TargetClass; valor: number }[];
   vendido: number; irRetido: number; impostoAPagar: number; semIR: string[]; /* vendas sem operações: IR desconhecido */
-  caixa: number; depois: ReturnType<typeof distributionList>; antes: ReturnType<typeof distributionList>;
+  caixa: number; depois: ReturnType<typeof computeAllocation>; antes: ReturnType<typeof computeAllocation>;
   naoVendido: { classe: TargetClass; valor: number; motivo: string }[];
   aporteSemVender: number; avisoIsencao: string | null;
 };
 
 // IR do mês (ações, ETF, BDR, FII e cripto) mais o do ano no exterior
 function tax(ops: Trade[], today: string): number {
-  const { realizados: realizedItems } = handle(ops);
+  const { realizados: realizedItems } = processTrades(ops);
   const month = computeIncomeTax(realizedItems).find(m => m.mes === today.slice(0, 7));
   const ext = computeForeignTax(realizedItems).find(a => a.ano === +today.slice(0, 4));
   return (month ? month.impostoRV + month.impostoCripto : 0) + (ext?.imposto ?? 0);
@@ -56,7 +56,7 @@ export function planRebalance({ ativos: assets, valores: values, metas: targets,
   aporte?: number; banda?: number; reservaAlvo?: number; operacoes: Trade[]; hoje: string;
 }): Plan {
   const newItem = Math.max(0, contribution);
-  const before = distributionList(values, targets);
+  const before = computeAllocation(values, targets);
   const total = before.total + newItem;
   const target = Object.fromEntries(before.linhas.map(l => [l.classe, total * l.meta / 100])) as Record<TargetClass, number>;
   let reserveSlack = Math.max(0, assets.filter(a => a.reserva).reduce((s, a) => s + a.valor, 0) - reserveTarget);
@@ -106,10 +106,10 @@ export function planRebalance({ ativos: assets, valores: values, metas: targets,
     classe: l.classe,
     valor: missingSum >= cash ? (missingSum ? cash * missingAmount[l.classe] / missingSum : 0) : missingAmount[l.classe] + (cash - missingSum) * l.meta / 100,
   }));
-  const after = distributionList(Object.fromEntries(purchases.map(c => [c.classe, leftover[c.classe] + c.valor])) as Record<TargetClass, number>, targets);
+  const after = computeAllocation(Object.fromEntries(purchases.map(c => [c.classe, leftover[c.classe] + c.valor])) as Record<TargetClass, number>, targets);
 
   const month = today.slice(0, 7);
-  const alreadySold = handle(trades).realizados.filter(r => r.classe === "acao" && !r.dayTrade && r.data.startsWith(month)).reduce((s, r) => s + r.venda, 0);
+  const alreadySold = processTrades(trades).realizados.filter(r => r.classe === "acao" && !r.dayTrade && r.data.startsWith(month)).reduce((s, r) => s + r.venda, 0);
   const stocks = sales.filter(v => v.classeIR === "acao");
   const stocksTotal = alreadySold + stocks.reduce((s, v) => s + v.valor, 0);
   const exemptionNotice = taxToPay > 0 && stocksTotal > STOCKS_LIMIT && stocks.reduce((s, v) => s + (v.lucro ?? 0), 0) > 0

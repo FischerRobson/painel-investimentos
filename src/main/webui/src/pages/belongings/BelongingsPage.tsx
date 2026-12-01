@@ -22,7 +22,7 @@ const monthKey = (m: string) => { const [name, , year] = m.split(" "); return Nu
 const shortMonth = (m: string) => { const [name, , year] = m.split(" "); return name.slice(0, 3) + "/" + String(year).slice(2); };
 
 // Variação entre o primeiro e o último mês: "+R$ 1.300,00 (+1,77%) desde set/26"
-function PriceChange({ h }: { h: { month: string; price: number }[] }) {
+function PriceChange({ history: h }: { history: { month: string; price: number }[] }) {
   if (h.length < 2) return null;
   const a = h[0].price, z = h[h.length - 1].price, d = z - a;
   return <><span className={signCls(d)}>{d > 0 ? "+" : d < 0 ? "−" : ""}{money(Math.abs(d))} ({pct((z / a - 1) * 100)})</span> desde {shortMonth(h[0].month)}</>;
@@ -34,7 +34,7 @@ export function BelongingsPage() {
   const belongings = portfolio.doc?.bens ?? [];
   const { valor: amount, erro: belongingsError, guardar: keep } = useBelongingPrices();
 
-  if (portfolio.erro) return <PortfolioError msg={portfolio.erro} />;
+  if (portfolio.erro) return <PortfolioError message={portfolio.erro} />;
   const total = belongings.reduce((a, b) => a + (amount(b) || 0), 0);
 
   const save = (sel: Select, r: FipePrice, nickname: string) => {
@@ -48,7 +48,7 @@ export function BelongingsPage() {
   };
 
   return <>
-    <FipeLookup bens={belongings} podeSalvar={!!portfolio.doc} onSalvar={save} />
+    <FipeLookup belongings={belongings} canSave={!!portfolio.doc} onSave={save} />
     <div className="panel">
       <div className="w-head"><div>
         <h2>Meus bens</h2>
@@ -81,7 +81,7 @@ export function BelongingsPage() {
                 <ChartCanvas deps={[JSON.stringify(points)]} config={canvas => lineChartConfig(canvas, [{ data: points, color: css("--s1") }], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v) })} />
               </div>
             )}
-            <div className="status">{h.length > 1 ? <>Variação: <PriceChange h={h} /></> : "Ainda sem histórico suficiente."}</div>
+            <div className="status">{h.length > 1 ? <>Variação: <PriceChange history={h} /></> : "Ainda sem histórico suficiente."}</div>
           </div>
         );
       })}
@@ -89,7 +89,7 @@ export function BelongingsPage() {
   </>;
 }
 
-function FipeLookup({ bens: belongings, podeSalvar: canSave, onSalvar: onSave }: { bens: Belonging[]; podeSalvar: boolean; onSalvar: (s: Select, r: FipePrice, nickname: string) => void }) {
+function FipeLookup({ belongings, canSave, onSave }: { belongings: Belonging[]; canSave: boolean; onSave: (s: Select, r: FipePrice, nickname: string) => void }) {
   const [sel, setSel] = useState<Select>({ type: "cars", brand: "", model: "", year: "" });
   const [lists, setLists] = useState<{ brands?: Option[]; models?: Option[]; years?: Option[] }>({});
   const [result, setResult] = useState<FipePrice | null>(null);
@@ -158,7 +158,7 @@ function FipeLookup({ bens: belongings, podeSalvar: canSave, onSalvar: onSave }:
             <div className="name">{result.brand} · {String(result.modelYear)} · {result.fuel} · FIPE {result.codeFipe}</div>
             <div className="tk" style={{ fontSize: 16 }}>{result.model}</div>
             <div className="price" style={{ textAlign: "left", marginTop: 6 }}>{money(result.price)}</div>
-            <div className="status">{result.month} {result.history.length > 1 && <>· <PriceChange h={result.history} /></>}</div>
+            <div className="status">{result.month} {result.history.length > 1 && <>· <PriceChange history={result.history} /></>}</div>
           </div>
           <div className="fipe-save">
             {alreadySaved ? <span className="status">Já está nos seus bens.</span> : <>

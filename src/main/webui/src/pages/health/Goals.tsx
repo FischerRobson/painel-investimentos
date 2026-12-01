@@ -4,7 +4,7 @@ import type { HealthPrefs, Health } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 
-export function Goals({ saude: s, prefs, setPrefs }: { saude: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
+export function Goals({ health: s, prefs, setPrefs }: { health: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {
   const total = TARGET_CLASSES.reduce((a, c) => a + (prefs.metas[c] || 0), 0);
   const changes = (c: TargetClass, v: string) => setPrefs({ metas: { ...prefs.metas, [c]: Math.max(0, Number(v) || 0) } });
   return (
@@ -24,7 +24,7 @@ export function Goals({ saude: s, prefs, setPrefs }: { saude: Health; prefs: Hea
       </Table>
       <div className="w-head" style={{ marginTop: 8 }}>
         <span className="status">Soma das metas: {total}%{total !== 100 && " (proporcional)"} · <button type="button" className="link" onClick={() => setPrefs({ metas: DEFAULT_TARGETS })}>Restaurar padrão</button></span>
-        <Field inline rotulo="Reserva de emergência (meses de custos fixos)"><Input type="number" min="1" max="24" step="1" value={prefs.meses} onChange={e => setPrefs({ meses: Math.max(1, Number(e.target.value) || 6) })} style={{ width: 70 }} /></Field>
+        <Field inline label="Reserva de emergência (meses de custos fixos)"><Input type="number" min="1" max="24" step="1" value={prefs.meses} onChange={e => setPrefs({ meses: Math.max(1, Number(e.target.value) || 6) })} style={{ width: 70 }} /></Field>
       </div>
       <div className="status">Moedas e bens ficam fora das metas. A coluna “Aportar para chegar” é o que cada classe precisa para atingir a meta sem vender nada.</div>
     </div>

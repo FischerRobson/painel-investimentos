@@ -3,7 +3,7 @@
 // Dias em que uma cotação falhou usam o último valor conhecido e ficam marcados no gráfico.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { addDays, cdiFactor, cashFlowsFromTrades, governed, handle, profitability, type FixedIncomeHolding } from "../../motor";
+import { addDays, cdiFactor, cashFlowsFromTrades, governed, processTrades, profitability, type FixedIncomeHolding } from "../../motor";
 import { groupPositions } from "../../lib/gruposPosicoes";
 import { getJson } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
@@ -36,7 +36,7 @@ function Delta({ a, b }: { a: number; b: number }) {
 }
 
 // tipos: o tipo de hoje de cada ticker (FII, Exterior...), para separar as posições
-export function PortfolioHistory({ hist: gross, tipos: kinds }: { hist: Record<string, unknown>; tipos: Record<string, string> }) {
+export function PortfolioHistory({ history: gross, kinds }: { history: Record<string, unknown>; kinds: Record<string, string> }) {
   const hist = gross as Record<string, Snapshot>;
   const days = Object.keys(hist).sort();
   const [day, setDay] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function PortfolioHistory({ hist: gross, tipos: kinds }: { hist: Record<s
   if (days.length < 2) return (
     <div className="panel"><h2>Evolução do patrimônio</h2>
       <div className="hint" style={{ marginTop: 6 }}>{intro} {days.length ? `A primeira foi em ${isoBR(days[0])}; o gráfico aparece a partir do segundo dia.` : "A primeira sai no próximo dia de pregão, às 18h."}</div>
-      {days.length === 1 && <DayPositions dia={days[0]} tipos={kinds} primeiraComPosicoes={dates.data?.[0]} />}
+      {days.length === 1 && <DayPositions day={days[0]} kinds={kinds} firstWithPositions={dates.data?.[0]} />}
     </div>
   );
   const first = hist[days[0]], last = hist[days[days.length - 1]];
@@ -74,8 +74,8 @@ export function PortfolioHistory({ hist: gross, tipos: kinds }: { hist: Record<s
         {twr.total != null && <Tile label="Rentabilidade sem aportes" value={pct(twr.total)} tone={signCls(twr.total)} valueStyle={{ fontSize: 16 }} detail={<>desde {isoBR(days[0])}{cdi.data != null ? ` · CDI ${pct(cdi.data)}${cdi.data > 0 ? ` (${brl(twr.total / cdi.data * 100, 0)}% do CDI)` : ""}` : ""}</>} />}
         <Tile label="Última foto" value={isoBR(days[days.length - 1])} valueStyle={{ fontSize: 16 }} detail={<>{days.length} dias salvos</>} />
       </Tiles>
-      <Legend itens={[["Investimentos", "var(--s1)"], ...(flagged.length ? [["Usou valor anterior", "var(--s4)"] as [string, string]] : [])]} />
-      <ChartBox rotulo="Evolução dos investimentos; clique num dia para ver as posições" deps={[JSON.stringify(hist)]}
+      <Legend items={[["Investimentos", "var(--s1)"], ...(flagged.length ? [["Usou valor anterior", "var(--s4)"] as [string, string]] : [])]} />
+      <ChartBox label="Evolução dos investimentos; clique num dia para ver as posições" deps={[JSON.stringify(hist)]}
           config={canvas => lineChartConfig(canvas, [
             { label: "Investimentos", color: css("--s1"), data: days.map(d => ({ x: x(d), y: hist[d].i })), marked, markColor: css("--s4") },
           ], {
@@ -88,13 +88,13 @@ export function PortfolioHistory({ hist: gross, tipos: kinds }: { hist: Record<s
         <ul className="hint" style={{ margin: "4px 0 0 18px" }}>{flagged.map(d => <li key={d}>{isoBR(d)}: {snapshotScore(hist[d])}</li>)}</ul>
       </>}
       <div className="w-add" style={{ marginTop: 12 }}>
-        <Field inline rotulo="Posições do dia"><Select value={day ?? ""} onChange={e => setDay(e.target.value || null)} aria-label="Posições do dia">
+        <Field inline label="Posições do dia"><Select value={day ?? ""} onChange={e => setDay(e.target.value || null)} aria-label="Posições do dia">
             <option value="">{withPositions.length ? "escolha um dia" : "nenhum dia salvo ainda"}</option>
             {withPositions.map(d => <option key={d} value={d}>{isoBR(d)}</option>)}
           </Select></Field>
         {!day && <span className="status">ou clique num ponto do gráfico.</span>}
       </div>
-      {day && <DayPositions dia={day} tipos={kinds} primeiraComPosicoes={dates.data?.[0]} onFechar={() => setDay(null)} />}
+      {day && <DayPositions day={day} kinds={kinds} firstWithPositions={dates.data?.[0]} onClose={() => setDay(null)} />}
     </div>
   );
 }
@@ -108,7 +108,7 @@ function returnWithoutContributions(points: { data: string; valor: number }[], d
   return profitability(points, cashFlowsFromTrades(doc.operacoes, doc.proventos ?? [], rf));
 }
 
-function DayPositions({ dia: day, tipos: kinds, primeiraComPosicoes: firstWithPositions, onFechar: onClose }: { dia: string; tipos: Record<string, string>; primeiraComPosicoes?: string; onFechar?: () => void }) {
+function DayPositions({ day, kinds, firstWithPositions, onClose }: { day: string; kinds: Record<string, string>; firstWithPositions?: string; onClose?: () => void }) {
   const q = usePositions(day);
   const previous = usePositions(q.data?.previousDate); // para marcar a troca de faixa do IR na renda fixa
   const header = (
@@ -117,17 +117,17 @@ function DayPositions({ dia: day, tipos: kinds, primeiraComPosicoes: firstWithPo
       {onClose && <button type="button" className="link" onClick={onClose}>Fechar</button>}
     </div>
   );
-  if (q.isPending) return <>{header}<RowsSkeleton n={5} texto="Carregando as posições…" /></>;
+  if (q.isPending) return <>{header}<RowsSkeleton n={5} text="Carregando as posições…" /></>;
   if (q.isError) return <>{header}<div className="hint">Sem posições salvas neste dia{firstWithPositions && firstWithPositions > day ? ` (o painel guarda as posições desde ${isoBR(firstWithPositions)})` : ""}.</div></>;
-  return <>{header}<PositionsTable d={q.data} anterior={previous.data} tipos={kinds} /></>;
+  return <>{header}<PositionsTable d={q.data} previous={previous.data} kinds={kinds} /></>;
 }
 
 // Renda fixa: "valor bruto (valor líquido)"
 const grossNet = (gross: number | undefined, netValue: number) => gross != null ? `${money(gross)} (${money(netValue)})` : money(netValue);
 
-function PositionsTable({ d, anterior: previous, tipos: kinds }: { d: DayPositionsData; anterior?: DayPositionsData; tipos: Record<string, string> }) {
+function PositionsTable({ d, previous, kinds }: { d: DayPositionsData; previous?: DayPositionsData; kinds: Record<string, string> }) {
   const { doc } = usePortfolio();
-  const classes = Object.fromEntries(Object.values(handle(doc?.operacoes ?? []).posicoes).map(p => [p.ativo, p.classe]));
+  const classes = Object.fromEntries(Object.values(processTrades(doc?.operacoes ?? []).posicoes).map(p => [p.ativo, p.classe]));
   const groups = groupPositions(d.positions, classes, kinds);
   const before = new Map((previous?.positions ?? []).map(l => [l.key, l]));
   // o bruto do dia anterior vem do arquivo daquele dia (0 se o título ainda não existia)

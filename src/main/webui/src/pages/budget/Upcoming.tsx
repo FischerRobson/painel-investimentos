@@ -15,7 +15,7 @@ export function Upcoming({ doc }: { doc: RecurringDoc }) {
   const lookups = useQueries({
     queries: months.map(m => ({ queryKey: ["orcamento-futuro", m], queryFn: () => api.lerMes(m), staleTime: 60_000, retry: false })),
   });
-  if (lookups.some(c => c.isPending)) return <PanelSkeleton tiles={0} linhas={6} colunas={4} texto="Calculando os próximos meses…" />;
+  if (lookups.some(c => c.isPending)) return <PanelSkeleton tiles={0} rows={6} columns={4} text="Calculando os próximos meses…" />;
   const rows = months.map((m, i) => committedThisMonth(m, lookups[i].data ?? { incomes: [], expenses: [] }, doc));
   if (!rows.some(l => l.total > 0 || l.entradas > 0)) return null;
   const installments = rows.reduce((s, l) => s + l.parcelas, 0), total = rows.reduce((s, l) => s + l.total, 0);

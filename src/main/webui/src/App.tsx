@@ -31,10 +31,10 @@ const PAGE: Record<string, ReactElement> = {
   glossario: <GlossaryPage />,
 };
 
-export function App({ sessao: session }: { sessao: Session }) {
+export function App({ session }: { session: Session }) {
   return (
     <Routes>
-      <Route element={<Layout sessao={session} />}>
+      <Route element={<Layout session={session} />}>
         <Route index element={<Navigate to="/carteira" replace />} />
         {PAGES.map(p => (
           <Route key={p.id} path={p.caminho} element={PAGE[p.id]} />

@@ -13,18 +13,18 @@ type Row = AssetSeries & { cor: number };
 // A paleta tem 8 cores; do 9º ativo em diante o traço muda para não confundir duas linhas da mesma cor
 const dash = (i: number) => i < 8 ? [] : i < 16 ? [6, 4] : [2, 3];
 
-export function Performance({ d, erro: error, versao: version }: { d: Comparison | null; erro: string | null; versao: string }) {
+export function Performance({ d, error, version }: { d: Comparison | null; error: string | null; version: string }) {
   const [hiddenItems, setHiddenItems] = useState<Set<string>>(() => new Set());
   return (
     <div className="panel">
       <h2>Desempenho dos seus ativos</h2>
       <div className="hint">Variação nos últimos 30 dias, todos partindo de 0%. A linha grossa é a régua: o seu total investido, sem bens. Clique num nome para esconder ou mostrar.</div>
       {error ? <div className="err">{error}</div>
-        : !d ? <ChartSkeleton altura={300} texto="Buscando os históricos…" />
+        : !d ? <ChartSkeleton height={300} text="Buscando os históricos…" />
         : d.vazia || !d.series.carteira.length ? <div className="hint">Sem histórico para desenhar neste período.</div>
-        : <PerformanceBody d={d} escondidos={hiddenItems} versao={version}
-          alternar={id => setHiddenItems(h => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n; })}
-          definirTodos={hide => setHiddenItems(() => new Set(hide ? [TOTAL, ...rowIds(d)] : []))} />}
+        : <PerformanceBody d={d} hidden={hiddenItems} version={version}
+          onToggle={id => setHiddenItems(h => { const n = new Set(h); if (!n.delete(id)) n.add(id); return n; })}
+          onSetAll={hide => setHiddenItems(() => new Set(hide ? [TOTAL, ...rowIds(d)] : []))} />}
     </div>
   );
 }
@@ -32,8 +32,8 @@ export function Performance({ d, erro: error, versao: version }: { d: Comparison
 // ids de todas as linhas do gráfico (ativos), sem a régua
 const rowIds = (d: Comparison) => d.ativos.map(a => a.id);
 
-function PerformanceBody({ d, escondidos: hiddenItems, versao: version, alternar: toggle, definirTodos: setAll }: { d: Comparison; escondidos: Set<string>; versao: string;
-  alternar: (id: string) => void; definirTodos: (hide: boolean) => void }) {
+function PerformanceBody({ d, hidden: hiddenItems, version, onToggle: toggle, onSetAll: setAll }: { d: Comparison; hidden: Set<string>; version: string;
+  onToggle: (id: string) => void; onSetAll: (hide: boolean) => void }) {
   // a cor segue o ativo: não muda ao esconder outro
   const rows: Row[] = d.ativos.map((a, i) => ({ ...a, cor: i }));
   const total = d.ret.carteira!;
@@ -55,7 +55,7 @@ function PerformanceBody({ d, escondidos: hiddenItems, versao: version, alternar
       ))}
     </div>
     <div className="cmp-box">
-      <ChartCanvas rotulo="Desempenho de cada ativo e do total investido" deps={[version, [...hiddenItems].join()]}
+      <ChartCanvas label="Desempenho de cada ativo e do total investido" deps={[version, [...hiddenItems].join()]}
         config={() => performanceChartConfig(d.series.carteira, rows.filter(l => !hiddenItems.has(l.id)), !hiddenItems.has(TOTAL))} />
     </div>
     <div className="status">{rows.length > 0 && `${above} de ${rows.length} ${rows.length === 1 ? "ativo ficou" : "ativos ficaram"} acima do total investido. `}

@@ -23,7 +23,7 @@ export const FGC_TYPES = ["CDB", "LCI", "LCA"];
 export type ClassRow = { classe: TargetClass; valor: number; pct: number; meta: number; desvio: number; falta: number };
 
 // metas em % (normalizadas se não somarem 100). falta = quanto aportar para a classe chegar na meta sem vender nada.
-export function distributionList(values: Record<TargetClass, number>, targetPcts: Record<TargetClass, number>): { total: number; linhas: ClassRow[] } {
+export function computeAllocation(values: Record<TargetClass, number>, targetPcts: Record<TargetClass, number>): { total: number; linhas: ClassRow[] } {
   const total = TARGET_CLASSES.reduce((s, c) => s + (values[c] || 0), 0);
   const targetsTotal = TARGET_CLASSES.reduce((s, c) => s + (targetPcts[c] || 0), 0) || 1;
   const rows = TARGET_CLASSES.map(assetClass => {

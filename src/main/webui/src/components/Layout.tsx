@@ -14,7 +14,7 @@ import { Input } from "./Fields";
 const SOURCES = "Cotação: brapi.dev · Indicadores: Fundamentus · Histórico e proventos: Yahoo Finance · Cripto: CoinGecko · Taxas: Banco Central";
 const FIFTEEN_MIN = 15 * 60 * 1000;
 
-export function Layout({ sessao: session }: { sessao: Session }) {
+export function Layout({ session }: { session: Session }) {
   const { pathname } = useLocation();
   return (
     <div className="wrap">

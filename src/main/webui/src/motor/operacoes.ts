@@ -77,7 +77,7 @@ const inBrl = (o: Trade) => (o.preco ?? 0) * (o.cambio ?? 1);
 // Percorre as operações em ordem de data e devolve as posições, as vendas realizadas e os avisos (vender mais do que tem).
 // ate: considera só as operações até essa data (inclusive), para a posição em 31/12.
 // Só ações, FIIs, ETFs, BDRs, exterior e cripto; estornos e operações estornadas ficam de fora.
-export function handle(allOnes: Trade[], until?: string): { posicoes: Record<string, Position>; realizados: Realized[]; alertas: string[] } {
+export function processTrades(allOnes: Trade[], until?: string): { posicoes: Record<string, Position>; realizados: Realized[]; alertas: string[] } {
   const ops = effectiveTrades(allOnes).filter(isEquity) as EquityTrade[];
   const positions: Record<string, Position> = {};
   const realizedItems: Realized[] = [];
@@ -226,7 +226,7 @@ export function assetCode(assetClass: AssetClass, asset: string): { grupo: strin
 
 // Bens e direitos: situação em 31/12 do ano anterior e do ano, pelo custo de aquisição
 export function taxAssets(ops: Trade[], year: number): TaxAsset[] {
-  const before = handle(ops, `${year - 1}-12-31`).posicoes, now = handle(ops, `${year}-12-31`).posicoes;
+  const before = processTrades(ops, `${year - 1}-12-31`).posicoes, now = processTrades(ops, `${year}-12-31`).posicoes;
   const assets = [...new Set([...Object.keys(before), ...Object.keys(now)])].sort();
   return assets.map(asset => {
     const a = before[asset], z = now[asset];
@@ -279,7 +279,7 @@ export function suggestDividends(ops: Trade[], history: Record<string, { date: s
   for (const [asset, payments] of Object.entries(history)) {
     for (const pg of payments) {
       const eve = addDaysTo(pg.date, -1);
-      const p = handle(ops.filter(o => o.ativo === asset), eve).posicoes[asset];
+      const p = processTrades(ops.filter(o => o.ativo === asset), eve).posicoes[asset];
       if (!p?.qtd) continue;
       if (ja.some(x => x.ativo === asset && Math.abs(daysBetweenDates(x.data, pg.date)) <= 40 && Math.abs(x.valor - p.qtd * pg.amount) < 0.02 * p.qtd * pg.amount + 0.01)) continue;
       out.push({ id: `sug-${asset}-${pg.date}`, data: pg.date, ativo: asset, tipo: p.classe === "fii" ? "rendimento" : "dividendo", valor: +(p.qtd * pg.amount).toFixed(2) });
@@ -405,14 +405,14 @@ export function presentValueBefore(ops: Trade[], o: Trade): number {
   let qty: number;
   if (o.classe === "moeda") qty = portfolioCurrencies(ops, o.data)[o.ativo] ?? 0;
   else {
-    const p = handle(ops.filter(x => x.ativo === o.ativo), o.data).posicoes[o.ativo];
+    const p = processTrades(ops.filter(x => x.ativo === o.ativo), o.data).posicoes[o.ativo];
     qty = p?.qtd ?? 0;
   }
   return round(qty * price, 2);
 }
 // Quantidades que a carteira deve ter para os ativos com operações (ações/FIIs/ETFs/BDRs/exterior em acoesFiis; cripto em cripto)
 export function portfolioQuantities(ops: Trade[]): { acoesFiis: Record<string, number>; cripto: Record<string, number> } {
-  const { posicoes: positions } = handle(ops);
+  const { posicoes: positions } = processTrades(ops);
   const stocksAndFiis: Record<string, number> = {}, crypto: Record<string, number> = {};
   for (const p of Object.values(positions)) (p.classe === "cripto" ? crypto : stocksAndFiis)[p.ativo] = +p.qtd.toFixed(8);
   return { acoesFiis: stocksAndFiis, cripto: crypto };

@@ -38,7 +38,7 @@ export function MonteCarlo() {
   const key = JSON.stringify(input);
   // só refaz os sorteios quando uma premissa muda
   const r = useMemo(() => monteCarlo(input), [key]);
-  if (rf.erroCarteira) return <PortfolioError msg={rf.erroCarteira} />;
+  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
   if (!saved) return null;
 
   const field = (n: keyof Config) => (v: number | null) => setCfg({ [n]: v });
@@ -52,27 +52,27 @@ export function MonteCarlo() {
       <h2>Monte Carlo</h2>
       <div className="hint">Ninguém sabe a inflação e os juros dos próximos anos. Em vez de um cenário só, esta ferramenta sorteia {r.simulacoes.toLocaleString("pt-BR")} e mostra a faixa de resultados. Tudo em reais de hoje, já sem IR.</div>
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-        <NumberField rotulo="Valor inicial (R$)" min="0" step="1000" valor={c.inicial} onValor={field("inicial")} />
-        <NumberField rotulo="Aporte mensal, corrigido pela inflação (R$)" min="0" step="100" valor={c.aporte} onValor={field("aporte")} />
-        <NumberField rotulo="Prazo (anos)" min="1" max="50" step="1" valor={r.anos} onValor={field("anos")} />
-        <NumberField rotulo="Meta em reais de hoje (R$)" min="0" step="10000" valor={c.meta} onValor={field("meta")} />
-        <NumberField rotulo="Pós-fixado (% do CDI)" min="0" step="1" valor={c.pctCdi} onValor={field("pctCdi")} />
-        <NumberField rotulo="IPCA+: juro real (% a.a.)" step="0.1" valor={c.taxaIpca} onValor={field("taxaIpca")} />
-        <NumberField rotulo="Prefixado (% a.a.)" step="0.1" valor={c.taxaPre} onValor={field("taxaPre")} />
+        <NumberField label="Valor inicial (R$)" min="0" step="1000" value={c.inicial} onValue={field("inicial")} />
+        <NumberField label="Aporte mensal, corrigido pela inflação (R$)" min="0" step="100" value={c.aporte} onValue={field("aporte")} />
+        <NumberField label="Prazo (anos)" min="1" max="50" step="1" value={r.anos} onValue={field("anos")} />
+        <NumberField label="Meta em reais de hoje (R$)" min="0" step="10000" value={c.meta} onValue={field("meta")} />
+        <NumberField label="Pós-fixado (% do CDI)" min="0" step="1" value={c.pctCdi} onValue={field("pctCdi")} />
+        <NumberField label="IPCA+: juro real (% a.a.)" step="0.1" value={c.taxaIpca} onValue={field("taxaIpca")} />
+        <NumberField label="Prefixado (% a.a.)" step="0.1" value={c.taxaPre} onValue={field("taxaPre")} />
       </form>
       <div className="hint">As taxas do IPCA+ e do prefixado são só exemplos: use as das ofertas que você está comparando, porque são elas que mais decidem qual se sai melhor.</div>
       <details>
         <summary>Premissas de inflação e juros</summary>
         <div className="hint">“Hoje” vem do Banco Central. Média, variação e persistência são pontos de partida, não previsões: mude e veja quanto o resultado depende deles. Persistência perto de 1 faz um ano ruim puxar os seguintes.</div>
         <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
-          <NumberField rotulo="Inflação hoje (% a.a.)" step="0.1" valor={c.infHoje} onValor={field("infHoje")} />
-          <NumberField rotulo="Inflação média no longo prazo (%)" step="0.1" valor={c.infMedia} onValor={field("infMedia")} />
-          <NumberField rotulo="Variação da inflação (p.p.)" min="0" step="0.1" valor={c.infDesvio} onValor={field("infDesvio")} />
-          <NumberField rotulo="Persistência da inflação (0 a 0,99)" min="0" max="0.99" step="0.05" valor={c.infPersist} onValor={field("infPersist")} />
-          <NumberField rotulo="Juro real hoje (% a.a.)" step="0.1" valor={c.realHoje} onValor={field("realHoje")} />
-          <NumberField rotulo="Juro real médio no longo prazo (%)" step="0.1" valor={c.realMedia} onValor={field("realMedia")} />
-          <NumberField rotulo="Variação do juro real (p.p.)" min="0" step="0.1" valor={c.realDesvio} onValor={field("realDesvio")} />
-          <NumberField rotulo="Persistência do juro real (0 a 0,99)" min="0" max="0.99" step="0.05" valor={c.realPersist} onValor={field("realPersist")} />
+          <NumberField label="Inflação hoje (% a.a.)" step="0.1" value={c.infHoje} onValue={field("infHoje")} />
+          <NumberField label="Inflação média no longo prazo (%)" step="0.1" value={c.infMedia} onValue={field("infMedia")} />
+          <NumberField label="Variação da inflação (p.p.)" min="0" step="0.1" value={c.infDesvio} onValue={field("infDesvio")} />
+          <NumberField label="Persistência da inflação (0 a 0,99)" min="0" max="0.99" step="0.05" value={c.infPersist} onValue={field("infPersist")} />
+          <NumberField label="Juro real hoje (% a.a.)" step="0.1" value={c.realHoje} onValue={field("realHoje")} />
+          <NumberField label="Juro real médio no longo prazo (%)" step="0.1" value={c.realMedia} onValue={field("realMedia")} />
+          <NumberField label="Variação do juro real (p.p.)" min="0" step="0.1" value={c.realDesvio} onValue={field("realDesvio")} />
+          <NumberField label="Persistência do juro real (0 a 0,99)" min="0" max="0.99" step="0.05" value={c.realPersist} onValue={field("realPersist")} />
           <div className="quick"><button type="button" onClick={() => setCfg({ infHoje: null, infMedia: null, infDesvio: null, infPersist: null, realHoje: null, realMedia: null, realDesvio: null, realPersist: null })}>Restaurar premissas</button></div>
         </form>
       </details>
@@ -87,8 +87,8 @@ export function MonteCarlo() {
         {" "}Nos sorteios, a inflação média do período ficou entre {brl(r.inflacao.p10, 1)}% e {brl(r.inflacao.p90, 1)}% ao ano, e o CDI entre {brl(r.cdi.p10, 1)}% e {brl(r.cdi.p90, 1)}% (8 em cada 10 casos).</div>
       <Segmented label="Investimento no gráfico" style={{ marginTop: 12 }} value={viewMode} onChange={setViewMode}
         options={STRATEGIES.map(e => [e, NAMES[e]] as const)} />
-      <Legend itens={[["Do meio", "var(--s1)"], ["Bom (90%)", "var(--s2)", true], ["Ruim (10%)", "var(--s3)", true]]} />
-      <ChartBox rotulo="Faixa de resultados ao longo dos anos" deps={[key, viewMode]} config={canvas => lineChartConfig(canvas, [
+      <Legend items={[["Do meio", "var(--s1)"], ["Bom (90%)", "var(--s2)", true], ["Ruim (10%)", "var(--s3)", true]]} />
+      <ChartBox label="Faixa de resultados ao longo dos anos" deps={[key, viewMode]} config={canvas => lineChartConfig(canvas, [
           { label: "Do meio", color: css("--s1"), data: series("p50") },
           { label: "Bom", color: css("--s2"), dash: [5, 4], data: series("p90") },
           { label: "Ruim", color: css("--s3"), dash: [5, 4], data: series("p10") },
