@@ -1,6 +1,6 @@
 // Carteira: ações, FIIs, cripto, renda fixa, moedas e bens, com os totais, a divisão por classe, o desempenho de cada ativo e a
 // evolução do patrimônio. Contas em lib/composicao.ts e no motor.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTitulo } from "../../lib/useTitulo";
@@ -89,6 +89,11 @@ function Painel({ c, comOps, erros, semTaxas, ratesErr, historico }: {
 
   const rvRows = [...c.rv, ...c.cr].sort((a, b) => (b.value || 0) - (a.value || 0));
   const rfRows = [...c.rf].sort((a, b) => (b.calc?.liquido || 0) - (a.calc?.liquido || 0));
+  // Liquidez diária separada do que só sai no vencimento, como no app do banco
+  const grupoRF = [
+    { id: "liq", nome: "Liquidez diária", linhas: rfRows.filter(r => r.liquidezDiaria) },
+    { id: "venc", nome: "Só no vencimento", linhas: rfRows.filter(r => !r.liquidezDiaria) },
+  ].filter(g => g.linhas.length);
   const Alloc = ({ v }: { v: number | null | undefined }) => (
     <div className="alloc">{v ? brl(share(v), 1) + "%" : "—"}<div className="track"><div className="fill" style={{ width: `${share(v ?? null)}%` }} /></div></div>
   );
@@ -155,11 +160,19 @@ function Painel({ c, comOps, erros, semTaxas, ratesErr, historico }: {
         <Acordeao k="rf" resumo={<Resumo titulo="Renda fixa" n={rfRows.length} v={vRf} nomes={["título", "títulos"]} />}>
           <div className="table-wrap"><table className="w-table">
             <thead><tr><th>Título</th><th>Rentabilidade</th><th>Aplicado</th><th>Aplicação</th><th>Vencimento</th><th>Valor bruto</th><th>IR</th><th>Valor líquido</th><th>Rendimento líq.</th><th>% da carteira</th><th></th></tr></thead>
-            <tbody>{rfRows.map(r => {
+            <tbody>{grupoRF.map(g => {
+              const sl = g.linhas.reduce((t, r) => t + (r.calc?.liquido ?? 0), 0);
+              const sr = g.linhas.reduce((t, r) => t + (r.calc ? r.calc.liquido - r.aplicado : 0), 0);
+              return <Fragment key={g.id}>
+              <tr className="grupo">
+                <th scope="rowgroup" colSpan={7}>{g.nome} <span className="muted">{g.linhas.length} {g.linhas.length === 1 ? "título" : "títulos"}</span></th>
+                <th>{money(sl)}</th><th className={signCls(sr)}>{signedMoney(sr)}</th><th><Alloc v={sl} /></th><th></th>
+              </tr>
+              {g.linhas.map(r => {
               const k = r.calc, rendLiq = k ? k.liquido - r.aplicado : null;
               return (
                 <tr key={r.id}>
-                  <td><span className="tk">{r.nome}</span> <span className="muted">{r.tipo}</span></td>
+                  <td><span className="tk">{r.nome}</span> <span className="muted">{r.tipo}</span>{r.liquidezDiaria && <> <span className="badge">Liquidez diária</span></>}</td>
                   <td>{rfTaxa(r)}</td>
                   <td>{money(r.aplicado)}</td>
                   <td>{isoBR(r.data)}</td>
@@ -172,6 +185,8 @@ function Painel({ c, comOps, erros, semTaxas, ratesErr, historico }: {
                   <td><Link to={`/operacoes?classe=rf&mov=saida&ativo=${encodeURIComponent(r.id)}`} aria-label={`Resgatar ${r.nome}`}>Resgatar</Link></td>
                 </tr>
               );
+            })}
+              </Fragment>;
             })}</tbody>
           </table></div>
           <div className="status">Errou algum dado do título? Estorne a aplicação em <Link to="/operacoes">Operações</Link> e aplique de novo.</div>
