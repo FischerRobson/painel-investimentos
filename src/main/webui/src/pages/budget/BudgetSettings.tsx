@@ -3,6 +3,8 @@ import { brl, money } from "../../lib/formato";
 import { AREAS, AREAS_MANUAIS, novoId, normText, somaMetas, tituloMes, type AreaId, type Metas, type Regra } from "../../lib/orcamento";
 import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
 
 export type RascunhoRegra = { id: string | null; match: string; description: string; area: string; apply: boolean };
 
@@ -76,18 +78,18 @@ export function Rules({ regras, mes, aberto, setAberto, rascunho, setRascunho, e
     <div className="panel"><details className="acc" open={aberto} onToggle={e => setAberto(e.currentTarget.open)}>
       <summary><span className="acc-t">Regras de descrição</span><span className="acc-s">{list.length ? `${list.length} ${list.length === 1 ? "regra" : "regras"}` : "de → para"}</span></summary>
       <div className="hint">Quando a descrição contém o trecho (sem diferenciar maiúsculas e acentos), ela é trocada pelo novo nome e, se você escolher, vai para uma área fixa. Vale para as importações e, ao salvar, para os lançamentos do mês aberto. Use ⇄ em qualquer lançamento para criar uma regra.</div>
-      {list.length > 0 && <div className="table-wrap"><table className="w-table b-table b-rules-table">
+      {list.length > 0 && <Table className="b-table b-rules-table">
         <thead><tr><th className="b-left">Quando contém</th><th className="b-left">Vira</th><th className="b-left">Área</th><th></th></tr></thead>
         <tbody>{list.map(r => (
           <tr key={r.id} className={rascunho?.id === r.id ? "editing" : undefined}>
             <td className="b-left b-desc">{r.match}</td><td className="b-left b-desc">{r.description}</td>
             <td className="b-left">{r.area ? nomeArea(r.area) : <span className="muted">sugerida</span>}</td>
             <td style={{ whiteSpace: "nowrap" }}>
-              <button className="x" title="Editar" aria-label={`Editar regra ${r.match}`} onClick={() => editar(r)}>✎</button>
-              <button className="x" title="Remover" aria-label={`Remover regra ${r.match}`} onClick={() => remover(r)}>×</button>
+              <IconButton title="Editar" aria-label={`Editar regra ${r.match}`} onClick={() => editar(r)}>✎</IconButton>
+              <IconButton title="Remover" aria-label={`Remover regra ${r.match}`} onClick={() => remover(r)}>×</IconButton>
             </td>
           </tr>
-        ))}</tbody></table></div>}
+        ))}</tbody></Table>}
       <form className="w-add rf-form b-rule-form" ref={ref} onSubmit={e => void salvar(e)}>
         <label>Quando a descrição contém<Input name="match" maxLength={80} required minLength={3} placeholder="Ex.: Auto Posto Major" value={d.match} onChange={e => muda({ match: e.target.value })} /></label>
         <label>Trocar por<Input name="description" maxLength={120} required placeholder="Ex.: Combustível" value={d.description} onChange={e => muda({ description: e.target.value })} /></label>

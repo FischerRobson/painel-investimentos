@@ -11,9 +11,11 @@ import { hojeISO, isoBR, usePositionDates, usePositions, type DiaPosicoes, type 
 import { big, brl, money, pct, signCls } from "../../lib/formato";
 import { FX_SYM } from "../../lib/cambio";
 import { configLinha, css } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { Legend, Select, Field } from "../../components/Fields";
 import { RowsSkeleton } from "../../components/Skeletons";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Foto = { t: number; i: number; stale?: { asset: string; since?: string }[]; missing?: string[] };
 
@@ -66,16 +68,14 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
   return (
     <div className="panel"><h2>Evolução do patrimônio</h2>
       <div className="hint">{intro} Inclui aportes e retiradas, então não é só rentabilidade.</div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Desde {isoBR(days[0])}</div><div className="v" style={{ fontSize: 16 }}><Delta a={first.i} b={last.i} /></div><div className="s">investimentos</div></div>
-        {d30 && <div className="tile"><div className="k">Últimos 30 dias</div><div className="v" style={{ fontSize: 16 }}><Delta a={hist[d30].i} b={last.i} /></div><div className="s">investimentos</div></div>}
-        {twr.total != null && <div className="tile"><div className="k">Rentabilidade sem aportes</div><div className={"v " + signCls(twr.total)} style={{ fontSize: 16 }}>{pct(twr.total)}</div>
-          <div className="s">desde {isoBR(days[0])}{cdi.data != null ? ` · CDI ${pct(cdi.data)}${cdi.data > 0 ? ` (${brl(twr.total / cdi.data * 100, 0)}% do CDI)` : ""}` : ""}</div></div>}
-        <div className="tile"><div className="k">Última foto</div><div className="v" style={{ fontSize: 16 }}>{isoBR(days[days.length - 1])}</div><div className="s">{days.length} dias salvos</div></div>
-      </div>
+      <Tiles>
+        <Tile label={<>Desde {isoBR(days[0])}</>} value={<><Delta a={first.i} b={last.i} /></>} valueStyle={{ fontSize: 16 }} detail="investimentos" />
+        {d30 && <Tile label="Últimos 30 dias" value={<><Delta a={hist[d30].i} b={last.i} /></>} valueStyle={{ fontSize: 16 }} detail="investimentos" />}
+        {twr.total != null && <Tile label="Rentabilidade sem aportes" value={pct(twr.total)} tone={signCls(twr.total)} valueStyle={{ fontSize: 16 }} detail={<>desde {isoBR(days[0])}{cdi.data != null ? ` · CDI ${pct(cdi.data)}${cdi.data > 0 ? ` (${brl(twr.total / cdi.data * 100, 0)}% do CDI)` : ""}` : ""}</>} />}
+        <Tile label="Última foto" value={isoBR(days[days.length - 1])} valueStyle={{ fontSize: 16 }} detail={<>{days.length} dias salvos</>} />
+      </Tiles>
       <Legend itens={[["Investimentos", css("--s1")], ...(flagged.length ? [["Usou valor anterior", css("--s4")] as [string, string]] : [])]} />
-      <div className="proj-box">
-        <ChartCanvas rotulo="Evolução dos investimentos; clique num dia para ver as posições" deps={[JSON.stringify(hist)]}
+      <ChartBox rotulo="Evolução dos investimentos; clique num dia para ver as posições" deps={[JSON.stringify(hist)]}
           config={canvas => configLinha(canvas, [
             { label: "Investimentos", color: css("--s1"), data: days.map(d => ({ x: x(d), y: hist[d].i })), marked, markColor: css("--s4") },
           ], {
@@ -83,7 +83,6 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
             tipFooter: i => { const n = notaDaFoto(hist[days[i]]); return n ? "⚠ " + n : "Clique para ver as posições"; },
             aoClicar: i => setDia(days[i]),
           })} />
-      </div>
       {flagged.length > 0 && <>
         <div className="hint" style={{ marginTop: 8 }}>Quando uma cotação falha na hora da foto, o painel usa o último valor conhecido e marca o dia:</div>
         <ul className="hint" style={{ margin: "4px 0 0 18px" }}>{flagged.map(d => <li key={d}>{isoBR(d)}: {notaDaFoto(hist[d])}</li>)}</ul>
@@ -137,7 +136,7 @@ function PositionsTable({ d, anterior, tipos }: { d: DiaPosicoes; anterior?: Dia
   const brutoAntes = (l: LinhaPosicao) => l.ppv === 0 ? 0 : antes.get(l.key)?.gross;
   const faixaAntes = new Map((anterior?.positions ?? []).map(l => [l.key, l.taxRate]));
   return <>
-    <div className="table-wrap"><table className="w-table">
+    <Table>
       <thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço</th><th>PV</th><th>PPV</th><th>PnL do dia</th></tr></thead>
       {grupos.map(g => {
         const rf = g.id === "rf";
@@ -167,7 +166,7 @@ function PositionsTable({ d, anterior, tipos }: { d: DiaPosicoes; anterior?: Dia
         );
       })}
       <tfoot><tr><th>Total</th><th></th><th></th><th>{money(d.totals.pv)}</th><th>{money(d.totals.ppv)}</th><th><Pnl v={d.totals.pnl} /></th></tr></tfoot>
-    </table></div>
+    </Table>
     <div className="status">PV = preço × quantidade · PPV = PV do dia anterior · PnL = quantidade do dia anterior × variação do preço (compras e vendas não contam como lucro).
       Renda fixa: PV e PPV aparecem como valor bruto (valor líquido), o total geral usa o líquido, quantidade = valor aplicado e preço = valor líquido na curva por real aplicado.</div>
   </>;

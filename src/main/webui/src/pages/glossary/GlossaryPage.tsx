@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { store } from "../../lib/store";
 import { Input } from "../../components/Fields";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
 
 type Termo = {
   id: string; nome: string; sigla?: string; outrosNomes?: string[]; categoria: string;
@@ -31,7 +32,7 @@ async function carregarGlossario(): Promise<{ g: Glossario; termos: TermoIndexad
 export function GlossaryPage() {
   usePageTitle("Glossário");
   const { data, isError } = useQuery({ queryKey: ["glossario"], queryFn: carregarGlossario, staleTime: Infinity });
-  if (isError) return <div className="panel err">Não consegui carregar o glossário. Confira a conexão e recarregue a página.</div>;
+  if (isError) return <ErrorPanel>Não consegui carregar o glossário. Confira a conexão e recarregue a página.</ErrorPanel>;
   if (!data) return null;
   return <GlossaryContent g={data.g} termos={data.termos} />;
 }

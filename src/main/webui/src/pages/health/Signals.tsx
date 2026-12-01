@@ -2,6 +2,7 @@ import { money } from "../../lib/formato";
 import type { Troca } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
+import { Table } from "../../components/ui/Table";
 
 const COR = { alta: "down", media: "", info: "muted" } as const;
 const NOME = { alta: "Atenção", media: "Revisar", info: "Informação" } as const;
@@ -14,7 +15,7 @@ export function Signals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pr
       <h2>Quando reduzir ou sair</h2>
       <div className="hint">Só aparece com motivo objetivo: nota baixa que persiste, armadilha de FII, concentração, rendimento abaixo do CDI, título que já entregou o ganho ou vence logo. Queda de preço não entra. Vender é decisão sua: confira a tese de compra antes.</div>
       {s.sinais.length === 0 ? <div className="hint" style={{ margin: 0 }}>Nenhum sinal agora.</div> : (
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th className="txt-sm">Ativo</th><th className="txt">Sinal</th><th className="txt">Detalhe</th><th>IR de vender tudo</th></tr></thead>
           <tbody>{s.sinais.map(x => {
             const a = x.ativo ? por.get(x.ativo) : undefined;
@@ -25,7 +26,7 @@ export function Signals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pr
               <td>{a && a.liquidoVenda != null && a.kind !== "rf" ? money(a.valor - a.liquidoVenda) : a?.semOperacoes ? <span className="muted">sem operações</span> : "—"}</td>
             </tr>;
           })}</tbody>
-        </table></div>
+        </Table>
       )}
     </div>
     <div className="panel">

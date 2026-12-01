@@ -3,6 +3,8 @@ import { money, signCls } from "../../lib/formato";
 import { hojeISO, isoBR } from "../../lib/dados";
 import { LIMITE_ACOES, LIMITE_CRIPTO, apurarExterior, apurarIR, type Realizado } from "../../motor";
 import { Select, Field } from "../../components/Fields";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const nomeMes = (mes: string) => { const s = new Date(mes + "-15T12:00:00").toLocaleDateString("pt-BR", { month: "long" }); return s[0].toUpperCase() + s.slice(1); };
 const SignedValue = ({ v }: { v: number }) => <span className={signCls(v)}>{v < 0 ? "−" : ""}{money(Math.abs(v))}</span>;
@@ -27,14 +29,12 @@ export function Taxes({ realizados }: { realizados: Realizado[] }) {
         <div><h2>Imposto de renda</h2><div className="hint" style={{ margin: 0 }}>Apuração mensal das vendas (renda variável e cripto). Confira com o informe da corretora antes de pagar.</div></div>
         <Field inline rotulo="Ano"><Select value={ano} onChange={e => setAno(+e.target.value)} aria-label="Ano do imposto">{anos.map(a => <option key={a}>{a}</option>)}</Select></Field>
       </div>
-      <div className="tiles">
-        <div className="tile"><div className="k">DARFs de {ano}</div><div className="v">{money(darfs.reduce((s, d) => s + d.valor, 0))}</div><div className="s">{darfs.length} {darfs.length === 1 ? "guia" : "guias"}</div></div>
-        <div className="tile"><div className="k">A vencer</div><div className={"v" + (aVencer.length ? " down" : "")}>{money(aVencer.reduce((s, d) => s + d.valor, 0))}</div>
-          <div className="s">{aVencer.length ? `próximo em ${isoBR(aVencer[0].vencimento)} (código ${aVencer[0].codigo})` : "nada a pagar"}</div></div>
-        <div className="tile"><div className="k">Prejuízo a compensar</div><div className="v">{money(ultimo ? ultimo.prejuizoComum + ultimo.prejuizoDayTrade + ultimo.prejuizoFii : 0)}</div>
-          <div className="s">{ultimo ? `comum ${money(ultimo.prejuizoComum)} · day trade ${money(ultimo.prejuizoDayTrade)} · FII ${money(ultimo.prejuizoFii)}` : "nenhuma venda ainda"}</div></div>
-      </div>
-      {meses.length ? <div className="table-wrap"><table className="w-table">
+      <Tiles>
+        <Tile label={<>DARFs de {ano}</>} value={money(darfs.reduce((s, d) => s + d.valor, 0))} detail={<>{darfs.length} {darfs.length === 1 ? "guia" : "guias"}</>} />
+        <Tile label="A vencer" value={money(aVencer.reduce((s, d) => s + d.valor, 0))} tone={aVencer.length ? "down" : ""} detail={aVencer.length ? `próximo em ${isoBR(aVencer[0].vencimento)} (código ${aVencer[0].codigo})` : "nada a pagar"} />
+        <Tile label="Prejuízo a compensar" value={money(ultimo ? ultimo.prejuizoComum + ultimo.prejuizoDayTrade + ultimo.prejuizoFii : 0)} detail={ultimo ? `comum ${money(ultimo.prejuizoComum)} · day trade ${money(ultimo.prejuizoDayTrade)} · FII ${money(ultimo.prejuizoFii)}` : "nenhuma venda ainda"} />
+      </Tiles>
+      {meses.length ? <Table>
         <thead><tr><th>Mês</th><th>Vendas de ações</th><th>Ações</th><th>ETF/BDR</th><th>Day trade</th><th>FII</th><th>Cripto</th><th>IRRF</th><th>DARF 6015</th><th>DARF 4600</th><th>Vencimento</th></tr></thead>
         <tbody>{meses.map(m => (
           <tr key={m.mes}>
@@ -51,7 +51,7 @@ export function Taxes({ realizados }: { realizados: Realizado[] }) {
             <td>{m.darfRV || m.darfCripto ? isoBR(m.vencimento) : "—"}</td>
           </tr>
         ))}</tbody>
-      </table></div> : <div className="hint" style={{ marginTop: 8 }}>Nenhuma venda em {ano}.</div>}
+      </Table> : <div className="hint" style={{ marginTop: 8 }}>Nenhuma venda em {ano}.</div>}
       {exterior && <div className="hint" style={{ marginTop: 10 }}>
         <b>Exterior em {ano}:</b> resultado de <SignedValue v={exterior.lucro} />{exterior.base > 0 ? <>; imposto de {money(exterior.imposto)} (15% sobre {money(exterior.base)}), pago na declaração de ajuste.</> : "; nada a pagar."}
         {exterior.prejuizo > 0 && ` Prejuízo de ${money(exterior.prejuizo)} para compensar nos próximos anos.`}

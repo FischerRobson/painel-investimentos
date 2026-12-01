@@ -2,6 +2,8 @@ import { useState } from "react";
 import { money } from "../../lib/formato";
 import { bensEDireitos, rendimentosDoAno, type Operacao, type Provento, type Realizado } from "../../motor";
 import { Select, Field } from "../../components/Fields";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Operacao[]; proventos: Provento[]; realizados: Realizado[] }) {
   const atual = new Date().getFullYear();
@@ -13,9 +15,9 @@ export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Ope
   const copiar = (t: string) => { void navigator.clipboard?.writeText(t); };
   const Lista = ({ titulo, itens, extra }: { titulo: string; itens: { ativo: string; valor: number; irRetido?: number }[]; extra?: string }) => itens.length ? <>
     <h3>{titulo}</h3>
-    <div className="table-wrap"><table className="w-table"><thead><tr><th>Ativo (fonte pagadora)</th><th>Valor</th>{extra && <th>{extra}</th>}</tr></thead>
+    <Table><thead><tr><th>Ativo (fonte pagadora)</th><th>Valor</th>{extra && <th>{extra}</th>}</tr></thead>
       <tbody>{itens.map(i => <tr key={i.ativo}><td><span className="tk">{i.ativo}</span> <span className="muted">CNPJ: ____</span></td><td>{money(i.valor)}</td>{extra && <td>{money(i.irRetido ?? 0)}</td>}</tr>)}</tbody>
-    </table></div></> : null;
+    </Table></> : null;
 
   return (
     <div className="panel">
@@ -25,7 +27,7 @@ export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Ope
       </div>
 
       <h3>Bens e direitos</h3>
-      {bens.length ? <div className="table-wrap"><table className="w-table">
+      {bens.length ? <Table>
         <thead><tr><th>Ativo</th><th>Grupo</th><th>Código</th><th>Situação em 31/12/{ano - 1}</th><th>Situação em 31/12/{ano}</th><th>Discriminação</th></tr></thead>
         <tbody>{bens.map(b => (
           <tr key={b.ativo}>
@@ -34,15 +36,15 @@ export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Ope
             <td style={{ whiteSpace: "normal", minWidth: 220 }}>{b.discriminacao} <button type="button" className="link" onClick={() => copiar(b.discriminacao)}>copiar</button></td>
           </tr>
         ))}</tbody>
-      </table></div> : <div className="hint">Nenhum ativo com operações em 31/12/{ano - 1} ou 31/12/{ano}.</div>}
+      </Table> : <div className="hint">Nenhum ativo com operações em 31/12/{ano - 1} ou 31/12/{ano}.</div>}
 
       <h3>Rendimentos isentos e não tributáveis</h3>
-      <div className="tiles">
-        <div className="tile"><div className="k">Lucros e dividendos</div><div className="v">{money(r.dividendos.reduce((s, i) => s + i.valor, 0))}</div><div className="s">{r.dividendos.length} fontes</div></div>
-        <div className="tile"><div className="k">Rendimentos de FII</div><div className="v">{money(r.rendimentosFii.reduce((s, i) => s + i.valor, 0))}</div><div className="s">{r.rendimentosFii.length} fundos</div></div>
-        <div className="tile"><div className="k">Lucro em ações (vendas até R$ 20 mil/mês)</div><div className="v">{money(r.lucroIsentoAcoes)}</div><div className="s">ganhos líquidos isentos</div></div>
-        {r.lucroIsentoCripto > 0 && <div className="tile"><div className="k">Lucro em cripto (vendas até R$ 35 mil/mês)</div><div className="v">{money(r.lucroIsentoCripto)}</div><div className="s">ganho de capital isento</div></div>}
-      </div>
+      <Tiles>
+        <Tile label="Lucros e dividendos" value={money(r.dividendos.reduce((s, i) => s + i.valor, 0))} detail={<>{r.dividendos.length} fontes</>} />
+        <Tile label="Rendimentos de FII" value={money(r.rendimentosFii.reduce((s, i) => s + i.valor, 0))} detail={<>{r.rendimentosFii.length} fundos</>} />
+        <Tile label="Lucro em ações (vendas até R$ 20 mil/mês)" value={money(r.lucroIsentoAcoes)} detail="ganhos líquidos isentos" />
+        {r.lucroIsentoCripto > 0 && <Tile label="Lucro em cripto (vendas até R$ 35 mil/mês)" value={money(r.lucroIsentoCripto)} detail="ganho de capital isento" />}
+      </Tiles>
       <Lista titulo="Lucros e dividendos recebidos" itens={r.dividendos} />
       <Lista titulo="Rendimentos de FII" itens={r.rendimentosFii} />
       <Lista titulo="Tributação exclusiva: juros sobre capital próprio (JCP)" itens={r.jcp} extra="IR retido" />

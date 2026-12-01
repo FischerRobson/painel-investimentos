@@ -4,6 +4,8 @@ import { useQueries } from "@tanstack/react-query";
 import { money, signCls } from "../../lib/formato";
 import { api, comprometidoDoMes, mesDe, somaMeses, tituloMes, type DocRecorrentes } from "../../lib/orcamento";
 import { PanelSkeleton } from "../../components/Skeletons";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const MESES = 6;
 const sinal = (v: number) => v > 0 ? "+" : v < 0 ? "−" : "";
@@ -24,12 +26,11 @@ export function Upcoming({ doc }: { doc: DocRecorrentes }) {
     <div className="panel">
       <h2>Próximos meses</h2>
       <div className="hint">O que já está comprometido: parcelas do cartão lançadas nas importações, lançamentos recorrentes (previstos pelas regras até serem criados) e outros lançamentos já feitos nesses meses.</div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Comprometido em {MESES} meses</div><div className="v">{money(total)}</div><div className="s">{money(total / MESES)} por mês, em média</div></div>
-        <div className="tile"><div className="k">Só em parcelas do cartão</div><div className="v">{money(parcelas)}</div>
-          <div className="s">{linhas[0].qtdParcelas ? `${linhas[0].qtdParcelas} em ${tituloMes(linhas[0].mes).toLowerCase()}` : "nenhuma parcela lançada"}</div></div>
-      </div>
-      <div className="table-wrap"><table className="w-table b-table">
+      <Tiles>
+        <Tile label={<>Comprometido em {MESES} meses</>} value={money(total)} detail={<>{money(total / MESES)} por mês, em média</>} />
+        <Tile label="Só em parcelas do cartão" value={money(parcelas)} detail={linhas[0].qtdParcelas ? `${linhas[0].qtdParcelas} em ${tituloMes(linhas[0].mes).toLowerCase()}` : "nenhuma parcela lançada"} />
+      </Tiles>
+      <Table className="b-table">
         <thead><tr><th className="b-left">Mês</th><th>Parcelas</th><th>Recorrentes</th><th>Outros</th><th>Comprometido</th><th>Entradas previstas</th><th>Sobra prevista</th></tr></thead>
         <tbody>{linhas.map(l => {
           const sobra = l.entradas - l.total;
@@ -44,7 +45,7 @@ export function Upcoming({ doc }: { doc: DocRecorrentes }) {
             </tr>
           );
         })}</tbody>
-      </table></div>
+      </Table>
       <div className="status">{erro ? "Não consegui ler algum dos meses; o total pode estar menor. " : ""}
         Entradas previstas são só as que você já lançou ou configurou como recorrentes (salário, por exemplo).</div>
     </div>

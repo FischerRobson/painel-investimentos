@@ -2,6 +2,7 @@ import { money } from "../../lib/formato";
 import { CLASSES_META, METAS_PADRAO, NOME_META, type ClasseMeta } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
+import { Table } from "../../components/ui/Table";
 
 export function Goals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: PrefSaude; setPrefs: (m: Partial<PrefSaude>) => void }) {
   const soma = CLASSES_META.reduce((a, c) => a + (prefs.metas[c] || 0), 0);
@@ -10,7 +11,7 @@ export function Goals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pref
     <div className="panel">
       <h2>Metas por classe</h2>
       <div className="hint">O padrão é só um ponto de partida: ajuste ao seu perfil e prazo. Se a soma não der 100%, as metas são proporcionais.</div>
-      <div className="table-wrap"><table className="w-table">
+      <Table>
         <thead><tr><th>Classe</th><th>Valor</th><th>Hoje</th><th>Meta (%)</th><th>Desvio</th><th>Aportar para chegar</th></tr></thead>
         <tbody>{s.linhas.map(l => (
           <tr key={l.classe}>
@@ -20,7 +21,7 @@ export function Goals({ saude: s, prefs, setPrefs }: { saude: Saude; prefs: Pref
             <td>{l.falta > 0.5 ? money(l.falta) : "—"}</td>
           </tr>
         ))}</tbody>
-      </table></div>
+      </Table>
       <div className="w-head" style={{ marginTop: 8 }}>
         <span className="status">Soma das metas: {soma}%{soma !== 100 && " (proporcional)"} · <button type="button" className="link" onClick={() => setPrefs({ metas: METAS_PADRAO })}>Restaurar padrão</button></span>
         <Field inline rotulo="Reserva de emergência (meses de custos fixos)"><Input type="number" min="1" max="24" step="1" value={prefs.meses} onChange={e => setPrefs({ meses: Math.max(1, Number(e.target.value) || 6) })} style={{ width: 70 }} /></Field>

@@ -8,6 +8,8 @@ import {
 import { useFocusRequest, type Edicao } from "./BudgetPage";
 import type { RascunhoRegra } from "./BudgetSettings";
 import { Input, Select } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
 
 const PAGINA = 25;
 const TIPOS: [Filtro["kind"], string][] = [["all", "Todos"], ["income", "Entradas"], ["expense", "Saídas"]];
@@ -97,7 +99,7 @@ function EntriesTable({ dados, filtro: f, setFiltro, mostrarTodos, setMostrarTod
       <span>{list.length === all ? `${all} ${all === 1 ? "lançamento" : "lançamentos"}` : `${list.length} de ${all} lançamentos`}</span>
       <span>{totais.flatMap((x, i) => i ? [" · ", x] : [x])}</span>
     </div>
-    <div className="table-wrap"><table className="w-table b-table">
+    <Table className="b-table">
       <thead><tr><th><SortButton k="date" l="Data" /></th><th>Descrição</th><th className="b-left">Área</th><th><SortButton k="amount" l="Valor" /></th><th></th></tr></thead>
       <tbody>{shown.map(x => (
         <tr key={x.kind + x.id} className={editando?.kind === x.kind && editando.id === x.id ? "editing" : undefined}>
@@ -108,14 +110,14 @@ function EntriesTable({ dados, filtro: f, setFiltro, mostrarTodos, setMostrarTod
             : <span className="b-kind">Entrada</span>}</td>
           <td className={x.kind === "income" ? "b-in" : undefined}>{x.kind === "income" ? "+ " : ""}{money(x.amount)}</td>
           <td style={{ whiteSpace: "nowrap" }}>
-            {!ehRecorrente(x.id) && !x.installment && <button className="x" title="Repetir todo mês (lançamento recorrente)" aria-label={`Repetir ${x.description} todo mês`} onClick={() => onRecorrente(x)}>↻</button>}
-            <button className="x" title="Criar regra para esta descrição" onClick={() => onRegra({ match: x.description, description: "", area: x.kind === "expense" ? x.area ?? "" : "" })}>⇄</button>
-            <button className="x" title="Editar" aria-label={`Editar ${x.description}`} onClick={() => { setEditando({ kind: x.kind, id: x.id }); setTipoForm(x.kind); pedirFocoForm(); }}>✎</button>
-            <button className="x" title="Remover" aria-label={`Remover ${x.description}`} onClick={() => remover(x.kind, x.id)}>×</button>
+            {!ehRecorrente(x.id) && !x.installment && <IconButton title="Repetir todo mês (lançamento recorrente)" aria-label={`Repetir ${x.description} todo mês`} onClick={() => onRecorrente(x)}>↻</IconButton>}
+            <IconButton title="Criar regra para esta descrição" onClick={() => onRegra({ match: x.description, description: "", area: x.kind === "expense" ? x.area ?? "" : "" })}>⇄</IconButton>
+            <IconButton title="Editar" aria-label={`Editar ${x.description}`} onClick={() => { setEditando({ kind: x.kind, id: x.id }); setTipoForm(x.kind); pedirFocoForm(); }}>✎</IconButton>
+            <IconButton title="Remover" aria-label={`Remover ${x.description}`} onClick={() => remover(x.kind, x.id)}>×</IconButton>
           </td>
         </tr>
       ))}</tbody>
-    </table></div>
+    </Table>
     {list.length > shown.length && <button type="button" className="b-more" onClick={() => setMostrarTodos(true)}>Mostrar todos ({list.length})</button>}
   </>;
 }

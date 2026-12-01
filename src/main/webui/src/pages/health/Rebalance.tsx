@@ -2,6 +2,8 @@ import { money } from "../../lib/formato";
 import { NOME_META, planejarRebalanceamento, type Operacao } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";
 import { Input, Field } from "../../components/Fields";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const p1 = (v: number) => v.toFixed(1).replace(".", ",") + "%";
 const quantidade = (q: number) => q.toLocaleString("pt-BR", { maximumFractionDigits: 8 });
@@ -26,15 +28,14 @@ export function Rebalance({ saude: s, prefs, setPrefs, operacoes, hoje }: {
           {plano.aporteSemVender > 0.5 && ` Para chegar exatamente nas metas só aportando, seriam ${money(plano.aporteSemVender)}.`}</div>
       </>}
       {plano && plano.vendas.length > 0 && <>
-        <div className="tiles">
-          <div className="tile"><div className="k">Vender</div><div className="v">{money(plano.vendido)}</div><div className="s">{plano.vendas.length} ativo{plano.vendas.length > 1 ? "s" : ""}</div></div>
-          <div className="tile"><div className="k">IR a pagar (DARF ou declaração)</div><div className="v">{money(plano.impostoAPagar)}</div>
-            <div className="s">{plano.semIR.length ? "sem contar " + plano.semIR.join(", ") : "ações, FIIs, cripto e exterior"}{plano.irRetido > 0.5 && ` · na renda fixa, ${money(plano.irRetido)} já retidos`}</div></div>
-          <div className="tile"><div className="k">Para reinvestir</div><div className="v">{money(plano.caixa)}</div><div className="s">{aporte > 0 ? `com o aporte de ${money(aporte)}` : "vendas menos o IR"}</div></div>
-          <div className="tile"><div className="k">Sem vender</div><div className="v">{money(plano.aporteSemVender)}</div><div className="s">de aporte para chegar nas metas</div></div>
-        </div>
+        <Tiles>
+          <Tile label="Vender" value={money(plano.vendido)} detail={<>{plano.vendas.length} ativo{plano.vendas.length > 1 ? "s" : ""}</>} />
+          <Tile label="IR a pagar (DARF ou declaração)" value={money(plano.impostoAPagar)} detail={<>{plano.semIR.length ? "sem contar " + plano.semIR.join(", ") : "ações, FIIs, cripto e exterior"}{plano.irRetido > 0.5 && ` · na renda fixa, ${money(plano.irRetido)} já retidos`}</>} />
+          <Tile label="Para reinvestir" value={money(plano.caixa)} detail={aporte > 0 ? `com o aporte de ${money(aporte)}` : "vendas menos o IR"} />
+          <Tile label="Sem vender" value={money(plano.aporteSemVender)} detail="de aporte para chegar nas metas" />
+        </Tiles>
         <h3>1. Vender</h3>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th className="txt-sm">Ativo</th><th>Quantidade</th><th>Valor</th><th>Lucro ou prejuízo</th><th className="txt">Atenção</th></tr></thead>
           <tbody>{plano.vendas.map(v => (
             <tr key={v.id}><td className="txt-sm"><span className="tk">{v.nome}</span> <span className="muted">{NOME_META[v.classe]}</span></td>
@@ -43,16 +44,16 @@ export function Rebalance({ saude: s, prefs, setPrefs, operacoes, hoje }: {
               <td className={v.lucro == null ? "muted" : v.lucro >= 0 ? "up" : "down"}>{v.lucro != null ? money(v.lucro) : v.classeIR == null ? "—" : "IR desconhecido"}</td>
               <td className="txt muted">{[v.classeIR != null && v.lucro == null ? "sem operações lançadas: lance as compras em Operações" : null, v.aviso].filter(Boolean).join("; ") || "—"}</td></tr>
           ))}</tbody>
-        </table></div>
+        </Table>
         {plano.avisoIsencao && <div className="status">{plano.avisoIsencao}</div>}
         <h3>2. Reinvestir e conferir</h3>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th className="txt-sm">Classe</th><th>Hoje</th><th>Comprar</th><th>Depois</th><th>Meta</th></tr></thead>
           <tbody>{plano.depois.linhas.map((l, i) => (
             <tr key={l.classe}><td className="txt-sm">{NOME_META[l.classe]}</td><td>{p1(plano.antes.linhas[i].pct)}</td>
               <td>{plano.compras[i].valor > 0.5 ? <b>{money(plano.compras[i].valor)}</b> : "—"}</td><td>{p1(l.pct)}</td><td>{p1(l.meta)}</td></tr>
           ))}</tbody>
-        </table></div>
+        </Table>
       </>}
       {plano?.naoVendido.map(n => <div key={n.classe} className="status">{NOME_META[n.classe]}: ficam {money(n.valor)} acima da meta ({n.motivo}).</div>)}
       <div className="status">Dentro da classe, saem primeiro os ativos com IR conhecido, de menor nota e menor ganho. O IR considera as vendas já feitas no mês e os prejuízos acumulados, sem o IRRF retido pela corretora.

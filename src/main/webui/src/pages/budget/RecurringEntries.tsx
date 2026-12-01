@@ -5,6 +5,8 @@ import { money } from "../../lib/formato";
 import { MEIOS, AREAS, AREAS_MANUAIS, mesDe, novoId, type AreaId, type RegraRecorrente, type Tipo } from "../../lib/orcamento";
 import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
 
 export type RascunhoRecorrente = { id: string | null; kind: Tipo; description: string; amount: string; area: AreaId; method: string; day: string; start: string; end: string };
 
@@ -54,7 +56,7 @@ export function RecurringEntries({ regras, aberto, setAberto, rascunho, setRascu
       <summary><span className="acc-t">Lançamentos recorrentes</span><span className="acc-s">{resumo}</span></summary>
       <div className="hint">Aluguel, assinaturas, salário: a regra cria o lançamento em cada mês assim que você abre a página, no dia escolhido (mês curto usa o último dia).
         Se você apagar um lançamento criado por ela, ele não volta. Mudar o valor de uma regra vale para os próximos meses; ajuste o do mês aberto direto na tabela.</div>
-      {lista.length > 0 && <div className="table-wrap"><table className="w-table b-table">
+      {lista.length > 0 && <Table className="b-table">
         <thead><tr><th className="b-left">Descrição</th><th className="b-left">Tipo</th><th>Valor</th><th>Dia</th><th className="b-left">Vigência</th><th></th></tr></thead>
         <tbody>{lista.map(r => (
           <tr key={r.id} className={rascunho?.id === r.id ? "editing" : undefined}>
@@ -64,11 +66,11 @@ export function RecurringEntries({ regras, aberto, setAberto, rascunho, setRascu
             <td>{r.day}</td>
             <td className="b-left muted">{vigencia(r)}</td>
             <td style={{ whiteSpace: "nowrap" }}>
-              <button className="x" title="Editar" aria-label={`Editar recorrente ${r.description}`} onClick={() => { setRascunho(rascunhoDe(r)); setAberto(true); }}>✎</button>
-              <button className="x" title="Remover" aria-label={`Remover recorrente ${r.description}`} onClick={() => remover(r)}>×</button>
+              <IconButton title="Editar" aria-label={`Editar recorrente ${r.description}`} onClick={() => { setRascunho(rascunhoDe(r)); setAberto(true); }}>✎</IconButton>
+              <IconButton title="Remover" aria-label={`Remover recorrente ${r.description}`} onClick={() => remover(r)}>×</IconButton>
             </td>
           </tr>
-        ))}</tbody></table></div>}
+        ))}</tbody></Table>}
       <form className="w-add rf-form b-rule-form" ref={ref} onSubmit={e => void salvar(e)}>
         <label>Tipo<Select name="kind" value={d.kind} onChange={e => muda({ kind: e.target.value as Tipo })}>
           <option value="expense">Saída</option><option value="income">Entrada</option></Select></label>

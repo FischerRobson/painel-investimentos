@@ -23,6 +23,8 @@ import { useExpanded } from "../../lib/useExpanded";
 import { RecentDays } from "./RecentDays";
 import { exportarBackup, importarBackup } from "./backup";
 import { Input } from "../../components/Fields";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 export const signedMoney = (v: number | null) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v));
 
@@ -115,24 +117,20 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
       </div>
       {erros.filter(Boolean).map(m => <div key={m} className="err" style={{ marginTop: 8 }}>{m}</div>)}
       {!c.vazia && (
-        <div className="tiles">
-          <div className="tile"><div className="k">Patrimônio total</div><div className="v">{money(c.patrimonio)}</div>
-            <div className="s">{semTaxas ? "sem a renda fixa (aguardando taxas)" : vBens ? `investimentos ${money(total)} + bens ${money(vBens)}` : "renda fixa líquida de IR"}</div></div>
-          {vBens > 0 && <div className="tile"><div className="k">Investimentos</div><div className="v">{money(total)}</div><div className="s">sem contar bens</div></div>}
-          <div className="tile"><div className="k">Hoje (renda variável)</div><div className={"v " + signCls(c.dayTotal)}>{arrow(c.dayTotal)} {money(Math.abs(c.dayTotal))}</div>
-            <div className={"s " + signCls(c.dayPct ?? 0)}>{pct(c.dayPct)}</div></div>
-          <div className="tile"><div className="k">Proventos 12 meses</div><div className="v">{money(c.div12)}</div>
-            <div className="s">{money(c.div12 / 12)} por mês · DY {vAcoes + vFiis ? brl(c.div12 / (vAcoes + vFiis) * 100) + "%" : "—"}</div></div>
-          {c.rf.length > 0 && <div className="tile"><div className="k">Rendimento renda fixa</div><div className={"v " + signCls(c.rfRend)}>{semTaxas ? "—" : signedMoney(c.rfRend)}</div>
-            <div className="s">líquido desde a aplicação · {c.rfAplic ? pct(c.rfRend / c.rfAplic * 100) : "—"} sobre {money(c.rfAplic)}</div></div>}
-        </div>
+        <Tiles>
+          <Tile label="Patrimônio total" value={money(c.patrimonio)} detail={semTaxas ? "sem a renda fixa (aguardando taxas)" : vBens ? `investimentos ${money(total)} + bens ${money(vBens)}` : "renda fixa líquida de IR"} />
+          {vBens > 0 && <Tile label="Investimentos" value={money(total)} detail="sem contar bens" />}
+          <Tile label="Hoje (renda variável)" value={<>{arrow(c.dayTotal)} {money(Math.abs(c.dayTotal))}</>} tone={signCls(c.dayTotal)}><div className={"s " + signCls(c.dayPct ?? 0)}>{pct(c.dayPct)}</div></Tile>
+          <Tile label="Proventos 12 meses" value={money(c.div12)} detail={<>{money(c.div12 / 12)} por mês · DY {vAcoes + vFiis ? brl(c.div12 / (vAcoes + vFiis) * 100) + "%" : "—"}</>} />
+          {c.rf.length > 0 && <Tile label="Rendimento renda fixa" value={semTaxas ? "—" : signedMoney(c.rfRend)} tone={signCls(c.rfRend)} detail={<>líquido desde a aplicação · {c.rfAplic ? pct(c.rfRend / c.rfAplic * 100) : "—"} sobre {money(c.rfAplic)}</>} />}
+        </Tiles>
       )}
       {cats.length > 0 && <Allocation cats={cats} total={total} vBens={vBens} share={share} />}
       {c.vazia && <div className="hint" style={{ marginTop: 8 }}>Sua carteira está vazia. Adicione algo abaixo.</div>}
 
       {rvRows.length > 0 && (
         <Accordion k="rv" resumo={<Resumo titulo="Ações, FIIs e cripto" n={rvRows.length} v={vAcoes + vFiis + vCripto} />}>
-          <div className="table-wrap"><table className="w-table">
+          <Table>
             <thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço</th><th>Valor</th><th>% da carteira</th><th>Hoje</th><th>Proventos 12m</th><th>Por mês</th></tr></thead>
             <tbody>{rvRows.map(r => (
               <tr key={r.kind + r.t}>
@@ -149,14 +147,14 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
                 <td>{r.div12 ? money(r.div12 / 12) : "—"}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </Table>
           <div className="status">Para mudar a quantidade, lance uma compra ou venda em <Link to="/operacoes">Operações</Link>.</div>
         </Accordion>
       )}
 
       {rfRows.length > 0 && (
         <Accordion k="rf" resumo={<Resumo titulo="Renda fixa" n={rfRows.length} v={vRf} nomes={["título", "títulos"]} />}>
-          <div className="table-wrap"><table className="w-table">
+          <Table>
             <thead><tr><th>Título</th><th>Rentabilidade</th><th>Aplicado</th><th>Aplicação</th><th>Vencimento</th><th>Valor bruto</th><th>IR</th><th>Valor líquido</th><th>Rendimento líq.</th><th>% da carteira</th><th></th></tr></thead>
             <tbody>{grupoRF.map(g => {
               const sl = g.linhas.reduce((t, r) => t + (r.calc?.liquido ?? 0), 0);
@@ -186,30 +184,30 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
             })}
               </Fragment>;
             })}</tbody>
-          </table></div>
+          </Table>
           <div className="status">Errou algum dado do título? Estorne a aplicação em <Link to="/operacoes">Operações</Link> e aplique de novo.</div>
         </Accordion>
       )}
 
       {c.mo.length > 0 && (
         <Accordion k="fx" resumo={<Resumo titulo="Moedas" n={c.mo.length} v={vFx} nomes={["moeda", "moedas"]} />}>
-          <div className="table-wrap"><table className="w-table"><thead><tr><th>Moeda</th><th>Quantidade</th><th>Cotação</th><th>Valor</th><th>% da carteira</th><th>Hoje</th></tr></thead>
+          <Table><thead><tr><th>Moeda</th><th>Quantidade</th><th>Cotação</th><th>Valor</th><th>% da carteira</th><th>Hoje</th></tr></thead>
             <tbody>{c.mo.map(r => (
               <tr key={r.c}><td><span className="tk">{r.c}</span></td><td>{moneyC(r.q, r.c)}</td>
                 <td>{r.ok ? "R$ " + brl(r.rate!, r.rate! < 0.1 ? 5 : 4) : "—"}</td><td>{money(r.value)}</td><td><Alloc v={r.value} /></td>
                 <td className={signCls(r.dayChg ?? 0)}>{signedMoney(r.dayChg)}</td></tr>
-            ))}</tbody></table></div>
+            ))}</tbody></Table>
           <div className="status">Para comprar ou vender, use a página <Link to="/moedas">Moedas</Link>.</div>
         </Accordion>
       )}
 
       {c.bens.length > 0 && (
         <Accordion k="bens" resumo={<summary><span className="acc-t">Bens</span><span className="acc-s">{c.bens.length} · {money(vBens)} · fora dos investimentos</span></summary>}>
-          <div className="table-wrap"><table className="w-table"><thead><tr><th>Bem</th><th>Ano</th><th>Código FIPE</th><th>Referência</th><th>Valor FIPE</th></tr></thead>
+          <Table><thead><tr><th>Bem</th><th>Ano</th><th>Código FIPE</th><th>Referência</th><th>Valor FIPE</th></tr></thead>
             <tbody>{c.bens.map(b => (
               <tr key={b.id}><td><span className="tk">{bemNome(b)}</span> <span className="muted">{b.info?.model || ""}</span></td>
                 <td>{String(b.info?.modelYear || "")}</td><td>{b.info?.codeFipe || ""}</td><td>{b.last?.month || ""}</td><td>{money(b.value)}</td></tr>
-            ))}</tbody></table></div>
+            ))}</tbody></Table>
           <div className="status">Para adicionar ou remover, use a página <Link to="/bens">Bens</Link>.</div>
         </Accordion>
       )}

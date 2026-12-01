@@ -9,7 +9,6 @@ import { hojeISO, isoBR, usePositionDates, useHistory, type DiaPosicoes } from "
 import { api, AREAS, MES_VALIDO, mesCurto, referencia, somaMeses, tituloMes, totais, valoresArea, type Mes, type Metas, type ResumoMes } from "../../lib/orcamento";
 import { big, brl, money, pct, signCls } from "../../lib/formato";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { DEMO } from "../../lib/store";
 import {
   contribuicoes, daysBetween, fatorCdi, investidoNoMes, MESES_DE_COMPARACAO, pontePatrimonio, poupancaDoMes,
@@ -18,6 +17,9 @@ import {
 import { PortfolioError } from "../../components/PortfolioError";
 import type { PrefSaude } from "../../lib/saude";
 import { RowsSkeleton, PanelSkeleton } from "../../components/Skeletons";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const nomeArea = (id: string) => AREAS.find(a => a.id === id)?.name ?? id;
 const comSinal = (v: number) => (v >= 0.005 ? "+" : v <= -0.005 ? "−" : "") + money(Math.abs(v));
@@ -151,11 +153,9 @@ function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fo
       <div className="hint" style={{ margin: 0 }}>Cada mês dos últimos 12. Barras acima de zero somam o patrimônio; abaixo, tiram dele. Meses sem fotos ou sem operações ficam de fora.</div>
       {patrimonioMeses.every(p => !p?.separavel) ? <div className="status">Sem operações lançadas nestes meses: não dá para separar aporte de rendimento.</div> : <>
         <div className="legend"><span><i style={{ background: "var(--s1)" }} />Aportes líquidos</span><span><i style={{ background: "var(--good)" }} />Valorização</span><span><i style={{ background: "var(--s3)" }} />Proventos</span></div>
-        <div className="proj-box">
-          <ChartCanvas rotulo={"Aportes, valorização e proventos dos últimos 12 meses"}
+        <ChartBox rotulo={"Aportes, valorização e proventos dos últimos 12 meses"}
             deps={[JSON.stringify(meses.map((m, i) => [m, patrimonioMeses[i]?.aportes, patrimonioMeses[i]?.retiradas, patrimonioMeses[i]?.valorizacao, patrimonioMeses[i]?.proventos]))]}
             config={() => configPatrimonio(meses, patrimonioMeses)} />
-        </div>
       </>}
     </div>}
 
@@ -177,10 +177,8 @@ function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fo
     {serie.data && serie.data.some(s => s.income > 0 || s.expenses > 0) && <div className="panel">
       <h2>Entradas e saídas, 12 meses</h2>
       <div className="legend"><span><i style={{ background: "var(--s3)" }} />Entradas</span><span><i style={{ background: "var(--s2)" }} />Saídas</span></div>
-      <div className="proj-box">
-        <ChartCanvas rotulo="Entradas e saídas dos últimos 12 meses"
+      <ChartBox rotulo="Entradas e saídas dos últimos 12 meses"
           deps={[JSON.stringify(serie.data)]} config={() => configEntradasSaidas(serie.data!)} />
-      </div>
     </div>}
 
     <div className="panel">
@@ -243,13 +241,12 @@ function NetWorthBridgePanel({ p, cdi }: { p: Ponte; cdi: number | null }) {
   const escala = Math.max(...barras.map(b => Math.abs(b.valor)), 1);
   const temNegativo = barras.some(b => b.valor < 0);
   return <>
-    <div className="tiles">
-      <div className="tile"><div className="k">{isoBR(p.inicio)}</div><div className="v">{money(p.valorInicio)}</div><div className="s">{p.comecaNoMes ? "primeiro registro do mês" : "início"}</div></div>
-      <div className="tile"><div className="k">{isoBR(p.fim)}</div><div className="v">{money(p.valorFim)}</div><div className="s"><span className={signCls(variacao)}>{comSinal(variacao)}</span> no período</div></div>
-      {p.separavel && <div className="tile"><div className="k">Os investimentos renderam</div><div className={"v " + signCls(p.rendimento)}>{comSinal(p.rendimento)}</div><div className="s">valorização + proventos</div></div>}
-      {p.twr != null && <div className="tile"><div className="k">Rentabilidade sem aportes</div><div className={"v " + signCls(p.twr)}>{pct(p.twr)}</div>
-        <div className="s">{cdi != null ? `CDI no período: ${pct(cdi)}${cdi > 0 ? ` (${brl(p.twr / cdi * 100, 0)}% do CDI)` : ""}` : "sem o CDI agora"}</div></div>}
-    </div>
+    <Tiles>
+      <Tile label={isoBR(p.inicio)} value={money(p.valorInicio)} detail={p.comecaNoMes ? "primeiro registro do mês" : "início"} />
+      <Tile label={isoBR(p.fim)} value={money(p.valorFim)} detail={<><span className={signCls(variacao)}>{comSinal(variacao)}</span> no período</>} />
+      {p.separavel && <Tile label="Os investimentos renderam" value={comSinal(p.rendimento)} tone={signCls(p.rendimento)} detail="valorização + proventos" />}
+      {p.twr != null && <Tile label="Rentabilidade sem aportes" value={pct(p.twr)} tone={signCls(p.twr)} detail={cdi != null ? `CDI no período: ${pct(cdi)}${cdi > 0 ? ` (${brl(p.twr / cdi * 100, 0)}% do CDI)` : ""}` : "sem o CDI agora"} />}
+    </Tiles>
     {!p.separavel ? <div className="hint">Sem operações lançadas não dá para separar o que foi aporte do que foi rendimento. <Link to="/operacoes">Lançar operações</Link></div> : <>
       <h3>O que mudou</h3>
       <div className={"f-barras" + (temNegativo ? " com-negativo" : "")}>
@@ -291,15 +288,12 @@ function IncomeAndSpending({ p, investido, temOperacoes, dados, mes, parcial }: 
   const escala = Math.max(...taxas.map(s => Math.abs(s.taxa!)), 1);
   const algumaNegativa = taxas.some(s => s.taxa! < 0);
   return <>
-    <div className="tiles">
-      <div className="tile"><div className="k">Entradas</div><div className="v">{money(p.renda)}</div></div>
-      <div className="tile"><div className="k">Saídas</div><div className="v">{money(p.despesas)}</div>
-        <div className="s">{p.comparacao ? `média anterior: ${money(p.comparacao.despesas)}` : "sem meses anteriores para comparar"}</div></div>
-      <div className="tile"><div className="k">Poupança{parcial ? " até agora" : ""}</div><div className={"v " + signCls(p.sobra)}>{p.taxa != null ? porcento(p.taxa) : "—"}</div>
-        <div className="s">{comSinal(p.sobra)}{p.comparacao?.taxa != null ? ` · média anterior: ${porcento(p.comparacao.taxa)}` : ""}</div></div>
-      {temOperacoes && <div className="tile"><div className="k">Investido no mês</div><div className="v">{comSinal(investido)}</div>
-        <div className="s">compras e aplicações menos vendas e resgates</div></div>}
-    </div>
+    <Tiles>
+      <Tile label="Entradas" value={money(p.renda)} />
+      <Tile label="Saídas" value={money(p.despesas)} detail={p.comparacao ? `média anterior: ${money(p.comparacao.despesas)}` : "sem meses anteriores para comparar"} />
+      <Tile label={<>Poupança{parcial ? " até agora" : ""}</>} value={p.taxa != null ? porcento(p.taxa) : "—"} tone={signCls(p.sobra)} detail={<>{comSinal(p.sobra)}{p.comparacao?.taxa != null ? ` · média anterior: ${porcento(p.comparacao.taxa)}` : ""}</>} />
+      {temOperacoes && <Tile label="Investido no mês" value={comSinal(investido)} detail="compras e aplicações menos vendas e resgates" />}
+    </Tiles>
     {taxas.length > 1 && <>
       <h3>Taxa de poupança</h3>
       <div className={"f-barras" + (algumaNegativa ? " com-negativo" : "")}>
@@ -315,18 +309,18 @@ function IncomeAndSpending({ p, investido, temOperacoes, dados, mes, parcial }: 
     <div className="f-duas">
       <div>
         <h3>Gastos por área</h3>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th className="txt-sm">Área</th><th>No mês</th><th>Média anterior</th></tr></thead>
           <tbody>{p.areas.map(a => (
             <tr key={a.area}><td className="txt-sm">{nomeArea(a.area)}</td><td className={a.acima ? "down" : ""}><b>{money(a.gasto)}</b>{a.acima && <span className="sr-only"> acima da média</span>}{a.acima && " ▲"}</td><td>{money(a.media)}</td></tr>
           ))}</tbody>
-        </table></div>
+        </Table>
       </div>
       <div>
         <h3>Maiores gastos</h3>
-        {!maiores.length ? <div className="status">Nenhuma saída lançada.</div> : <div className="table-wrap"><table className="w-table"><tbody>{maiores.map(e => (
+        {!maiores.length ? <div className="status">Nenhuma saída lançada.</div> : <Table><tbody>{maiores.map(e => (
           <tr key={e.id}><td className="txt-sm">{e.description}{e.installment && <span className="muted"> {e.installment}</span>}</td><td>{money(e.amount)}</td></tr>
-        ))}</tbody></table></div>}
+        ))}</tbody></Table>}
       </div>
     </div>
     <div className="status">A média usa até {MESES_DE_COMPARACAO} meses anteriores com lançamentos{p.comparacao ? ` (aqui, ${p.comparacao.meses})` : ""}. ▲ marca área pelo menos 20% e R$ 100 acima dela. O que é pago com VR fica de fora. <Link to={`/orcamento#${mes}`}>Abrir o Orçamento deste mês</Link></div>
@@ -339,9 +333,9 @@ function MonthDividends({ proventos }: { proventos: Provento[] }) {
   for (const p of proventos) porAtivo.set(p.ativo, (porAtivo.get(p.ativo) ?? 0) + p.valor);
   const total = proventos.reduce((s, p) => s + p.valor, 0);
   return <>
-    <div className="table-wrap"><table className="w-table"><tbody>{[...porAtivo].sort((a, b) => b[1] - a[1]).map(([ativo, v]) => (
+    <Table><tbody>{[...porAtivo].sort((a, b) => b[1] - a[1]).map(([ativo, v]) => (
       <tr key={ativo}><td className="txt-sm"><span className="tk">{ativo}</span></td><td>{money(v)}</td></tr>
-    ))}</tbody><tfoot><tr><th className="txt-sm">Total do mês</th><th>{money(total)}</th></tr></tfoot></table></div>
+    ))}</tbody><tfoot><tr><th className="txt-sm">Total do mês</th><th>{money(total)}</th></tr></tfoot></Table>
   </>;
 }
 

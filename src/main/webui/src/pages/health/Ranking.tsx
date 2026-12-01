@@ -1,6 +1,7 @@
 import { brl, money, pct, signCls } from "../../lib/formato";
 import type { Veredicto } from "../../motor";
 import type { LinhaAtivo, Saude } from "../../lib/saude";
+import { Table } from "../../components/ui/Table";
 
 const TEXTO: Record<Veredicto, string> = { compensando: "Compensando", "no-cdi": "No ritmo do CDI", abaixo: "Abaixo do CDI", cedo: "Pouco tempo (< 6 meses)", "sem-dados": "Sem dados" };
 const COR: Record<Veredicto, string> = { compensando: "up", "no-cdi": "", abaixo: "down", cedo: "muted", "sem-dados": "muted" };
@@ -13,7 +14,7 @@ export function Ranking({ saude: s }: { saude: Saude }) {
     <div className="panel">
       <h2>Quem está compensando</h2>
       <div className="hint">Retorno anual de cada ativo (preço, proventos e taxas) contra o CDI líquido de IR nos mesmos aportes e datas. Renda variável já desconta o IR de vender hoje. É o que aconteceu, não uma previsão: leia junto da nota, que mostra os fundamentos de hoje.</div>
-      <div className="table-wrap"><table className="w-table">
+      <Table>
         <thead><tr><th className="txt-sm">Ativo</th><th>Valor</th><th>Peso</th><th>Retorno a.a.</th><th>CDI líq. a.a.</th><th>Diferença</th><th>Ganho vs CDI</th><th>Nota</th><th className="txt-sm">Situação</th></tr></thead>
         <tbody>{linhas.map(a => {
           const av = a.av;
@@ -29,7 +30,7 @@ export function Ranking({ saude: s }: { saude: Saude }) {
               {a.incompleto && <div className="muted">saldo inicial: data e preço aproximados</div>}</td>
           </tr>;
         })}</tbody>
-      </table></div>
+      </Table>
       <div className="status" style={{ marginTop: 6 }}>Compensando: pelo menos 2 p.p. ao ano acima do CDI líquido. Abaixo: 2 p.p. ou mais abaixo. Lance as compras em Operações para ativos sem histórico. A nota só existe para ações e FIIs com indicadores no Fundamentus.</div>
     </div>
   );

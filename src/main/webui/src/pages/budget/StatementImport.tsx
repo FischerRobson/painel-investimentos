@@ -10,6 +10,8 @@ import { AreaSelect, PaymentMethodBadge } from "./Entries";
 import { useFocusRequest } from "./BudgetPage";
 import type { RascunhoRegra } from "./BudgetSettings";
 import { Input } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -126,7 +128,7 @@ export function StatementImport({ imp, setImp, mes: _mes, foco, onRegra, onConcl
         </span>
       </div>
       <div className="hint">Itens desmarcados não entram. Os já importados e os que costumam duplicar (pagamento da fatura, transferências entre suas contas) vêm desmarcados.</div>
-      <div className="table-wrap"><table className="w-table b-table b-import-table">
+      <Table className="b-table b-import-table">
         <thead><tr><th></th><th>Data</th><th>Descrição</th><th className="b-left">Área</th><th>Valor</th><th></th></tr></thead>
         <tbody>{ordenados.map(i => (
           <tr key={i.idx} className={i.selected ? undefined : "off"}>
@@ -135,11 +137,10 @@ export function StatementImport({ imp, setImp, mes: _mes, foco, onRegra, onConcl
             <td className="b-desc">{i.description}<PaymentMethodBadge m={i.method} />{sub(i) && <span className="b-sub">{sub(i)}</span>}{i.note && <span className="b-sub warn">{i.note}</span>}</td>
             <td className="b-left">{i.type === "expense" ? <AreaSelect valor={i.area} onMudar={a => mudaItem(i.idx, { area: a })} /> : <span className="muted">Entrada</span>}</td>
             <td className={i.type === "income" ? "up" : undefined}>{i.type === "income" ? "+" : ""}{money(i.amount)}</td>
-            <td><button className="x" title="Criar regra para esta descrição"
-              onClick={() => onRegra({ match: i.originalDescription || i.description, description: "", area: i.type === "expense" ? i.area ?? "" : "" })}>⇄</button></td>
+            <td><IconButton title="Criar regra para esta descrição" onClick={() => onRegra({ match: i.originalDescription || i.description, description: "", area: i.type === "expense" ? i.area ?? "" : "" })}>⇄</IconButton></td>
           </tr>
         ))}</tbody>
-      </table></div>
+      </Table>
       <div className="b-import-foot">
         {future ? <label><Input type="checkbox" checked={!!imp.includeFuture} onChange={e => setImp({ ...imp, includeFuture: e.target.checked })} />Lançar também as {future} parcelas futuras nos meses seguintes</label> : <span />}
         <span className="pair">

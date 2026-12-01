@@ -8,6 +8,8 @@ import { configLinha, css } from "../../lib/graficos";
 import { ChartCanvas } from "../../components/ChartCanvas";
 import { PortfolioError } from "../../components/PortfolioError";
 import { Input, Select } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const FIPE_TIPOS: Record<string, string> = { cars: "Carro", motorcycles: "Moto", trucks: "Caminhão" };
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -54,7 +56,7 @@ export function BelongingsPage() {
       </div></div>
       {bensErr && <div className="err" style={{ marginTop: 8 }}>{bensErr}</div>}
       {bens.length
-        ? <div className="tiles"><div className="tile"><div className="k">Total em bens</div><div className="v">{money(total)}</div><div className="s">{bens.length} {bens.length === 1 ? "veículo" : "veículos"}</div></div></div>
+        ? <Tiles><Tile label="Total em bens" value={money(total)} detail={<>{bens.length} {bens.length === 1 ? "veículo" : "veículos"}</>} /></Tiles>
         : carteira.doc && <div className="hint" style={{ marginTop: 8 }}>Nenhum bem salvo ainda. Consulte um veículo acima e clique em "Salvar nos meus bens".</div>}
     </div>
     <div className="grid">
@@ -71,7 +73,7 @@ export function BelongingsPage() {
               </div>
               <div style={{ display: "flex", alignItems: "flex-start" }}>
                 <div><div className="price">{money(valor(b))}</div><div className="chg muted">{b.last?.month || ""}</div></div>
-                <button className="x" title="Remover" aria-label={`Remover ${bemNome(b)}`} onClick={() => remover(b)}>×</button>
+                <IconButton title="Remover" aria-label={`Remover ${bemNome(b)}`} onClick={() => remover(b)}>×</IconButton>
               </div>
             </div>
             {h.length > 1 && (

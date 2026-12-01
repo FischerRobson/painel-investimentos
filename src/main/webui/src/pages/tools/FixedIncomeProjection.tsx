@@ -4,10 +4,13 @@ import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money, pct } from "../../lib/formato";
 import { addDays, addMonths, daysBetween, projectOne, rfCalc, type TaxasBCB, type TituloRF } from "../../motor";
 import { crosshair, css, gridOpts, tickOpts, timeTicks, tooltipOpts } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { NumberField, TextField, Input, Select } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
 import { PanelSkeleton } from "../../components/Skeletons";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Cfg = { target?: string | null; cdi?: number | null; ipca?: number | null; reinvest?: boolean; only?: string | null };
 
@@ -30,7 +33,7 @@ export function FixedIncomeProjection() {
       <div className="err" style={{ marginTop: 8 }}>{rf.ratesErr}</div></div>
   );
   return <>
-    {rf.ratesErr && <div className="panel err">{rf.ratesErr}</div>}
+    {rf.ratesErr && <ErrorPanel>{rf.ratesErr}</ErrorPanel>}
     <ProjectionPanel rfW={rfW} rates={rf.rates} cur={rf.atuais!} projCfg={projCfg} setProjCfg={setProjCfg} />
   </>;
 }
@@ -82,16 +85,14 @@ function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
         </div>
       </form>
       <div className="hint">Premissas atuais: CDI {brl(cur.cdi)}% a.a. (taxa do último dia útil) e IPCA {brl(cur.ipca)}% nos últimos 12 meses. "Líquido" = o que você receberia resgatando nessa data, já descontado o IR.</div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Em {isoBR(cfg.target)} você terá</div><div className="v">{money(totLiq)}</div><div className="s">líquido de IR · hoje {money(nowLiq)}</div></div>
+      <Tiles>
+        <Tile label={<>Em {isoBR(cfg.target)} você terá</>} value={money(totLiq)} detail={<>líquido de IR · hoje {money(nowLiq)}</>} />
         <div className="tile"><div className="k">Vai render até lá</div><div className="v up">+{money(totLiq - nowLiq)}</div>
           <div className="s">{nowLiq ? pct((totLiq / nowLiq - 1) * 100) : "—"} em {yrs >= 1 ? brl(yrs, 1) + " ano" + (yrs >= 2 ? "s" : "") : span + " dias"}</div></div>
-        <div className="tile"><div className="k">IR estimado</div><div className="v">{money(totIr)}</div><div className="s">total descontado no resgate</div></div>
-      </div>
-      <div className="proj-box">
-        <ChartCanvas rotulo="Evolução projetada da renda fixa" deps={[JSON.stringify(serie)]} config={canvas => configProjecao(canvas, serie)} />
-      </div>
-      <div className="table-wrap"><table className="w-table">
+        <Tile label="IR estimado" value={money(totIr)} detail="total descontado no resgate" />
+      </Tiles>
+      <ChartBox rotulo="Evolução projetada da renda fixa" deps={[JSON.stringify(serie)]} config={canvas => configProjecao(canvas, serie)} />
+      <Table>
         <thead><tr><th>Título</th><th>Rentabilidade</th><th>Vencimento</th><th>Líquido hoje</th><th>Bruto em {isoBR(cfg.target)}</th><th>IR</th><th>Líquido em {isoBR(cfg.target)}</th><th>Observação</th></tr></thead>
         <tbody>{[...per].sort((a, b) => b.p.liquido - a.p.liquido).map(({ r, p }) => (
           <tr key={r.id}>
@@ -103,7 +104,7 @@ function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
             <td className="muted">{p.venceAntes ? (cfg.reinvest ? `vence em ${isoBR(p.end)}, reaplicado a 100% CDI` : `vence em ${isoBR(p.end)}, valor parado`) : ""}</td>
           </tr>
         ))}</tbody>
-      </table></div>
+      </Table>
       <div className="status">É uma estimativa: supõe CDI e IPCA constantes até a data e não desconta feriados. Ações, FIIs e cripto não entram na projeção.</div>
     </div>
   );

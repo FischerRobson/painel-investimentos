@@ -19,6 +19,9 @@ import { Dividends } from "./Dividends";
 import { TaxReturn } from "./TaxReturn";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Input, Select, Field } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Pos = { t: string; q: number };
 type ItemComProventos = ItemAtivo & { dividends?: { date: number; amount: number }[] };
@@ -107,12 +110,11 @@ export function TradesPage() {
       </div>
       {alertas.map(a => <div key={a} className="err" style={{ marginTop: 8 }}>{a}</div>)}
       {precoCripto.failed && <div className="status down" role="status">{CRYPTO_ERROR}</div>}
-      {operacoes.length > 0 && <div className="tiles">
-        <div className="tile"><div className="k">Custo das posições</div><div className="v">{money(totais.custo)}</div><div className="s">pelo preço médio</div></div>
-        <div className="tile"><div className="k">Resultado em aberto</div><div className={"v " + signCls(totais.valor - totais.custo)}>{money(totais.valor - totais.custo)}</div>
-          <div className="s">{totais.custo ? pct((totais.valor / totais.custo - 1) * 100) : "—"} sobre o custo</div></div>
-        <div className="tile"><div className="k">Lucro realizado</div><div className={"v " + signCls(totais.realizado)}>{money(totais.realizado)}</div><div className="s">vendas, líquido de taxas</div></div>
-      </div>}
+      {operacoes.length > 0 && <Tiles>
+        <Tile label="Custo das posições" value={money(totais.custo)} detail="pelo preço médio" />
+        <Tile label="Resultado em aberto" value={money(totais.valor - totais.custo)} tone={signCls(totais.valor - totais.custo)} detail={<>{totais.custo ? pct((totais.valor / totais.custo - 1) * 100) : "—"} sobre o custo</>} />
+        <Tile label="Lucro realizado" value={money(totais.realizado)} tone={signCls(totais.realizado)} detail="vendas, líquido de taxas" />
+      </Tiles>}
       {pendentes.length > 0 && <OpeningBalances pendentes={pendentes} classeDe={classeDe} />}
       <h3>{estornada ? "Lançar de novo, corrigida" : "Lançar operação"}</h3>
       {estornada && <div className="hint">Operação estornada. Corrija o que estava errado e lance de novo (ou cancele).</div>}
@@ -124,7 +126,7 @@ export function TradesPage() {
 
     {linhas.length > 0 && <div className="panel">
       <h2>Posições e preço médio</h2>
-      <div className="table-wrap"><table className="w-table">
+      <Table>
         <thead><tr><th>Ativo</th><th>Quantidade</th><th>Preço médio</th><th>Custo</th><th>Preço atual</th><th>Valor</th><th>Resultado</th><th>Lucro realizado</th><th>Proventos</th></tr></thead>
         <tbody>{linhas.sort((a, b) => b.custo - a.custo).map(p => {
           const atual = precoAtual(p.classe, p.ativo), valor = atual != null ? atual * p.qtd : null, res = valor != null ? valor - p.custo : null;
@@ -139,7 +141,7 @@ export function TradesPage() {
             </tr>
           );
         })}</tbody>
-      </table></div>
+      </Table>
       <div className="status">Preço atual e valor em reais (exterior convertido pelo câmbio de hoje). Resultado = valor − custo, sem os proventos.</div>
     </div>}
 
@@ -150,7 +152,7 @@ export function TradesPage() {
           <option value="todos">todos</option>{anos.map(a => <option key={a}>{a}</option>)}</Select></Field>
       </div>
       <div className="hint">Tudo o que mudou a carteira: ações, FIIs, cripto, renda fixa e moedas. Operação não se edita nem se apaga; o estorno desfaz e as duas ficam aqui.</div>
-      <div className="table-wrap"><table className="w-table">
+      <Table>
         <thead><tr><th>Data</th><th>Tipo</th><th>Ativo</th><th>Quantidade</th><th>Preço</th><th>Taxas</th><th>Valor (R$)</th><th>Valor presente</th><th>Lançada em</th><th></th></tr></thead>
         <tbody>{lista.map(o => {
           if (o.tipo === "estorno") {
@@ -178,11 +180,11 @@ export function TradesPage() {
               <td>{evento ? "—" : money(valorDaOperacao(o))}</td>
               <td>{o.valorPresente != null ? money(o.valorPresente) : <span className="muted">—</span>}</td>
               <td className="muted">{registradoBR(o.registrado)}</td>
-              <td>{!estornada && <button type="button" className="x" title="Estornar" aria-label={`Estornar operação de ${nomeAtivo(o)} de ${isoBR(o.data)}`} onClick={() => estornar(o)}>↺</button>}</td>
+              <td>{!estornada && <IconButton title="Estornar" aria-label={`Estornar operação de ${nomeAtivo(o)} de ${isoBR(o.data)}`} onClick={() => estornar(o)}>↺</IconButton>}</td>
             </tr>
           );
         })}</tbody>
-      </table></div>
+      </Table>
     </div>}
 
     {operacoes.length > 0 && <Taxes realizados={realizados} />}
@@ -209,7 +211,7 @@ function OpeningBalances({ pendentes, classeDe }: { pendentes: (Pos & { cripto: 
   return <>
     <h3>Saldo inicial</h3>
     <div className="hint">Estes ativos estão na carteira sem histórico. Informe a data e o preço médio (o da nota de corretagem ou do informe da corretora) para o painel calcular o lucro e o imposto.</div>
-    <div className="table-wrap"><table className="w-table">
+    <Table>
       <thead><tr><th>Ativo</th><th>Quantidade</th><th>Classe</th><th>Data</th><th>Preço médio (R$)</th><th></th></tr></thead>
       <tbody>{pendentes.map(p => {
         const c = de(p);
@@ -224,6 +226,6 @@ function OpeningBalances({ pendentes, classeDe }: { pendentes: (Pos & { cripto: 
           </tr>
         );
       })}</tbody>
-    </table></div>
+    </Table>
   </>;
 }

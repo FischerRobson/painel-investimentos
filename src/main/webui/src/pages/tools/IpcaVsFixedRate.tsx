@@ -4,8 +4,10 @@ import { usePreference } from "../../lib/usePreference";
 import { big, brl, money, pct, signCls } from "../../lib/formato";
 import { aliqIR, daquiAnos, fatorIpca, fatorPre, ipcaEquilibrio, ipcaVsPre, tesouroMaisProximo } from "../../motor";
 import { configLinha, css } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { Legend, NumberField, Input } from "../../components/Fields";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Cfg = { valor?: number; anos?: number; pre?: number; real?: number; ipca?: number };
 
@@ -73,23 +75,20 @@ function ComparisonResult({ cfg }: { cfg: Required<Cfg> }) {
   const pts = (f: (anos: number) => number) => Array.from({ length: meses + 1 }, (_, m) => ({ x: tx(m), y: cfg.valor * f(m / 12) }));
 
   return <>
-    <div className="tiles">
-      <div className="tile"><div className="k">Inflação de equilíbrio</div><div className="v">{brl(eq)}% a.a.</div><div className="s">acima disso o IPCA+ ganha; abaixo, o Prefixado</div></div>
-      <div className="tile"><div className="k">{nomePre} em {prazo}</div><div className="v">{money(r.pre.liquido)}</div><div className="s">líquido de IR · {money(r.pre.real)} em reais de hoje</div></div>
-      <div className="tile"><div className="k">{nomeIpca} com IPCA de {brl(cfg.ipca)}%</div><div className="v">{money(r.ipca.liquido)}</div><div className="s">líquido de IR · {money(r.ipca.real)} em reais de hoje</div></div>
-      <div className="tile"><div className="k">Com IPCA de {brl(cfg.ipca)}%, quem ganha</div><div className={"v " + (vencedor === "empate" ? "" : "up")}>{ganha}</div>
-        <div className="s">{vencedor === "empate" ? "os dois rendem o mesmo" : `+${money(Math.abs(r.dif))} líquido (${pct(Math.abs(r.dif) / base * 100)})`}</div></div>
-    </div>
+    <Tiles>
+      <Tile label="Inflação de equilíbrio" value={<>{brl(eq)}% a.a.</>} detail="acima disso o IPCA+ ganha; abaixo, o Prefixado" />
+      <Tile label={<>{nomePre} em {prazo}</>} value={money(r.pre.liquido)} detail={<>líquido de IR · {money(r.pre.real)} em reais de hoje</>} />
+      <Tile label={<>{nomeIpca} com IPCA de {brl(cfg.ipca)}%</>} value={money(r.ipca.liquido)} detail={<>líquido de IR · {money(r.ipca.real)} em reais de hoje</>} />
+      <Tile label={<>Com IPCA de {brl(cfg.ipca)}%, quem ganha</>} value={ganha} tone={vencedor === "empate" ? "" : "up"} detail={vencedor === "empate" ? "os dois rendem o mesmo" : `+${money(Math.abs(r.dif))} líquido (${pct(Math.abs(r.dif) / base * 100)})`} />
+    </Tiles>
     <Legend itens={[[nomePre, css("--s1")], [`${nomeIpca} com IPCA de ${brl(cfg.ipca)}%`, css("--s2")], ["Valor investido", css("--text-3"), true]]} />
-    <div className="proj-box">
-      <ChartCanvas rotulo="Valor bruto acumulado do Prefixado e do IPCA+ até o vencimento" deps={[cfg.valor, cfg.anos, cfg.pre, cfg.real, cfg.ipca]} config={canvas => configLinha(canvas, [
+    <ChartBox rotulo="Valor bruto acumulado do Prefixado e do IPCA+ até o vencimento" deps={[cfg.valor, cfg.anos, cfg.pre, cfg.real, cfg.ipca]} config={canvas => configLinha(canvas, [
         { label: nomePre, color: css("--s1"), data: pts(a => fatorPre(cfg.pre, a)) },
         { label: `${nomeIpca} (IPCA ${brl(cfg.ipca)}%)`, color: css("--s2"), data: pts(a => fatorIpca(cfg.real, cfg.ipca, a)) },
         { label: "Valor investido", color: css("--text-3"), dash: [5, 4], data: pts(() => 1) },
       ], { fill: false, fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230 })} />
-    </div>
     <h3>Cenários de inflação</h3>
-    <div className="table-wrap"><table className="w-table">
+    <Table>
       <thead><tr><th>IPCA médio (a.a.)</th><th>{nomePre}</th><th>{nomeIpca}</th><th>IPCA+ − Prefixado</th><th>Quem ganha</th></tr></thead>
       <tbody>{ipcas.map(ipca => {
         const x = ipcaVsPre({ ...cfg, ipca });
@@ -104,7 +103,7 @@ function ComparisonResult({ cfg }: { cfg: Required<Cfg> }) {
           </tr>
         );
       })}</tbody>
-    </table></div>
+    </Table>
     <div className="status">Valores no vencimento, líquidos de IR ({brl(aliqIR(Math.round(cfg.anos * 365)) * 100, 1)}% para {prazo}). O gráfico mostra o valor bruto.
       {" "}Como os dois títulos pagam a mesma alíquota no mesmo prazo, o IR não muda a inflação de equilíbrio.
       {" "}Conta simplificada: inflação constante (média geométrica), capitalização anual, sem a taxa de custódia da B3 e sem as convenções de dias úteis e de VNA do Tesouro.

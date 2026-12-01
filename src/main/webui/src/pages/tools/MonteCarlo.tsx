@@ -4,9 +4,9 @@ import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money } from "../../lib/formato";
 import { ESTRATEGIAS, juroReal, monteCarlo, type CfgMonteCarlo, type Estrategia } from "../../motor";
 import { configLinha, css } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { Legend, NumberField } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
+import { ChartBox } from "../../components/ui/ChartBox";
 
 type Cfg = {
   inicial?: number | null; aporte?: number | null; anos?: number | null; meta?: number | null;
@@ -88,13 +88,11 @@ export function MonteCarlo() {
         {ESTRATEGIAS.map(e => <button key={e} type="button" className={vista === e ? "on" : ""} aria-pressed={vista === e} onClick={() => setVista(e)}>{NOMES[e]}</button>)}
       </div>
       <Legend itens={[["Do meio", css("--s1")], ["Bom (90%)", css("--s2"), true], ["Ruim (10%)", css("--s3"), true]]} />
-      <div className="proj-box">
-        <ChartCanvas rotulo="Faixa de resultados ao longo dos anos" deps={[chave, vista]} config={canvas => configLinha(canvas, [
+      <ChartBox rotulo="Faixa de resultados ao longo dos anos" deps={[chave, vista]} config={canvas => configLinha(canvas, [
           { label: "Do meio", color: css("--s1"), data: serie("p50") },
           { label: "Bom", color: css("--s2"), dash: [5, 4], data: serie("p90") },
           { label: "Ruim", color: css("--s3"), dash: [5, 4], data: serie("p10") },
         ], { fmtY: x => "R$ " + big(x), fmtTip: x => money(x), height: 230, fill: false })} />
-      </div>
       <div className="status">Limites: os sorteios não preveem crises, a taxa do IPCA+ e a do prefixado valem o prazo todo (sem vender antes nem marcar a mercado), não há risco de calote e o IR é o do prazo total. Os sorteios são fixos: as mesmas premissas sempre dão o mesmo resultado.</div>
     </div>
   );

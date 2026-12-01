@@ -14,6 +14,8 @@ import { PortfolioError } from "../../components/PortfolioError";
 import { parseTickers } from "../../lib/formato";
 import { CardsSkeleton } from "../../components/Skeletons";
 import { Input } from "../../components/Fields";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { IconButton } from "../../components/ui/IconButton";
 
 export const LISTA_PADRAO = "BBDC4, EGIE3, ALUP11, SBSP3, VIVT3, KNRI11, VISC11, XPML11";
 const RANGES: [string, string][] = [["1mo", "1M"], ["3mo", "3M"], ["6mo", "6M"], ["1y", "1A"], ["5y", "5A"], ["max", "Máx"]];
@@ -89,7 +91,7 @@ export function AssetsPage() {
         {RANGES.map(([r, l]) => <button key={r} className={range === r ? "on" : undefined} onClick={() => carregar(texto ?? "", r)}>{l}</button>)}
       </div>
     </div>
-    {q.isError ? <div className="panel err">Não consegui carregar os dados. Recarregue a página em instantes.</div>
+    {q.isError ? <ErrorPanel>Não consegui carregar os dados. Recarregue a página em instantes.</ErrorPanel>
       : !q.data ? <CardsSkeleton n={4} texto="Carregando os ativos…" />
       : <AssetsDashboard data={data} range={range} onRemover={remover} />}
   </>;
@@ -103,8 +105,8 @@ function AssetsDashboard({ data, range, onRemover }: { data: Linha[]; range: str
   const alternar = (s: string) => setHidden(h => { const n = new Set(h); if (n.has(s)) n.delete(s); else n.add(s); return n; });
 
   return <>
-    {bad.length > 0 && <div className="panel err">Não encontrei: {bad.map(b => b.ticker).join(", ")}</div>}
-    {avisos.length > 0 && <div className="panel err">{avisos.map(a => <span key={a}>{a}<br /></span>)}<span className="muted">Usando o Yahoo como reserva para esses ativos.</span></div>}
+    {bad.length > 0 && <ErrorPanel>Não encontrei: {bad.map(b => b.ticker).join(", ")}</ErrorPanel>}
+    {avisos.length > 0 && <ErrorPanel>{avisos.map(a => <span key={a}>{a}<br /></span>)}<span className="muted">Usando o Yahoo como reserva para esses ativos.</span></ErrorPanel>}
     <div className="panel">
       <h2>Comparativo de desempenho</h2>
       <div className="hint">Variação do preço em {RANGE_LABEL[range]}, todos partindo de 0% (não inclui proventos). Clique na legenda para esconder/mostrar.</div>
@@ -260,7 +262,7 @@ function AssetCard({ it, onRemover }: { it: Linha; onRemover: () => void }) {
             <div className="price">{moneyC(it.price, it.currency)}</div>
             <div className={"chg " + signCls(it.changePct)}>{arrow(it.changePct)} {pct(it.changePct)} hoje</div>
           </div>
-          <button className="x" title="Remover" aria-label={`Remover ${it.ticker}`} onClick={onRemover}>×</button>
+          <IconButton title="Remover" aria-label={`Remover ${it.ticker}`} onClick={onRemover}>×</IconButton>
         </div>
       </div>
       <div className="mini">{pts.length > 0 && <ChartCanvas deps={[it.symbol, pts.length, pts[pts.length - 1].y]} config={canvas => configPreco(canvas, pts, c, it.currency)} />}</div>

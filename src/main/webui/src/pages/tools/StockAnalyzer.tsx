@@ -7,6 +7,8 @@ import {
   type FmtCriterio, type Fundamentos,
 } from "../../motor";
 import { Input } from "../../components/Fields";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Table } from "../../components/ui/Table";
 
 type ItemApi = { ticker: string; name?: string; sector?: string; industry?: string; price?: number; fund?: (Fundamentos & { kind?: string }) | null; error?: string };
 type Analise = ReturnType<typeof analisaAcao> | ReturnType<typeof analisaFii>;
@@ -59,7 +61,7 @@ export function StockAnalyzer() {
       <div className="status">Dados do Fundamentus: o site usa 0 quando não tem o número, então esse critério fica de fora da nota e a cobertura cai.</div>
     </div>
     {carregando ? <div className="status">Consultando os indicadores…</div>
-      : erro ? <div className="panel err">{erro}</div>
+      : erro ? <ErrorPanel>{erro}</ErrorPanel>
       : res && <AnalysisResults res={res} />}
   </>;
 }
@@ -76,7 +78,7 @@ function AnalysisResults({ res }: { res: Resultado[] }) {
   const fmtInd = (v: unknown, f: string) => v == null || v === 0 ? "—" : f === "%" ? brl(Number(v) * 100, 1) + "%" : brl(Number(v), 2);
 
   return <>
-    <div className="table-wrap"><table className="w-table">
+    <Table>
       <thead><tr><th>Ativo</th><th>Tipo</th><th>Nota</th><th>Faixa</th><th>Cobertura</th></tr></thead>
       <tbody>{res.map(x => {
         const a = x.analise;
@@ -88,11 +90,11 @@ function AnalysisResults({ res }: { res: Resultado[] }) {
             <td>{a ? Math.round(a.cobertura * 100) + "%" : "—"}</td></tr>
         );
       })}</tbody>
-    </table></div>
+    </Table>
     {grupos.length ? grupos.map(g => (
       <div key={g.setor} className="panel"><h3>Comparação no setor: {g.setor}</h3>
         <div className="hint">O AUVP compara sempre dentro do mesmo setor. Em destaque, o melhor valor de cada indicador entre as empresas que você analisou.</div>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th>Ativo</th>{INDICADORES_SETOR.map(i => <th key={i.id}>{i.nome}</th>)}</tr></thead>
           <tbody>{g.tickers.map(t => {
             const f = res.find(x => x.ticker === t)!.fund!;
@@ -101,7 +103,7 @@ function AnalysisResults({ res }: { res: Resultado[] }) {
               return <td key={i.id} className={best ? "up" : ""}>{best ? <b>{fmtInd(f[i.campo], i.fmt)}</b> : fmtInd(f[i.campo], i.fmt)}</td>;
             })}</tr>;
           })}</tbody>
-        </table></div>
+        </Table>
       </div>
     )) : acoes.length ? <div className="status">Para comparar no setor, como o AUVP recomenda, inclua concorrentes do mesmo setor (por exemplo, BBAS3, ITUB4 e BBDC4).</div> : null}
     {res.map(x => <AnalysisCard key={x.ticker} x={x} unico={res.length === 1} />)}
@@ -135,10 +137,10 @@ function AnalysisCard({ x, unico }: { x: Resultado; unico: boolean }) {
       <div className="hint">{a.tipo}{segmento ? " · " + segmento : ""}{x.setor && a.kind === "acao" ? " · " + x.setor : ""} · cobertura {Math.round(a.cobertura * 100)}%{a.cobertura < 0.6 ? " (poucos dados para uma nota firme)" : ""}</div>
       {extras.length > 0 && <ul className="ana-extras">{extras.map((e, i) => <li key={i} className={e.cls || undefined}>{e.conteudo}</li>)}</ul>}
       {a.alertas.length > 0 && <ul className="ana-alertas">{a.alertas.map((t, i) => <li key={i}>{t}</li>)}</ul>}
-      <div className="table-wrap"><table className="w-table">
+      <Table>
         <thead><tr><th>Critério</th><th>Valor</th><th>Nota</th><th>Peso</th></tr></thead>
         <tbody>{a.criterios.map(c => <Fragment key={c.id}><tr><td>{c.nome}</td><td>{fmtCriterio(c.valor, c.fmt)}</td><td>{c.nota ?? "sem dado"}</td><td>{c.peso}</td></tr></Fragment>)}</tbody>
-      </table></div>
+      </Table>
     </details>
   );
 }

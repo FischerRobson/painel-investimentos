@@ -5,6 +5,8 @@ import { brl, money } from "../../lib/formato";
 import { cdiDaSelic, comparaRF, daquiAnos, FGC, LIQUIDEZ_TXT, liquidezRF, ordenarRF, RISCO_TXT, riscoRF, tesouroMaisProximo, valorAtualRF, type ModoCenario, type OrdemRF } from "../../motor";
 import { NumberInput, TextInput, NumberField, Input, Select } from "../../components/Fields";
 import { PanelSkeleton } from "../../components/Skeletons";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 // Tipos e a forma como cada um rende: cdi = % do CDI (CDI = Selic meta − 0,10 p.p.), pre = % a.a., ipca = IPCA + % a.a.
 export const TIPOS_RF: Record<string, { idx: "cdi" | "pre" | "ipca"; padrao: number; isento: boolean; selic?: boolean }> = {
@@ -149,7 +151,7 @@ export function FixedIncomeComparator() {
       {msg && <div className="status">{msg}</div>}
 
       <h3>Produtos</h3>
-      <div className="table-wrap"><table className="w-table cards-m">
+      <Table className="cards-m">
         <thead><tr><th>Produto</th><th>Tipo</th><th>Taxa</th><th>Vencimento (anos)</th><th>Liquidez diária</th><th></th></tr></thead>
         <tbody>{cmpCfg.produtos.map(p => {
           const tp = TIPOS_RF[p.tipo] || TIPOS_RF["CDB"];
@@ -169,7 +171,7 @@ export function FixedIncomeComparator() {
             </tr>
           );
         })}</tbody>
-      </table></div>
+      </Table>
       <div className="quick" style={{ marginTop: 8 }}>
         <button type="button" onClick={() => setCmpCfg(c => ({ ...c, produtos: [...c.produtos, { id: novoId(), nome: "", tipo: "CDB", taxa: TIPOS_RF.CDB.padrao, anosVenc: c.anos }] }))}>+ Adicionar produto</button>{" "}
         <button type="button" onClick={exemplo}>Carregar exemplo</button>{" "}
@@ -177,16 +179,14 @@ export function FixedIncomeComparator() {
           onClick={usarTesouro}>Taxas do Tesouro ({isoBR(tesouro.data)})</button>}
       </div>
 
-      <div className="tiles" style={{ marginTop: 14 }}>
-        <div className="tile"><div className="k">Cenário: CDI médio</div><div className="v">{cen.selic != null ? brl(cdiDaSelic(cen.selic)) + "%" : "—"}</div>
-          <div className="s">Selic {cen.selic != null ? brl(cen.selic) + "%" : "—"} · IPCA {cen.ipca != null ? brl(cen.ipca) + "%" : "—"} a.a.</div></div>
-        <div className="tile"><div className="k">Melhor no cenário</div><div className={"v " + (melhor ? "up" : "")}>{melhor ? melhor.nome : "—"}</div>
-          <div className="s">{melhor ? `líquido ${money(melhor.liquido)} · real ${money(melhor.real)}` : "adicione produtos com vencimento"}</div></div>
-        <div className="tile"><div className="k">Valor investido</div><div className="v">{money(cmpCfg.valor)}</div><div className="s">{cmpCfg.anos} ano{anos > 1 ? "s" : ""} · {CENARIOS_RF[cmpCfg.modo]}</div></div>
-      </div>
+      <Tiles style={{ marginTop: 14 }}>
+        <Tile label="Cenário: CDI médio" value={cen.selic != null ? brl(cdiDaSelic(cen.selic)) + "%" : "—"} detail={<>Selic {cen.selic != null ? brl(cen.selic) + "%" : "—"} · IPCA {cen.ipca != null ? brl(cen.ipca) + "%" : "—"} a.a.</>} />
+        <Tile label="Melhor no cenário" value={melhor ? melhor.nome : "—"} tone={melhor ? "up" : ""} detail={melhor ? `líquido ${money(melhor.liquido)} · real ${money(melhor.real)}` : "adicione produtos com vencimento"} />
+        <Tile label="Valor investido" value={money(cmpCfg.valor)} detail={<>{cmpCfg.anos} ano{anos > 1 ? "s" : ""} · {CENARIOS_RF[cmpCfg.modo]}</>} />
+      </Tiles>
       {produtos.length && valido ? <>
         <h3>Resultado no vencimento</h3>
-        <div className="table-wrap"><table className="w-table cards-m">
+        <Table className="cards-m">
           <thead><tr><th>Produto</th><th>Taxa</th><th>Vencimento</th><th>Bruto</th><th>IR</th><th>Líquido</th><th>Real</th><th>Liquidez</th><th>Risco</th><th>Observação</th></tr></thead>
           <tbody>
             {ordenados.map(r => (
@@ -205,7 +205,7 @@ export function FixedIncomeComparator() {
                 <td colSpan={7} className="muted">vence depois do prazo: seria preciso vender antes do vencimento (marcação a mercado, ainda não disponível aqui)</td></tr>
             ))}
           </tbody>
-        </table></div>
+        </Table>
       </> : <div className="hint" style={{ marginTop: 10 }}>{produtos.length ? "" : "Adicione produtos para comparar."}</div>}
       {valor > 250000 && produtos.some(p => FGC(p.tipo)) && (
         <div className="status down">Acima de R$ 250 mil numa mesma instituição, o FGC não cobre o excedente de CDB, LCI e LCA (o limite total é de R$ 1 milhão por CPF a cada 4 anos). Divida entre bancos. Tesouro Direto não depende do FGC.</div>

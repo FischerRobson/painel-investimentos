@@ -4,8 +4,11 @@ import { brl, money } from "../../lib/formato";
 import { ErroApi, getJson } from "../../lib/api";
 import { useExchangeRates } from "../../lib/cambio";
 import { configBarras } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { PanelSkeleton } from "../../components/Skeletons";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Custos = {
   aviso?: string; fetchedAt: number; previsaoMes: number | null;
@@ -31,7 +34,7 @@ export function CostsPage() {
   const reais = (v: number | null | undefined) => dolar && v != null ? `≈ ${money(v * dolar)}` : "";
 
   let corpo;
-  if (custos.isError) corpo = <div className="panel err">{msg(custos.error, "Não consegui carregar os custos agora.")}</div>;
+  if (custos.isError) corpo = <ErrorPanel>{msg(custos.error, "Não consegui carregar os custos agora.")}</ErrorPanel>;
   else if (!custos.data) corpo = <PanelSkeleton tiles={3} grafico texto="Carregando os custos…" />;
   else {
     const c = custos.data, meses = c.meses || [], atual = meses[meses.length - 1], anterior = meses[meses.length - 2];
@@ -41,32 +44,27 @@ export function CostsPage() {
         <div className="hint">Total da conta AWS (que só tem este app), em dólar, antes de créditos. Atualiza a cada 12 h, porque cada consulta à API de custos da AWS custa US$ 0,01.</div>
         {c.aviso && <div className="offline" style={{ marginTop: 8 }}>{c.aviso}</div>}
         {atual && (
-          <div className="tiles">
-            <div className="tile"><div className="k">Este mês (até agora)</div><div className="v">{usd(atual.total)}</div><div className="s">{reais(atual.total)}</div></div>
-            <div className="tile"><div className="k">Previsão para o mês</div><div className="v">{usd(c.previsaoMes)}</div>
-              <div className="s">{c.previsaoMes != null ? reais(c.previsaoMes) : "a AWS ainda não tem dados suficientes"}</div></div>
-            <div className="tile"><div className="k">Mês passado</div><div className="v">{anterior ? usd(anterior.total) : "—"}</div><div className="s">{anterior ? reais(anterior.total) : ""}</div></div>
-          </div>
+          <Tiles>
+            <Tile label="Este mês (até agora)" value={usd(atual.total)} detail={reais(atual.total)} />
+            <Tile label="Previsão para o mês" value={usd(c.previsaoMes)} detail={c.previsaoMes != null ? reais(c.previsaoMes) : "a AWS ainda não tem dados suficientes"} />
+            <Tile label="Mês passado" value={anterior ? usd(anterior.total) : "—"} detail={anterior ? reais(anterior.total) : ""} />
+          </Tiles>
         )}
       </div>
       {meses.length > 0 && (
-        <div className="panel"><h2>Últimos meses</h2><div className="proj-box">
-          <ChartCanvas deps={[c.fetchedAt]} config={() => configBarras(meses.map(m => nomeMes(m.mes)), meses.map(m => m.total), usd, usdEixo)} />
-        </div></div>
+        <div className="panel"><h2>Últimos meses</h2><ChartBox deps={[c.fetchedAt]} config={() => configBarras(meses.map(m => nomeMes(m.mes)), meses.map(m => m.total), usd, usdEixo)} /></div>
       )}
       {atual?.servicos?.length
         ? <div className="panel"><h2>Por serviço neste mês</h2>
-            <div className="table-wrap"><table className="w-table">
+            <Table>
               <thead><tr><th>Serviço</th><th>Custo</th><th>Em reais</th><th>% do mês</th></tr></thead>
               <tbody>{atual.servicos.map(s => (
                 <tr key={s.nome}><td>{s.nome}</td><td>{usd(s.valor)}</td><td>{reais(s.valor)}</td><td>{atual.total ? brl(s.valor / atual.total * 100, 1) + "%" : "—"}</td></tr>
               ))}</tbody>
-            </table></div></div>
+            </Table></div>
         : atual && <div className="panel hint">Nenhum custo registrado neste mês até agora (tudo dentro do nível gratuito).</div>}
       {c.diario?.length ? (
-        <div className="panel"><h2>Dia a dia neste mês</h2><div className="proj-box">
-          <ChartCanvas deps={[c.fetchedAt]} config={() => configBarras(c.diario!.map(d => d.dia.slice(8, 10)), c.diario!.map(d => d.valor), usd, usdEixo)} />
-        </div></div>
+        <div className="panel"><h2>Dia a dia neste mês</h2><ChartBox deps={[c.fetchedAt]} config={() => configBarras(c.diario!.map(d => d.dia.slice(8, 10)), c.diario!.map(d => d.valor), usd, usdEixo)} /></div>
       ) : null}
       <div className="status" style={{ margin: "4px 2px 16px" }}>Dados de {hora(c.fetchedAt)}.</div>
     </>;
@@ -76,7 +74,7 @@ export function CostsPage() {
 
 function BrapiUsagePanel() {
   const uso = useQuery({ queryKey: ["brapi-uso"], queryFn: () => getJson<UsoBrapi>("/api/brapi/uso") });
-  if (uso.isError) return <div className="panel err">{msg(uso.error, "Não consegui carregar o consumo da brapi agora.")}</div>;
+  if (uso.isError) return <ErrorPanel>{msg(uso.error, "Não consegui carregar o consumo da brapi agora.")}</ErrorPanel>;
   const u = uso.data;
   if (!u) return null;
   if (!u.enabled) return <div className="panel"><h2>Consultas da brapi.dev</h2><div className="hint">Sem token da brapi configurado: as cotações vêm só do Yahoo Finance.</div></div>;
@@ -90,11 +88,11 @@ function BrapiUsagePanel() {
     <div className="panel">
       <h2>Consultas da brapi.dev</h2>
       <div className="hint">Cotações da B3. O plano {plano} permite {n(u.limite)} consultas; acima disso, as cotações passam a vir do Yahoo Finance.</div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Usadas</div><div className="v">{n(u.usado)}</div><div className="s">{brl(p, 1)}% do limite</div></div>
-        <div className="tile"><div className="k">Restantes</div><div className="v">{n(u.restante)}</div><div className="s">de {n(u.limite)}</div></div>
-        <div className="tile"><div className="k">{janela.k}</div><div className="v">{janela.v}</div><div className="s">{janela.s}</div></div>
-      </div>
+      <Tiles>
+        <Tile label="Usadas" value={n(u.usado)} detail={<>{brl(p, 1)}% do limite</>} />
+        <Tile label="Restantes" value={n(u.restante)} detail={<>de {n(u.limite)}</>} />
+        <Tile label={janela.k} value={janela.v} detail={janela.s} />
+      </Tiles>
       <div className="uso-bar" role="meter" aria-label="Consultas usadas" aria-valuemin={0} aria-valuemax={u.limite} aria-valuenow={u.usado}>
         <span className={p >= 80 ? "alto" : undefined} style={{ width: p + "%" }} />
       </div>

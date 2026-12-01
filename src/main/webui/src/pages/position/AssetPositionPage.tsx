@@ -8,11 +8,12 @@ import { hojeISO, isoBR, useHistory } from "../../lib/dados";
 import { big, money } from "../../lib/formato";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
 import { somaMeses } from "../../lib/orcamento";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { ChartSkeleton, PanelSkeleton } from "../../components/Skeletons";
 import { PortfolioError } from "../../components/PortfolioError";
 import { ativosComOperacao, NOME_CLASSE, serieDaPosicao, type Fechamento, type PontoPosicao, type Provento, type Operacao } from "../../motor";
 import { PortfolioHistory } from "../portfolio/PortfolioHistory";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const PERIODOS: { id: string; nome: string; meses: number | null }[] = [
   { id: "3", nome: "3 meses", meses: 3 }, { id: "6", nome: "6 meses", meses: 6 },
@@ -77,22 +78,20 @@ function AssetTimeline({ ativo, ops, proventos, periodo }: { ativo: string; ops:
   const ultimo = pontos[pontos.length - 1];
 
   return <>
-    <div className="tiles">
-      <div className="tile"><div className="k">Quantidade</div><div className="v">{ultimo.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 8 })}</div><div className="s">em {isoBR(ultimo.data)}</div></div>
-      <div className="tile"><div className="k">Preço médio</div><div className="v">{money(ultimo.pm)}</div><div className="s">com proventos: {money(ultimo.pmComProventos)}</div></div>
-      <div className="tile"><div className="k">Valor aplicado</div><div className="v">{money(ultimo.custo)}</div><div className="s">com proventos descontados: {money(ultimo.descontado)}</div></div>
-      <div className="tile"><div className="k">Saldo bruto</div><div className="v">{money(ultimo.saldo)}</div><div className="s">recebido em proventos: {money(ultimo.proventos)}</div></div>
-    </div>
+    <Tiles>
+      <Tile label="Quantidade" value={ultimo.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} detail={<>em {isoBR(ultimo.data)}</>} />
+      <Tile label="Preço médio" value={money(ultimo.pm)} detail={<>com proventos: {money(ultimo.pmComProventos)}</>} />
+      <Tile label="Valor aplicado" value={money(ultimo.custo)} detail={<>com proventos descontados: {money(ultimo.descontado)}</>} />
+      <Tile label="Saldo bruto" value={money(ultimo.saldo)} detail={<>recebido em proventos: {money(ultimo.proventos)}</>} />
+    </Tiles>
     <div className="legend">
       <span><i style={{ background: "var(--s1)" }} />Saldo bruto</span>
       <span><i style={{ background: "var(--s2)" }} />Valor aplicado</span>
       <span><i style={{ background: "var(--s3)" }} />Valor aplicado com desconto de proventos</span>
       <span><i style={{ background: "var(--s4)" }} />Proventos da posição</span>
     </div>
-    <div className="proj-box" style={{ height: 320 }}>
-      <ChartCanvas rotulo={`Posição de ${ativo} ao longo do tempo`} deps={[ativo, periodo, pontos.length, ultimo.data]}
+    <ChartBox style={{ height: 320 }} rotulo={`Posição de ${ativo} ao longo do tempo`} deps={[ativo, periodo, pontos.length, ultimo.data]}
         config={() => configPosicao(pontos)} />
-    </div>
     <div className="status">Saldo bruto = quantidade × fechamento do pregão (Yahoo). Valor aplicado = o que foi pago pelo custo médio das vendas.
       Cotações de até 2 anos, então o "desde o início" começa no mais antigo entre o primeiro aporte e esse limite.</div>
   </>;

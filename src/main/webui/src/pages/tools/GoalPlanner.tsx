@@ -6,6 +6,8 @@ import { brl, money } from "../../lib/formato";
 import { aporteMensal } from "../../motor";
 import { NumberField, TextField } from "../../components/Fields";
 import { PanelSkeleton } from "../../components/Skeletons";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type MesResumo = { income: number; expenses: number; areas?: Record<string, number> };
 type Orcamento = { meses: MesResumo[]; settings: { referenceIncome?: number | null } };
@@ -37,7 +39,7 @@ export function GoalPlanner() {
   const [planCfg, setPlanCfg] = usePreference<Cfg>("planejador", {});
   // "Atualizar orçamento" volta para o carregando
   if (orc.isPending || orc.isFetching) return <PanelSkeleton campos={4} tiles={3} grafico texto="Carregando o seu orçamento…" />;
-  if (orc.isError) return <div className="panel err">{orc.error.message || "Falha ao ler o orçamento."}</div>;
+  if (orc.isError) return <ErrorPanel>{orc.error.message || "Falha ao ler o orçamento."}</ErrorPanel>;
 
   const def = { nome: "Minha meta", alvo: 100000, atual: 0, meses: 60, taxa: cur ? +cur.cdi.toFixed(2) : 12 };
   const cfg = { ...def };
@@ -81,11 +83,11 @@ export function GoalPlanner() {
         </div>
       </form>
       <div className={"status " + classe} style={{ margin: "12px 0" }}>{veredito}</div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Aporte mensal necessário</div><div className="v">{aporte != null ? money(aporte) : "—"}</div><div className="s">{pctRenda != null ? brl(pctRenda, 1) + "% da renda média" : "—"}</div></div>
-        <div className="tile"><div className="k">Fatia de Metas (15% da renda)</div><div className="v">{metas != null ? money(metas) : "—"}</div><div className="s">sugestão do AUVP para objetivos de curto e médio prazo</div></div>
-        <div className="tile"><div className="k">Sobra do orçamento</div><div className="v">{med.sobra != null ? money(med.sobra) : "—"}</div><div className="s">renda média menos despesas médias</div></div>
-      </div>
+      <Tiles>
+        <Tile label="Aporte mensal necessário" value={aporte != null ? money(aporte) : "—"} detail={pctRenda != null ? brl(pctRenda, 1) + "% da renda média" : "—"} />
+        <Tile label="Fatia de Metas (15% da renda)" value={metas != null ? money(metas) : "—"} detail="sugestão do AUVP para objetivos de curto e médio prazo" />
+        <Tile label="Sobra do orçamento" value={med.sobra != null ? money(med.sobra) : "—"} detail="renda média menos despesas médias" />
+      </Tiles>
       <div className="table-wrap" style={{ marginTop: 12 }}><table className="w-table">
         <thead><tr><th>Prazo</th><th>Quando</th><th>Aporte mensal</th><th>% da renda</th></tr></thead>
         <tbody>{prazos.map(({ p, a }) => (

@@ -25,6 +25,10 @@ import { RecurringEntries, rascunhoVazio, type RascunhoRecorrente } from "./Recu
 import { Upcoming } from "./Upcoming";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Input } from "../../components/Fields";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Vista = { mes: string; dados: Mes; resumo: ResumoMes[] };
 export type Edicao = { kind: Tipo; id: string } | null;
@@ -109,7 +113,7 @@ export function BudgetPage() {
   // O Planejador (Ferramentas) usa o resumo do orçamento: ao sair daqui ele busca de novo
   useEffect(() => () => { void gravacaoMes.descarregar(); void qc.invalidateQueries({ queryKey: ["planejador-orcamento"] }); }, []);
 
-  if (erro) return <><BudgetTabs /><div className="panel err">{erro}</div></>;
+  if (erro) return <><BudgetTabs /><ErrorPanel>{erro}</ErrorPanel></>;
   if (!vista || !metas) return <><BudgetTabs /><PanelSkeleton tiles={4} grafico linhas={6} texto="Carregando o orçamento…" /></>;
   const { dados } = vista;
 
@@ -209,16 +213,13 @@ export function BudgetPage() {
           {!atual && <button type="button" onClick={() => void irParaMes(mesDe(new Date()))}>Mês atual</button>}
         </div>
       </div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Entradas</div><div className="v">{money(t.income)}</div><div className="s">{contagem(dados.incomes.length)}</div></div>
-        <div className="tile"><div className="k">Saídas</div><div className="v">{money(t.expenses)}</div>
-          <div className="s">{contagem(dados.expenses.length)}{ref.income ? ` · ${brl(t.expenses / ref.income * 100, 1)}% da renda${refNote}` : ""}</div></div>
-        <div className="tile"><div className="k">Saldo</div><div className={"v " + signCls(saldo)}>{money(saldo)}</div><div className="s">{saldo >= 0 ? "sobrou no mês" : "faltou no mês"}</div></div>
-        {inv.itens.length > 0 && <div className="tile"><div className="k">Investido</div><div className="v">{money(inv.liquido)}</div>
-          <div className="s">aportes − resgates · <Link to="/operacoes">ver operações</Link></div></div>}
-        {noVR && <div className="tile"><div className="k">Pago com VR</div><div className="v">{money(gastoVR)}</div>
-          <div className="s">fora das metas · <Link to="/orcamento/vr">ver VR</Link></div></div>}
-      </div>
+      <Tiles>
+        <Tile label="Entradas" value={money(t.income)} detail={contagem(dados.incomes.length)} />
+        <Tile label="Saídas" value={money(t.expenses)} detail={<>{contagem(dados.expenses.length)}{ref.income ? ` · ${brl(t.expenses / ref.income * 100, 1)}% da renda${refNote}` : ""}</>} />
+        <Tile label="Saldo" value={money(saldo)} tone={signCls(saldo)} detail={saldo >= 0 ? "sobrou no mês" : "faltou no mês"} />
+        {inv.itens.length > 0 && <Tile label="Investido" value={money(inv.liquido)} detail={<>aportes − resgates · <Link to="/operacoes">ver operações</Link></>} />}
+        {noVR && <Tile label="Pago com VR" value={money(gastoVR)} detail={<>fora das metas · <Link to="/orcamento/vr">ver VR</Link></>} />}
+      </Tiles>
     </div>
 
     {avisos.length > 0 && <div className="panel">
@@ -283,7 +284,7 @@ export function BudgetPage() {
         <span>{inv.itens.length === 1 ? "1 operação" : `${inv.itens.length} operações`}</span>
         <span>Aportes <strong>{money(inv.aportes)}</strong> · Resgates <strong>{money(inv.resgates)}</strong></span>
       </div>
-      <div className="table-wrap"><table className="w-table b-table">
+      <Table className="b-table">
         <thead><tr><th>Data</th><th>Operação</th><th>Valor</th></tr></thead>
         <tbody>{inv.itens.map(o => {
           const entrou = o.tipo === "venda" || o.tipo === "resgate";
@@ -295,13 +296,13 @@ export function BudgetPage() {
             </tr>
           );
         })}</tbody>
-      </table></div>
+      </Table>
     </div>}
 
     {temHistorico && <div className="panel">
       <h2>Últimos 12 meses</h2>
       <div className="legend"><span><i style={{ background: "var(--s3)" }} />Entradas</span><span><i style={{ background: "var(--s2)" }} />Saídas</span></div>
-      <div className="proj-box"><ChartCanvas deps={[JSON.stringify(serie)]} config={() => configHistorico(serie)} /></div>
+      <ChartBox deps={[JSON.stringify(serie)]} config={() => configHistorico(serie)} />
     </div>}
 
     {recorrentes && <Upcoming doc={recorrentes} />}

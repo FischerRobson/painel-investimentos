@@ -13,6 +13,8 @@ import { ChartCanvas } from "../../components/ChartCanvas";
 import { PortfolioError } from "../../components/PortfolioError";
 import { CardsSkeleton, PanelSkeleton } from "../../components/Skeletons";
 import { Input, Select } from "../../components/Fields";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const PERIODOS: [number, string][] = [[30, "30 dias"], [180, "6 meses"], [360, "1 ano"]];
 
@@ -25,7 +27,7 @@ export function CurrenciesPage() {
 
   if (carteira.erro) return <PortfolioError msg={carteira.erro} />;
   const fx = cambio.data;
-  if (!fx && cambio.isError) return <div className="panel err">{erroCambio(cambio.error)}</div>;
+  if (!fx && cambio.isError) return <ErrorPanel>{erroCambio(cambio.error)}</ErrorPanel>;
   if (!fx || !carteira.doc) return <><PanelSkeleton tiles={1} texto="Carregando as cotações…" /><CardsSkeleton n={4} /></>;
 
   const moedas = carteira.doc.moedas ?? [];
@@ -45,13 +47,9 @@ export function CurrenciesPage() {
           {PERIODOS.map(([d, l]) => <button key={d} className={dias === d ? "on" : undefined} onClick={() => setDias(d)}>{l}</button>)}
         </div>
       </div>
-      <div className="tiles">
-        <div className="tile">
-          <div className="k">Você tem em moedas estrangeiras</div>
-          <div className="v">{money(total)}</div>
-          <div className="s">{moedas.filter(m => m.q).map(m => moneyC(m.q, m.c)).join(" · ") || "nenhum valor informado ainda"}</div>
-        </div>
-      </div>
+      <Tiles>
+        <Tile label="Você tem em moedas estrangeiras" value={money(total)} detail={moedas.filter(m => m.q).map(m => moneyC(m.q, m.c)).join(" · ") || "nenhum valor informado ainda"} />
+      </Tiles>
     </div>
     <div className="grid">
       {FX_CODES.map((c, i) => <CurrencyCard key={c} c={c} i={i} fx={fx} tenho={tenho(c)} semHistorico={tenho(c) > 0 && !comOps.has(c)} />)}

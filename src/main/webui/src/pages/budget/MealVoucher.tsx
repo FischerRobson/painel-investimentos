@@ -11,10 +11,14 @@ import {
   ajusteParaSaldo, creditoPendente, efeito, extrato, resumoMensal, ritmoDoMes, saldo,
   type ContaVR, type MovimentoVR, type ResumoMesVR, type TipoMovimento,
 } from "../../motor";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { BudgetTabs } from "./BudgetTabs";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Input, Field } from "../../components/Fields";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { ErrorPanel } from "../../components/ui/ErrorPanel";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const TIPOS: [TipoMovimento, string][] = [["gasto", "Gasto"], ["credito", "Crédito"], ["estorno", "Estorno"], ["ajuste", "Ajuste"]];
 const CATEGORIAS = ["Restaurante", "Mercado", "Padaria", "Delivery", "Lanche", "Outro"];
@@ -28,7 +32,7 @@ export function MealVoucher() {
   useQuery({ queryKey: ["vr"], queryFn: () => vrStore.carregar().then(() => true), staleTime: Infinity });
   const [contaId, setContaId] = useState<string | null>(null);
 
-  if (erro) return <><BudgetTabs /><div className="panel err">Não consegui carregar o VR ({erro}). Recarregue a página em instantes.</div></>;
+  if (erro) return <><BudgetTabs /><ErrorPanel>Não consegui carregar o VR ({erro}). Recarregue a página em instantes.</ErrorPanel></>;
   if (!doc) return <><BudgetTabs /><PanelSkeleton tiles={3} linhas={4} texto="Carregando o VR…" /></>;
   if (!doc.contas.length) return <><BudgetTabs /><NewAccountForm primeira /></>;
   const conta = doc.contas.find(c => c.id === contaId) ?? doc.contas[0];
@@ -74,14 +78,11 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
         {contas.length > 1 && <div className="seg" role="group" aria-label="Cartão">
           {contas.map(c => <button key={c.id} className={c.id === conta.id ? "on" : undefined} onClick={() => onConta(c.id)}>{c.nome}</button>)}</div>}
       </div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Saldo atual</div><div className="v">{money(atual)}</div>
-          <div className="s">{fechados.length ? `gasto médio de ${money(media(fechados))} por mês` : `desde ${isoBR(conta.dataInicio)}`}</div></div>
-        <div className="tile"><div className="k">Neste mês</div><div className={"v " + signCls(ritmo.sobra)}>{sinal(ritmo.sobra)}{money(Math.abs(ritmo.sobra))}</div>
-          <div className="s">entrou {money(ritmo.entrou)} · gastou {money(ritmo.gastou)}</div></div>
-        {ritmo.porDia != null && <div className="tile"><div className="k">Por dia até {isoBR(ritmo.proximo)}</div><div className="v">{money(ritmo.porDia)}</div>
-          <div className="s">{ritmo.dias} {ritmo.dias === 1 ? "dia" : "dias"}, sem mexer no saldo dos meses anteriores</div></div>}
-      </div>
+      <Tiles>
+        <Tile label="Saldo atual" value={money(atual)} detail={fechados.length ? `gasto médio de ${money(media(fechados))} por mês` : `desde ${isoBR(conta.dataInicio)}`} />
+        <Tile label="Neste mês" value={<>{sinal(ritmo.sobra)}{money(Math.abs(ritmo.sobra))}</>} tone={signCls(ritmo.sobra)} detail={<>entrou {money(ritmo.entrou)} · gastou {money(ritmo.gastou)}</>} />
+        {ritmo.porDia != null && <Tile label={<>Por dia até {isoBR(ritmo.proximo)}</>} value={money(ritmo.porDia)} detail={<>{ritmo.dias} {ritmo.dias === 1 ? "dia" : "dias"}, sem mexer no saldo dos meses anteriores</>} />}
+      </Tiles>
       {pendente && conta.creditoMensal && (
         <div className="vr-pendente" role="status">
           <span>O crédito de {tituloMes(pendente.slice(0, 7)).toLowerCase()} ({money(conta.creditoMensal)}, dia {Number(pendente.slice(8))}) ainda não foi lançado.</span>
@@ -105,7 +106,7 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
         </div>
       </div>
       <div className="b-list-bar"><span>Saldo no início do mês: <strong>{money(ext.inicial)}</strong></span><span>No fim: <strong>{money(ext.final)}</strong></span></div>
-      {ext.linhas.length ? <div className="table-wrap"><table className="w-table b-table">
+      {ext.linhas.length ? <Table className="b-table">
         <thead><tr><th>Data</th><th>Descrição</th><th className="b-left">Categoria</th><th>Valor</th><th>Saldo</th><th></th></tr></thead>
         <tbody>{[...ext.linhas].reverse().map(l => (
           <tr key={l.id} className={editando?.id === l.id ? "editing" : undefined}>
@@ -115,12 +116,12 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
             <td><SignedValue v={efeito(l)} /></td>
             <td>{money(l.saldo)}</td>
             <td style={{ whiteSpace: "nowrap" }}>
-              <button className="x" title="Editar" aria-label={`Editar ${l.descricao ?? l.tipo}`} onClick={() => setEditando(l)}>✎</button>
-              <button className="x" title="Remover" aria-label={`Remover ${l.descricao ?? l.tipo}`} onClick={() => remover(l)}>×</button>
+              <IconButton title="Editar" aria-label={`Editar ${l.descricao ?? l.tipo}`} onClick={() => setEditando(l)}>✎</IconButton>
+              <IconButton title="Remover" aria-label={`Remover ${l.descricao ?? l.tipo}`} onClick={() => remover(l)}>×</IconButton>
             </td>
           </tr>
         ))}</tbody>
-      </table></div> : <div className="hint" style={{ marginTop: 8 }}>Nenhum lançamento em {tituloMes(mes).toLowerCase()}.</div>}
+      </Table> : <div className="hint" style={{ marginTop: 8 }}>Nenhum lançamento em {tituloMes(mes).toLowerCase()}.</div>}
       <h3>{editando ? "Editar lançamento" : "Novo lançamento"}</h3>
       <MovementForm key={editando?.id ?? "novo"} conta={conta} editando={editando} categorias={[...new Set([...CATEGORIAS, ...ms.map(m => m.categoria).filter((c): c is string => !!c)])]}
         onSalvar={m => { lancar(m); setEditando(null); }} onCancelar={() => setEditando(null)} />
@@ -129,14 +130,14 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
     {ultimos.length > 1 && <div className="panel">
       <h2>Últimos meses</h2>
       <div className="legend"><span><i style={{ background: "var(--s3)" }} />Créditos</span><span><i style={{ background: "var(--s2)" }} />Gastos</span><span><i style={{ background: "var(--s1)" }} />Saldo no fim do mês</span></div>
-      <div className="proj-box"><ChartCanvas deps={[JSON.stringify(ultimos)]} config={() => configMeses(ultimos)} rotulo="Créditos, gastos e saldo por mês" /></div>
-      <div className="table-wrap"><table className="w-table">
+      <ChartBox deps={[JSON.stringify(ultimos)]} config={() => configMeses(ultimos)} rotulo="Créditos, gastos e saldo por mês" />
+      <Table>
         <thead><tr><th>Mês</th><th>Créditos</th><th>Gastos</th><th>Estornos e ajustes</th><th>Sobrou</th><th>Saldo</th></tr></thead>
         <tbody>{[...ultimos].reverse().map(r => (
           <tr key={r.mes}><td>{tituloMes(r.mes)}</td><td>{money(r.creditos)}</td><td>{money(r.gastos)}</td><td><SignedValue v={r.estornos + r.ajustes} /></td>
             <td><SignedValue v={r.creditos + r.estornos + r.ajustes - r.gastos} /></td><td>{money(r.saldo)}</td></tr>
         ))}</tbody>
-      </table></div>
+      </Table>
     </div>}
 
     <AccountSettings conta={conta} />

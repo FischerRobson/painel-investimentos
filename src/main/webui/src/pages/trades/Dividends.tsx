@@ -4,6 +4,9 @@ import { hojeISO, isoBR } from "../../lib/dados";
 import { operacoesStore, novoIdOp } from "../../lib/operacoes";
 import { sugerirProventos, type Operacao, type Provento, type TipoProvento } from "../../motor";
 import { Input, Select, Field } from "../../components/Fields";
+import { IconButton } from "../../components/ui/IconButton";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 const NOME: Record<TipoProvento, string> = { dividendo: "Dividendo", jcp: "JCP", rendimento: "Rendimento (FII)", outro: "Outro" };
 
@@ -33,22 +36,22 @@ export function Dividends({ operacoes, proventos, historico }: {
         <div><h2>Proventos recebidos</h2><div className="hint" style={{ margin: 0 }}>O que caiu na conta: entra na declaração e na rentabilidade. Confira os valores com o extrato da corretora.</div></div>
         <Field inline rotulo="Ano"><Select value={ano} onChange={e => setAno(+e.target.value)} aria-label="Ano dos proventos">{anos.map(a => <option key={a}>{a}</option>)}</Select></Field>
       </div>
-      <div className="tiles">
-        <div className="tile"><div className="k">Total em {ano}</div><div className="v">{money(total())}</div><div className="s">{doAno.length} pagamentos</div></div>
-        <div className="tile"><div className="k">Dividendos e FIIs</div><div className="v">{money(total("dividendo") + total("rendimento"))}</div><div className="s">isentos</div></div>
-        <div className="tile"><div className="k">JCP</div><div className="v">{money(total("jcp"))}</div><div className="s">líquido (15% retido na fonte)</div></div>
-      </div>
+      <Tiles>
+        <Tile label={<>Total em {ano}</>} value={money(total())} detail={<>{doAno.length} pagamentos</>} />
+        <Tile label="Dividendos e FIIs" value={money(total("dividendo") + total("rendimento"))} detail="isentos" />
+        <Tile label="JCP" value={money(total("jcp"))} detail="líquido (15% retido na fonte)" />
+      </Tiles>
 
       {sugestoes.length > 0 && <>
         <h3>Sugestões a partir do histórico de pagamentos</h3>
         <div className="hint">Valor por ação × a quantidade que você tinha na véspera da data-ex. O Yahoo não separa JCP de dividendo: ajuste depois se precisar.</div>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th>Data-ex</th><th>Ativo</th><th>Tipo</th><th>Valor</th><th></th></tr></thead>
           <tbody>{sugestoes.slice(0, 12).map(s => (
             <tr key={s.id}><td>{isoBR(s.data)}</td><td><span className="tk">{s.ativo}</span></td><td>{NOME[s.tipo]}</td><td>{money(s.valor)}</td>
               <td><button type="button" className="link" onClick={() => aceitar(s)}>Adicionar</button></td></tr>
           ))}</tbody>
-        </table></div>
+        </Table>
         {sugestoes.length > 12 && <div className="status">Mais {sugestoes.length - 12} sugestões aparecem conforme você adiciona estas.</div>}
       </>}
 
@@ -66,7 +69,7 @@ export function Dividends({ operacoes, proventos, historico }: {
         <thead><tr><th>Data</th><th>Ativo</th><th>Tipo</th><th>Valor</th><th>IR retido</th><th></th></tr></thead>
         <tbody>{doAno.map(p => (
           <tr key={p.id}><td>{isoBR(p.data)}</td><td><span className="tk">{p.ativo}</span></td><td>{NOME[p.tipo]}</td><td>{money(p.valor)}</td><td>{p.irRetido ? money(p.irRetido) : "—"}</td>
-            <td><button className="x" title="Remover" aria-label={`Remover provento de ${p.ativo}`} onClick={() => remover(p)}>×</button></td></tr>
+            <td><IconButton title="Remover" aria-label={`Remover provento de ${p.ativo}`} onClick={() => remover(p)}>×</IconButton></td></tr>
         ))}</tbody>
       </table></div> : <div className="hint" style={{ marginTop: 8 }}>Nenhum provento lançado em {ano}.</div>}
     </div>

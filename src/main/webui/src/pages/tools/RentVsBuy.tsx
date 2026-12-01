@@ -3,9 +3,11 @@ import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money } from "../../lib/formato";
 import { nominalParaReal, REGRA_ALUGUEL, simulaMoradia, type CfgMoradia } from "../../motor";
 import { configLinha, css } from "../../lib/graficos";
-import { ChartCanvas } from "../../components/ChartCanvas";
 import { Legend, NumberField, Select } from "../../components/Fields";
 import { PortfolioError } from "../../components/PortfolioError";
+import { ChartBox } from "../../components/ui/ChartBox";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 // Rendimento padrão de longo prazo: o CDI de hoje não vale por 30 anos
 const JURO_REAL_PADRAO = 5;
@@ -61,28 +63,23 @@ export function RentVsBuy() {
             : `Em ${c.anos} anos, ${s.vencedor === "comprar" ? "comprar" : "alugar e investir"} deixa você com ${money(Math.abs(s.fim.comprar - s.fim.alugar))} a mais (${money(Math.abs(s.fim.comprar - s.fim.alugar) / Math.pow(1 + ipca / 100, c.anos))} em reais de hoje, com o IPCA atual).`}
           {s.vencedor === "comprar" && s.virada != null && s.virada > 1 && ` Comprar passa à frente depois de ${fmtPrazo(s.virada)}.`}
         </div>
-        <div className="tiles">
-          <div className="tile"><div className="k">Aluguel ÷ valor do imóvel</div><div className="v">{brl(s.razaoAluguel * 100, 2)}% ao mês</div>
-            <div className="s">{s.razaoAluguel < REGRA_ALUGUEL ? "abaixo de 0,5%: pela regra do AUVP, o aluguel está barato" : "0,5% ou mais: pela regra do AUVP, o aluguel não está barato"}</div></div>
-          <div className="tile"><div className="k">Aluguel de equilíbrio</div><div className="v">{s.equilibrio != null ? money(s.equilibrio) : "—"}</div>
-            <div className="s">{s.equilibrio != null ? "abaixo disso, alugar ganha com estas premissas" : "nenhum aluguel até 5% do imóvel por mês muda o resultado"}</div></div>
-          <div className="tile"><div className="k">CET do financiamento</div><div className="v">{s.cet != null ? brl(s.cet, 2) + "% a.a." : "—"}</div><div className="s">juros, seguros e tarifas ({brl(c.juros, 2)}% só de juros)</div></div>
-          <div className="tile"><div className="k">Primeira prestação</div><div className="v">{s.tabela.length ? money(s.tabela[0].prestacao + c.seguros) : "—"}</div>
-            <div className="s">{s.tabela.length ? `última ${money(s.tabela[s.tabela.length - 1].prestacao + c.seguros)} · juros no total ${money(s.totalJuros)}` : "sem financiamento"}</div></div>
-        </div>
+        <Tiles>
+          <Tile label="Aluguel ÷ valor do imóvel" value={<>{brl(s.razaoAluguel * 100, 2)}% ao mês</>} detail={s.razaoAluguel < REGRA_ALUGUEL ? "abaixo de 0,5%: pela regra do AUVP, o aluguel está barato" : "0,5% ou mais: pela regra do AUVP, o aluguel não está barato"} />
+          <Tile label="Aluguel de equilíbrio" value={s.equilibrio != null ? money(s.equilibrio) : "—"} detail={s.equilibrio != null ? "abaixo disso, alugar ganha com estas premissas" : "nenhum aluguel até 5% do imóvel por mês muda o resultado"} />
+          <Tile label="CET do financiamento" value={s.cet != null ? brl(s.cet, 2) + "% a.a." : "—"} detail={<>juros, seguros e tarifas ({brl(c.juros, 2)}% só de juros)</>} />
+          <Tile label="Primeira prestação" value={s.tabela.length ? money(s.tabela[0].prestacao + c.seguros) : "—"} detail={s.tabela.length ? `última ${money(s.tabela[s.tabela.length - 1].prestacao + c.seguros)} · juros no total ${money(s.totalJuros)}` : "sem financiamento"} />
+        </Tiles>
         <Legend itens={[["Comprar: imóvel − dívida + investimentos", css("--s1")], ["Alugar e investir", css("--s2")]]} />
-        <div className="proj-box">
-          <ChartCanvas rotulo="Patrimônio comprando e alugando" deps={[JSON.stringify(c)]} config={canvas => configLinha(canvas, [
+        <ChartBox rotulo="Patrimônio comprando e alugando" deps={[JSON.stringify(c)]} config={canvas => configLinha(canvas, [
             { label: "Comprar", color: css("--s1"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.comprar })) },
             { label: "Alugar", color: css("--s2"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.alugar })) },
           ], { fmtY: v => "R$ " + big(v), fmtTip: v => money(v), height: 230, fill: false })} />
-        </div>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th>Prazo</th><th>Imóvel</th><th>Dívida</th><th>Patrimônio comprando</th><th>Patrimônio alugando</th></tr></thead>
           <tbody>{marcos.map(a => { const x = s.pontos[Math.round(a * 12)]; return x && (
             <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{money(x.imovel)}</td><td>{money(x.saldoDevedor)}</td><td><b>{money(x.comprar)}</b></td><td><b>{money(x.alugar)}</b></td></tr>
           ); })}</tbody>
-        </table></div>
+        </Table>
         <div className="status">Estimativa com taxas constantes. Não entram a correção do saldo devedor (TR ou IPCA), FGTS, amortização antecipada, nem corretagem e IR na venda do imóvel. Investimentos já líquidos de IR.
           {" "}A decisão também depende de prazo, localização e do quanto você quer ter a casa própria.</div>
       </>}

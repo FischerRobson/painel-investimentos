@@ -7,6 +7,8 @@ import { addDays, cdiDaSelic, diasCorridos, fatorIpcaPeriodo, marcacao, tesouroM
 import { NumberField, TextField, Select } from "../../components/Fields";
 import { CENARIOS_RF, TAXA_TXT } from "./FixedIncomeComparator";
 import { PanelSkeleton } from "../../components/Skeletons";
+import { Table } from "../../components/ui/Table";
+import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type Cfg = {
   tipo: "Tesouro IPCA+" | "Tesouro Prefixado"; qtd: number | null; pu: number | null; taxa: number | null;
@@ -104,28 +106,26 @@ export function MarkToMarket() {
       </form>
 
       {valido ? <>
-        <div className="tiles" style={{ marginTop: 14 }}>
-          <div className="tile"><div className="k">Valor na curva (teórico)</div><div className="v">{money(r.valorTeorico)}</div><div className="s">PU {money(r.puTeorico)} à taxa contratada</div></div>
-          <div className="tile"><div className="k">Valor de mercado (bruto)</div><div className="v">{money(r.valorMercado)}</div><div className="s">PU {money(r.puMercado)} com taxa de {taxaTxt(taxaMerc)}</div></div>
-          <div className="tile"><div className="k">Lucro ou prejuízo bruto</div><div className={"v " + (r.lucroBruto >= 0 ? "up" : "down")}>{r.lucroBruto >= 0 ? "+" : ""}{money(r.lucroBruto)}</div><div className="s">em relação ao que você pagou ({money(qtd * pu)})</div></div>
-          <div className="tile"><div className="k">Líquido se vender hoje</div><div className="v">{money(r.liqVenda)}</div><div className="s">IR estimado {money(r.irVenda)} · sem custódia</div></div>
-          <div className="tile"><div className="k">Ganho já antecipado</div>
-            <div className={"v " + (r.ganhoAntecipado != null && r.ganhoAntecipado >= 0.8 ? "up" : "")}>{r.ganhoAntecipado != null ? brl(Math.max(0, r.ganhoAntecipado) * 100, 0) + "%" : "—"}</div>
-            <div className="s">{r.ganhoAntecipado != null && r.ganhoAntecipado >= 0.8 ? "do ganho até o vencimento: pela regra do AUVP (80% a 90%), já vale considerar vender" : "do ganho até o vencimento que a venda de hoje entrega (AUVP: venda a partir de 80% a 90%)"}</div></div>
-        </div>
+        <Tiles style={{ marginTop: 14 }}>
+          <Tile label="Valor na curva (teórico)" value={money(r.valorTeorico)} detail={<>PU {money(r.puTeorico)} à taxa contratada</>} />
+          <Tile label="Valor de mercado (bruto)" value={money(r.valorMercado)} detail={<>PU {money(r.puMercado)} com taxa de {taxaTxt(taxaMerc)}</>} />
+          <Tile label="Lucro ou prejuízo bruto" value={<>{r.lucroBruto >= 0 ? "+" : ""}{money(r.lucroBruto)}</>} tone={r.lucroBruto >= 0 ? "up" : "down"} detail={<>em relação ao que você pagou ({money(qtd * pu)})</>} />
+          <Tile label="Líquido se vender hoje" value={money(r.liqVenda)} detail={<>IR estimado {money(r.irVenda)} · sem custódia</>} />
+          <Tile label="Ganho já antecipado" value={r.ganhoAntecipado != null ? brl(Math.max(0, r.ganhoAntecipado) * 100, 0) + "%" : "—"} tone={r.ganhoAntecipado != null && r.ganhoAntecipado >= 0.8 ? "up" : ""} detail={r.ganhoAntecipado != null && r.ganhoAntecipado >= 0.8 ? "do ganho até o vencimento: pela regra do AUVP (80% a 90%), já vale considerar vender" : "do ganho até o vencimento que a venda de hoje entrega (AUVP: venda a partir de 80% a 90%)"} />
+        </Tiles>
 
         <h3>Vender agora ou manter até o vencimento</h3>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th>Caminho</th><th>Líquido no vencimento ({isoBR(mkCfg.dataVenc)})</th></tr></thead>
           <tbody>
             <tr className={r.diferenca > 0 ? "on-row" : ""}><td><b>A.</b> Vender hoje e reaplicar a {brl(reinv)}% do CDI</td><td>{money(r.vendaReaplicada)}</td></tr>
             <tr className={r.diferenca <= 0 ? "on-row" : ""}><td><b>B.</b> Manter o título até o vencimento</td><td>{money(r.liqVenc)}</td></tr>
           </tbody>
-        </table></div>
+        </Table>
         <div className="hint" style={{ marginTop: 8 }}><b>{melhor}</b> rende {money(Math.abs(r.diferenca))} a mais neste cenário. Isso depende de a reaplicação render {brl(r.taxaReinv)}% a.a. e de {ipca ? "a inflação" : "os juros"} seguir o cenário escolhido.</div>
 
         <h3>Se a taxa de mercado mudar</h3>
-        <div className="table-wrap"><table className="w-table">
+        <Table>
           <thead><tr><th>Taxa de mercado</th><th>Preço por título</th><th>Vender e reaplicar</th><th>Manter</th><th>Diferença</th></tr></thead>
           <tbody>{sens.map(({ t: tx, x }) => x && (
             <tr key={tx} className={Math.abs(tx - taxaMerc) < 1e-9 ? "on-row" : ""}>
@@ -135,7 +135,7 @@ export function MarkToMarket() {
               <td className={signCls(x.diferenca)}>{x.diferenca >= 0 ? "+" : "−"}{money(Math.abs(x.diferenca))}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </Table>
       </> : <div className="hint" style={{ marginTop: 10 }}>{!qtd || !pu ? "Informe quantidade e preço de compra." : "Confira as datas: a análise tem que ficar entre a compra e o vencimento."}</div>}
 
       <div className="status">Estimativa: o preço é calculado aqui, não é o PU do Tesouro Direto (a taxa do Tesouro, quando usada, é a do último dia publicado, com alguns dias de atraso). {cen.semFocus ? "Sem as expectativas do Focus agora: cenário com o último dado realizado. " : ""}Não considera os cupons semestrais do IPCA+ (NTN-B) nem os do prefixado com juros (NTN-F); a custódia da B3 fica de fora; o IR segue a tabela regressiva pelo tempo de cada operação; na reaplicação, o CDI é a Selic meta menos 0,10 ponto; a correção do IPCA é mensal. Conheça o conceito em <Link to="/glossario#marcacao-a-mercado">marcação a mercado</Link>.</div>
