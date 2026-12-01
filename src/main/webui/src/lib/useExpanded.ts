@@ -1,4 +1,3 @@
-// Booleano guardado no localStorage ("1"/"0"): acordeões abertos ou fechados
 import { useState } from "react";
 import { store } from "./store";
 

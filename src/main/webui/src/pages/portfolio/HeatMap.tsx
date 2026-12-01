@@ -1,5 +1,4 @@
-// Mapa da carteira: um retângulo por ativo, com o tamanho pelo valor de hoje e a cor pela variação dos últimos 30 dias.
-// O número com sinal vai junto, para a leitura não depender da cor. Bens ficam de fora.
+// O número com sinal acompanha a cor, para a leitura não depender dela. Bens ficam de fora.
 import { useEffect, useRef, useState } from "react";
 import { brl, money, pct, signCls } from "../../lib/formato";
 import { treemap } from "../../lib/treemap";

@@ -52,7 +52,6 @@ export async function exportarBackup(historico: Record<string, unknown>): Promis
     app: "painel-acoes", versao: 1, exportadoEm: new Date().toISOString(),
     acoesFiis: doc.acoesFiis ?? [], cripto: doc.cripto ?? [], rendaFixa: doc.rendaFixa ?? [], moedas: doc.moedas ?? [], bens: doc.bens ?? [],
     historico, listaPainel, operacoes: doc.operacoes ?? [], proventos: doc.proventos ?? [],
-    // todas as preferências guardadas na carteira
     preferencias: { ...prefs, listaPainel }, budget, posicoes, preferenciasNavegador: preferenciasDoNavegador(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });

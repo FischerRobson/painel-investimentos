@@ -1,6 +1,3 @@
-// Operações: compras, vendas e eventos de ações, FIIs, ETFs, BDRs, exterior e cripto, e o histórico de tudo o que mudou a
-// carteira (também aplicações e resgates de renda fixa e compras e vendas de moedas). Daqui saem o preço médio, o lucro
-// realizado, o imposto de renda mensal, os proventos e a declaração anual (contas em motor/operacoes.ts).
 // Operação lançada não se edita nem se apaga: estornar deixa as duas no histórico. Ativos que já estavam na carteira
 // antes das operações pedem um saldo inicial (data e preço médio).
 import { useState } from "react";

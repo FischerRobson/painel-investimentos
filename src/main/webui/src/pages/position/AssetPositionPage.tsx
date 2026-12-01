@@ -1,6 +1,3 @@
-// Posição: cada ativo da carteira com a linha do tempo desde o primeiro aporte (quantidade, valor aplicado, saldo bruto pelo
-// fechamento de cada pregão, proventos e preço médio), e a evolução do patrimônio no fim da página. Contas em motor/posicao.ts;
-// as cotações vêm de /api/precos (Yahoo, dois anos).
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";

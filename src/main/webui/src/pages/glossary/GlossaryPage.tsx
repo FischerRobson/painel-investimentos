@@ -68,7 +68,6 @@ function GlossaryContent({ g, termos }: { g: Glossario; termos: TermoIndexado[] 
     document.getElementById("g-" + alvo)?.scrollIntoView?.({ behavior: reduzido ? "auto" : "smooth", block: "start" });
   }, [alvo, cat, busca]);
 
-  // "/" leva para a busca
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? "")) return;

@@ -1,5 +1,3 @@
-// Saúde da carteira: junta a composição, as cotações com fundamentos, as operações e o orçamento e devolve o que a página mostra.
-// Função pura (calcularSaude); a página busca os dados.
 import {
   analisaAcao, analisaFii, avaliaFluxos, CLASSES_META, custoDeVender, distribuicao, escolheAtivos, fgc, fluxosDoAtivo, MESES_RESERVA_PADRAO,
   BANDA_PADRAO, METAS_PADRAO, notaConcentracao, notaGeral, notaLinear, notaMetas, planoAporte, precoGraham, processar, reserva, sinaisDoAtivo, sinaisRF,
@@ -52,7 +50,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
   const vendasAcoesMes = realizados.filter(r => r.classe === "acao" && !r.dayTrade && mesDaData(r.data) === mes).reduce((s, r) => s + r.venda, 0);
   const anteriores = (t: string) => Object.keys(prefs.hist).filter(m => m < mes).sort().reverse().map(m => prefs.hist[m].ativos[t]).filter((n): n is number => n != null);
 
-  // Fundamentos de um ticker (da carteira ou da lista de candidatos)
   const analisa = (t: string) => {
     const it = itens[t], f = it?.fund;
     if (!f) return null;
@@ -61,7 +58,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
   const classeDe = (t: string, padrao: Classe): Classe => posicoes[t]?.classe ?? padrao;
   const GRAVES = ["dy", "ffo", "pvp", "nota"];
 
-  // ---------- Ativos de renda variável e cripto ----------
   const ativos: LinhaAtivo[] = [];
   const vendaveis: Vendavel[] = [];
   for (const r of [...comp.rv, ...comp.cr]) {
@@ -88,7 +84,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
     ativos.push({ ticker: r.t, nome: it?.name ?? r.t, kind, valor: r.value, peso: peso(r.value), nota, cobertura: a?.cobertura ?? null, av, semOperacoes: !temOps, incompleto, sinais, liquidoVenda: venda?.liquido ?? null });
   }
 
-  // ---------- Renda fixa ----------
   for (const t of comp.rf) {
     if (!t.calc) continue;
     const valor = t.calc.liquido;
@@ -104,7 +99,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
     ativos.push({ ticker: t.nome, nome: t.nome, kind: "rf", valor, peso: peso(valor), nota: null, cobertura: null, av, semOperacoes: false, incompleto: false, sinais, liquidoVenda: valor });
   }
 
-  // ---------- Concentração ----------
   const rv = ativos.filter(a => a.kind === "acao" || a.kind === "fii" || a.kind === "exterior" || a.kind === "cripto");
   const maiorAtivo = Math.max(0, ...rv.map(a => a.peso));
   const porSetor = new Map<string, number>();
@@ -114,7 +108,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
   }
   const [setorMax, maiorSetor] = [...porSetor.entries()].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
 
-  // ---------- Reserva, FGC, vencimentos, qualidade ----------
   const liquidez = comp.rf.filter(t => t.calc && contaNaReserva(t, hoje)).reduce((s, t) => s + t.calc!.liquido, 0);
   const res = { ...reserva(liquidez, custoFixo ?? 0, prefs.meses), liquidez, meses: prefs.meses };
   const fg = fgc(comp.rf.filter(t => t.calc).map(t => ({ instituicao: t.instituicao, tipo: t.tipo, valor: t.calc!.liquido })));
@@ -160,7 +153,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
   ];
   const geral = notaGeral(subs);
 
-  // ---------- Candidatos (carteira + lista do usuário) e trocas ----------
   const tem = new Set(ativos.map(a => a.ticker));
   const tickers = [...new Set([...ativos.filter(a => a.kind === "acao" || a.kind === "fii").map(a => a.ticker), ...prefs.candidatos.split(/[\s,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean)])];
   const analisados = tickers.flatMap(t => {
@@ -180,7 +172,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
   });
   const trocas = sugerirTrocas(analisados, vendasAcoesMes);
 
-  // ---------- Onde aportar ----------
   const valorAporte = Number(prefs.aporte.replace(",", "."));
   let aporte: Saude["aporte"] = null;
   if (valorAporte > 0 && total >= 0) {
@@ -197,7 +188,6 @@ export function calcularSaude({ comp, itens, rates, hoje, custoFixo, prefs, oper
     aporte = { partes, compras };
   }
 
-  // ---------- Renda ----------
   const valorRv = comp.vAcoes + comp.vFiis;
   const renda = { proventos12m: comp.div12, dyCarteira: valorRv ? comp.div12 / valorRv * 100 : null };
 

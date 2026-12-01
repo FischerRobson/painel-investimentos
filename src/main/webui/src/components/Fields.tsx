@@ -1,9 +1,3 @@
-// Campos de formulário do app inteiro, todos com o mesmo visual (classe .campo no global.css):
-// - Entrada e Selecao: o <input> e o <select> do HTML, já estilizados (aceitam tudo o que os originais aceitam).
-// - Campo: rótulo em cima (ou ao lado, com inline) e o campo embaixo; dica opcional.
-// - Marcar: caixa de seleção com o texto ao lado.
-// - CampoNum e CampoTexto: o valor vale quando o campo perde o foco (ou com Enter); número vazio vira null (a ferramenta
-//   volta ao padrão). Com aoDigitar, o número vale a cada tecla, sem reescrever o que está sendo digitado.
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
@@ -51,6 +45,7 @@ function useRascunho(valor: string) {
   return { rascunho, setRascunho, focado };
 }
 
+// O valor vale ao sair do campo ou com Enter; vazio vira null (a ferramenta volta ao padrão). Com aoDigitar, vale a cada tecla.
 export type PropsNum = BaseInput & { valor: number | null | undefined; onValor: (v: number | null) => void; aoDigitar?: boolean };
 
 export function NumberInput({ valor, onValor, aoDigitar = false, className, ...resto }: PropsNum) {

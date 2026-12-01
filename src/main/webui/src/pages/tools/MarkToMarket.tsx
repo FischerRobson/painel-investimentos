@@ -1,5 +1,3 @@
-// Marcação a mercado (Tesouro Prefixado e IPCA+): quanto se recebe vendendo hoje e se compensa mais que manter até o vencimento.
-// Conta em Motor.marcacao; correção do IPCA em Motor.fatorIpcaPeriodo; cenário do Focus; taxa de mercado do Tesouro Direto.
 import { useState } from "react";
 import { Link } from "react-router";
 import { cenarioDoTermometro, hojeISO, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";

@@ -1,6 +1,3 @@
-// Fechamento do mês: de onde veio a variação do patrimônio investido, quanto da renda foi poupado, quem puxou o resultado,
-// como foram os últimos 12 meses e o que merece atenção. Fica dentro do Orçamento (/orcamento/AAAA-MM/fechamento). As contas
-// estão em motor/fechamento.ts; esta página busca os dados e mostra.
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router";
@@ -61,7 +58,6 @@ export function MonthlyClosing() {
   const fotos = (hist.data ?? {}) as unknown as Record<string, FotoMes>;
   const parcial = mes === mesAtual;
 
-  // Recalcula os dias salvos a partir do início do mês com as operações lançadas até agora
   const reprocessar = async () => {
     if (!confirm(`Recalcular as posições com as operações lançadas? Só o que as operações mudaram é recalculado, a partir de ${tituloMes(mes)}.`)) return;
     setRecalculando(true);
@@ -118,7 +114,6 @@ function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fo
       return j.cdi?.length ? (fatorCdi(j.cdi, ponte!.inicio, ponte!.fim) - 1) * 100 : null;
     },
   });
-  // Posições de cada dia da janela, para saber quem puxou o resultado
   const datasPosicoes = usePositionDates();
   const dias = ponte ? (datasPosicoes.data ?? []).filter(d => d > ponte.inicio && d <= ponte.fim) : [];
   const posicoes = useQueries({
@@ -195,7 +190,6 @@ function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fo
   </>;
 }
 
-// ---------- Gráficos ----------
 const barra = (label: string, values: (number | null)[], cor: string) => ({
   label, data: values, backgroundColor: css(cor), borderRadius: 3, maxBarThickness: 18,
 });
@@ -239,7 +233,6 @@ function configEntradasSaidas(serie: MesOrcamento[]): ChartConfiguration<"bar"> 
   };
 }
 
-// ---------- Patrimônio ----------
 function NetWorthBridgePanel({ p, cdi }: { p: Ponte; cdi: number | null }) {
   const variacao = p.valorFim - p.valorInicio, liquido = p.aportes - p.retiradas;
   const barras = [
@@ -290,7 +283,6 @@ function Contributions({ c, comDados, total }: { c: { altas: Contribuicao[]; bai
   </>;
 }
 
-// ---------- Renda e gastos ----------
 function IncomeAndSpending({ p, investido, temOperacoes, dados, mes, parcial }: {
   p: Poupanca; investido: number; temOperacoes: boolean; dados: Mes; mes: string; parcial: boolean;
 }) {
@@ -353,7 +345,6 @@ function MonthDividends({ proventos }: { proventos: Provento[] }) {
   </>;
 }
 
-// ---------- Destaques ----------
 type Destaque = { id: string; titulo: string; detalhe: string; link?: { para: string; texto: string } };
 
 function montarDestaques({ ponte, cdi, poupanca, orc, mes, parcial, rendaFixa, hoje, saude, saudeAntes }: {

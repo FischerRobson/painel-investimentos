@@ -1,6 +1,3 @@
-// Motor financeiro: contas puras, sem DOM nem estado da página, usadas pelas páginas e ferramentas. Testes em motor.test.ts.
-
-// ---------- Tipos de série ----------
 export type Ponto = { date: string; value: number };
 /** Série diária do BCB: [data "YYYY-MM-DD", valor]. */
 export type SerieDiaria = [string, number][];
@@ -8,7 +5,7 @@ export type SerieDiaria = [string, number][];
 // Tabela regressiva do IR da renda fixa, por dias corridos desde a aplicação
 export const aliqIR = (dias: number): number => dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15;
 
-// ---------- Simulador de aportes ----------
+// Simulador de aportes
 // Aporte no fim de cada mês, rentabilidade constante, sem IR. Até 50 anos.
 // real = true desconta a inflação (valores em reais de hoje).
 // Renda possível = juros do mês menos uma margem de segurança (padrão 25%, para impostos e reinvestimento),
@@ -39,7 +36,7 @@ export function simulate(cfg: SimulateCfg) {
 export const PREMISSA_REAL = 8;
 export const nominalParaReal = (real: number, inflacao: number): number => ((1 + real / 100) * (1 + inflacao / 100) - 1) * 100;
 
-// ---------- IPCA+ × Prefixado ----------
+// IPCA+ × Prefixado
 // Taxas em % a.a. Equação de Fisher: (1 + pré) = (1 + IPCA) × (1 + juro real).
 // A inflação de equilíbrio é a média geométrica anual do IPCA que faz os dois renderem o mesmo.
 export const ipcaEquilibrio = (pre: number, real: number): number => ((1 + pre / 100) / (1 + real / 100) - 1) * 100;
@@ -47,7 +44,6 @@ export const fatorPre = (pre: number, anos: number): number => Math.pow(1 + pre 
 export const fatorIpca = (real: number, ipca: number, anos: number): number => Math.pow((1 + ipca / 100) * (1 + real / 100), anos);
 
 export type Resgate = { bruto: number; ir: number; liquido: number; real: number };
-// Resultado de um título no vencimento: bruto, IR (tabela regressiva pelo prazo), líquido e líquido em reais de hoje.
 function resgate(valor: number, fator: number, anos: number, ipca: number): Resgate {
   const bruto = valor * fator;
   const ir = Math.max(0, bruto - valor) * aliqIR(Math.round(anos * 365));
@@ -56,7 +52,6 @@ function resgate(valor: number, fator: number, anos: number, ipca: number): Resg
 }
 
 export type Vencedor = "empate" | "ipca" | "pre";
-// Compara os dois títulos com o mesmo valor, prazo e inflação média.
 export function ipcaVsPre({ valor, anos, pre, real, ipca }: { valor: number; anos: number; pre: number; real: number; ipca: number }) {
   const p = resgate(valor, fatorPre(pre, anos), anos, ipca);
   const i = resgate(valor, fatorIpca(real, ipca, anos), anos, ipca);
@@ -65,8 +60,6 @@ export function ipcaVsPre({ valor, anos, pre, real, ipca }: { valor: number; ano
   return { pre: p, ipca: i, dif, vencedor, equilibrio: ipcaEquilibrio(pre, real) };
 }
 
-// ---------- Termômetro econômico ----------
-// IPCA acumulado em 12 meses a partir da série mensal (value em %). Começa no 12º mês.
 export function acumulado12(mensal: Ponto[]): Ponto[] {
   const out: Ponto[] = [];
   for (let i = 11; i < mensal.length; i++) {
@@ -80,7 +73,7 @@ export const cdiAnual = (diario: number): number => (Math.pow(1 + diario / 100, 
 // Juro real ex-post: taxa nominal (Selic) descontada do IPCA acumulado em 12 meses (%).
 export const juroReal = (nominal: number, inflacao: number): number => ((1 + nominal / 100) / (1 + inflacao / 100) - 1) * 100;
 
-// ---------- Comparador de renda fixa ----------
+// Comparador de renda fixa
 // Taxas do cenário em % a.a., médias do período. CDI = Selic − 0,10 p.p. (AUVP, Módulo 3: "o CDI rende 0,10% abaixo da Selic";
 // exemplo: Selic 13% e CDB de 108% do CDI = 12,90% × 1,08 = 13,932%). O Tesouro Selic (p.selic) rende a própria Selic.
 // Estimativa: IR pela tabela regressiva com o prazo total da comparação; vencimento antes do prazo é reaplicado no CDI.
@@ -140,7 +133,7 @@ export function cenarioFocus(focus: LinhaFocus[], anoInicial: number, anos: numb
   return { selic: media("Selic", selicCampo), ipca: media("IPCA", ipcaCampo) };
 }
 
-// ---------- Marcação a mercado (Tesouro Prefixado e IPCA+) ----------
+// Marcação a mercado (Tesouro Prefixado e IPCA+)
 // Datas "YYYY-MM-DD". Dias úteis = seg a sex, sem feriados (aproximação da convenção de 252 dias úteis).
 const DIA = 86400000;
 const dataLocal = (d: string) => new Date(d + "T12:00:00").getTime();
@@ -209,7 +202,7 @@ export function marcacao({ qtd, puCompra, taxaCont, taxaMerc, dataCompra, dataAn
   };
 }
 
-// ---------- Investimento que você já tem ----------
+// Investimento que você já tem
 // Valor de hoje de uma aplicação de renda fixa feita em `data`. Usa a série diária do CDI (BCB, % ao dia) e
 // o IPCA mensal; meses sem IPCA divulgado usam ipcaProj. Retorna valor null sem a série do CDI.
 // cobertura = false quando a série começa depois da aplicação (o valor fica subestimado).
@@ -231,7 +224,7 @@ export function valorAtualRF({ aplicado, idx, taxa, data, hoje, cdiSerie = [], i
   return { valor: aplicado * fator, cobertura: cdiSerie[0][0] <= data };
 }
 
-// ---------- Planejador de metas ----------
+// Planejador de metas
 // Taxa mensal equivalente à anual (mesma convenção do simulador). Sem IR: é uma estimativa bruta.
 const taxaMensal = (taxaAa: number) => Math.pow(1 + taxaAa / 100, 1 / 12) - 1;
 
@@ -256,7 +249,7 @@ export function mesesAteMeta({ alvo, atual = 0, aporte, taxaAa }: { alvo: number
   return Math.log(num / den) / Math.log(1 + r);
 }
 
-// ---------- Analisador de ações e FIIs ----------
+// Analisador de ações e FIIs
 /** Indicadores do Fundamentus (frações: 0,15 = 15%). Zero quer dizer "sem dado". */
 export type Fundamentos = {
   pl?: number | null; pvp?: number | null; evEbitda?: number | null; roe?: number | null; roic?: number | null;
@@ -463,7 +456,7 @@ export function comparaSetor(itens: ItemSetor[]): { setor: string; tickers: stri
   return out;
 }
 
-// ---------- Renda fixa da carteira: valor na curva e projeção ----------
+// Renda fixa da carteira: valor na curva e projeção
 // Datas "YYYY-MM-DD" no fuso local. hoje entra como parâmetro para as contas serem puras (e testáveis).
 /** Título de renda fixa da carteira (/api/carteira → rendaFixa). taxa: % do CDI, % a.a. ou o juro real do IPCA+. */
 export type TituloRF = {

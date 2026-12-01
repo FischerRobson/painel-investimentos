@@ -1,5 +1,3 @@
-// Saúde da carteira: nota geral e subnotas, onde aportar, quem está compensando, sinais para reduzir, trocas com o custo de IR,
-// metas por classe e histórico mensal. Contas em motor/saude.ts e lib/saude.ts; esta página busca os dados e mostra.
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";

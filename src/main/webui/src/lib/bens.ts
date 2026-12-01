@@ -1,4 +1,3 @@
-// Bens (tabela FIPE): consulta à /api/fipe e atualização do preço do mês dos bens salvos. Usado pelas páginas Bens e Carteira.
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "./api";
 import { carteiraStore, usePortfolio, type Bem } from "./carteira";
@@ -16,7 +15,6 @@ export async function fipeGet<T>(kind: string, params: Record<string, string>): 
   return j.data;
 }
 
-// Junta o preço do mês no histórico do bem (sem mudar o original)
 export function comPreco(b: Bem, d: PrecoFipe): Bem {
   const hist = { ...(b.hist || {}) };
   for (const h of d.history || []) if (h.price) hist[h.month] = h.price;
@@ -51,7 +49,6 @@ export function useBelongingPrices() {
   }, [carteira.doc]);
 
   const valor = (b: Bem): number | null => precos[b.id]?.price ?? b.last?.price ?? null;
-  // Bem novo salvo na página Bens: o preço já veio da consulta
   const guardar = (id: string, p: PrecoFipe) => setPrecos(atual => ({ ...atual, [id]: p }));
   return { valor, erro, guardar };
 }

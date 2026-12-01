@@ -1,5 +1,3 @@
-// Lançamentos do mês: filtros, tabela (área editável, ordenar por data ou valor, 25 por vez) e o formulário de novo lançamento
-// ou de edição.
 import { useState } from "react";
 import { money } from "../../lib/formato";
 import { isoBR } from "../../lib/dados";
@@ -31,7 +29,7 @@ type Props = {
   editando: Edicao; setEditando: (e: Edicao) => void; tipoForm: Tipo; setTipoForm: (t: Tipo) => void;
   focoForm: number; pedirFocoForm: () => void;
   onMudar: (d: Mes) => void; onRegra: (d: Omit<RascunhoRegra, "id" | "apply">) => void;
-  onRecorrente: (x: ItemLista) => void; // transforma o lançamento numa regra recorrente
+  onRecorrente: (x: ItemLista) => void;
 };
 
 export function Entries(p: Props) {

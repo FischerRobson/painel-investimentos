@@ -134,7 +134,6 @@ export function processar(todas: Operacao[], ate?: string): { posicoes: Record<s
 const soma = <T,>(xs: T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
 const fmtQ = (q: number) => (+q.toFixed(8)).toLocaleString("pt-BR", { maximumFractionDigits: 8 });
 
-// ---------- Imposto de renda mensal ----------
 export type MesIR = {
   mes: string; // AAAA-MM
   vendasAcoes: number; lucroAcoes: number; acoesIsentas: boolean;
@@ -212,7 +211,6 @@ export function apurarExterior(realizados: Realizado[]): AnoExterior[] {
   });
 }
 
-// ---------- Declaração anual (IRPF) ----------
 export type BemDireito = { ativo: string; classe: Classe; grupo: string; codigo: string; qtdAntes: number; custoAntes: number; qtd: number; custo: number; discriminacao: string };
 const STABLES = ["USDT", "USDC"];
 export function codigoBem(classe: Classe, ativo: string): { grupo: string; codigo: string } {
@@ -273,7 +271,7 @@ export function rendimentosDoAno(proventos: Provento[], realizados: Realizado[],
   };
 }
 
-// ---------- Proventos sugeridos ----------
+// Proventos sugeridos
 // Cada pagamento do histórico (data-ex e valor por ação) × a quantidade que você tinha no dia anterior à data-ex.
 // FII vira "rendimento"; o resto, "dividendo" (o Yahoo não separa JCP: ajuste o tipo se for o caso).
 export function sugerirProventos(ops: Operacao[], historico: Record<string, { date: string; amount: number }[]>, ja: Provento[]): Provento[] {
@@ -290,7 +288,7 @@ export function sugerirProventos(ops: Operacao[], historico: Record<string, { da
   return out.sort((a, b) => b.data.localeCompare(a.data));
 }
 
-// ---------- Rentabilidade sem aportes (TWR) ----------
+// Rentabilidade sem aportes (TWR)
 // Entre duas fotos, o retorno é (valor de hoje − dinheiro que entrou no período) ÷ valor anterior. Compras e aplicações em
 // renda fixa contam como dinheiro entrando; vendas e proventos, como dinheiro saindo (o painel não acompanha o caixa).
 // Aplicações em renda fixa contam pela data delas mesmo quando eram saldo inicial (a data é a da aplicação de verdade).
@@ -329,7 +327,6 @@ export function rentabilidade(pontos: { data: string; valor: number }[], fluxos:
   return { serie, total: (f - 1) * 100 };
 }
 
-// ---------- Datas ----------
 const proximoMes = (mes: string) => { const [y, m] = mes.split("-").map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; };
 const somaDias = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const diasEntre = (a: string, b: string) => Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 864e5);
@@ -359,7 +356,7 @@ export function ultimoDiaUtil(mes: string): string {
   return iso;
 }
 
-// ---------- Carteira ----------
+// Carteira
 // A carteira inteira sai das operações. Para os ativos com pelo menos uma operação (mesmo estornada), a lista da
 // carteira é a calculada aqui; ativos sem nenhuma operação (de antes do painel guardar operações) ficam como estão.
 export function governados(ops: Operacao[]): { rv: Set<string>; rf: Set<string>; moedas: Set<string> } {

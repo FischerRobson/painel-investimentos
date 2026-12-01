@@ -1,4 +1,3 @@
-// Metas por classe e reserva de emergência: o que você quer, o que tem e quanto aportar para corrigir sem vender.
 import { money } from "../../lib/formato";
 import { CLASSES_META, METAS_PADRAO, NOME_META, type ClasseMeta } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";

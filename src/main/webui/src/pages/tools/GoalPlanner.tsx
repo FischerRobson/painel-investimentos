@@ -1,4 +1,3 @@
-// Planejador de metas: aporte mensal para chegar na meta (Motor.aporteMensal), comparado com o orçamento dos últimos 12 meses.
 import { useQuery } from "@tanstack/react-query";
 import { fmtPrazo, mesAno, useFixedIncome } from "../../lib/dados";
 import { usePreference } from "../../lib/usePreference";

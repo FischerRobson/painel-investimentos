@@ -1,5 +1,3 @@
-// Divisão da carteira: rosca por classe (renda variável, renda fixa, cripto, moedas) e a legenda. Passar o mouse numa fatia ou
-// numa linha da legenda (ou focar a linha pelo teclado) mostra os ativos daquela classe.
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Chart } from "chart.js";
@@ -49,7 +47,6 @@ export function Allocation({ cats, total, vBens, share }: { cats: Categoria[]; t
   );
 }
 
-// Ativos da classe, perto do mouse sem sair da tela
 function AllocationDetail({ c, total, x, y }: { c: Categoria; total: number; x: number; y: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x + 16, top: y + 12 });

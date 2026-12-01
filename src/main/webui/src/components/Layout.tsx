@@ -1,4 +1,3 @@
-// Moldura de todas as páginas: cabeçalho, aviso do modo demonstração, menu e aviso de offline.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -67,7 +66,6 @@ function AppVersion() {
   return data?.version ? <div className="status" title="Versão da API">v{data.version}</div> : null;
 }
 
-// "Atualizar a cada 15 min": recarrega todas as consultas abertas (cotações, taxas...) enquanto ligado.
 function AutoRefresh() {
   const [ligado, setLigado] = useState(() => store.get("auto", "0") === "1");
   const qc = useQueryClient();
@@ -86,7 +84,6 @@ function AutoRefresh() {
 
 type StatusCache = { itens: number; maisAntiga: number | null; maisRecente: number | null };
 
-// "há 5 min", "há 3 h", "há 2 dias"
 function idade(ms: number): string {
   const min = Math.max(0, Math.round((Date.now() - ms) / 60_000));
   if (min < 1) return "agora";
@@ -96,7 +93,6 @@ function idade(ms: number): string {
   return `há ${Math.round(h / 24)} dias`;
 }
 
-// Idade do cache dos ativos (cotações guardadas no S3) e botão para apagar e buscar de novo nas fontes
 function AssetCachePanel() {
   const qc = useQueryClient();
   const [limpando, setLimpando] = useState(false);
@@ -115,7 +111,7 @@ function AssetCachePanel() {
       const r = await apiFetch("/api/cache/ativos", { method: "DELETE" });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || j.error) throw new Error(j.error ?? "HTTP " + r.status);
-      await qc.invalidateQueries(); // as telas abertas buscam de novo
+      await qc.invalidateQueries();
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -148,13 +144,11 @@ function OfflineNotice() {
   return <div className="offline" role="status">Sem internet: mostrando os dados salvos{quando}. Alterações não serão salvas.</div>;
 }
 
-// "Salvando…", "Salvo ✓" ou o erro da última gravação da carteira
 function SaveStatus() {
   const s = useSaveStatus();
   return <div className={"status " + s.estado} aria-live="polite">{textoSalvar(s)}</div>;
 }
 
-// "Atualizado às 14:32": hora da última consulta que terminou com sucesso 
 function LastUpdated() {
   const qc = useQueryClient();
   const [hora, setHora] = useState<string | null>(null);

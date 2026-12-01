@@ -1,5 +1,3 @@
-// Carteira com o valor de cada ativo: busca as cotações, o câmbio, as taxas e os preços de bens e monta a composição.
-// Usada pela página Carteira e pelas ferramentas que olham para a carteira inteira.
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch, getJson } from "./api";

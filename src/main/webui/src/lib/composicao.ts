@@ -1,5 +1,3 @@
-// Composição da carteira: o valor de cada ativo e os totais por classe.
-// Função pura: recebe o documento da carteira e as cotações já buscadas, e devolve o que a página Carteira mostra.
 import { rfCalc, type TaxasBCB, type TituloRF, type ValorRF } from "../motor";
 import type { Bem, DocCarteira, Moeda } from "./carteira";
 import type { Cambio } from "./cambio";
@@ -92,7 +90,7 @@ export function montarComposicao({ doc, ativos, cripto, fx, rates, hoje, valorBe
   const vFx = soma(mo, r => r.value);
   const vBens = soma(bens, r => r.value);
   const vExt = soma(rv.filter(r => r.type === "Exterior"), r => r.value);
-  const total = vAcoes + vFiis + vCripto + vRf + vFx; // investimentos
+  const total = vAcoes + vFiis + vCripto + vRf + vFx;
   const dayTotal = soma<LinhaRV | LinhaMoeda>([...rv, ...cr, ...mo], r => r.dayChg);
   const varBase = vAcoes + vFiis + vCripto + vFx - dayTotal;
   return {

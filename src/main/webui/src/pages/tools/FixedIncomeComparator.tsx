@@ -1,6 +1,3 @@
-// Comparador de renda fixa: mesmo valor e prazo, produtos diferentes (% do CDI, prefixado, IPCA+), com cenários do Focus.
-// Conta em Motor.comparaRF. Um título da carteira pode entrar na comparação com o valor de hoje (Motor.valorAtualRF).
-// As taxas dos títulos do Tesouro podem vir do Tesouro Direto (/api/tesouro), pelo vencimento mais próximo de cada produto.
 import { useState } from "react";
 import { cenarioDoTermometro, hojeISO, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
 import { usePreference } from "../../lib/usePreference";

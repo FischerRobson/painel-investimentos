@@ -1,6 +1,3 @@
-// Orçamento: entradas e saídas do mês, avisos de gasto, meta × realizado por área, importação de extrato/fatura, lançamentos
-// recorrentes, próximos meses, histórico de 12 meses, metas e regras de descrição. Contas e gravação em lib/orcamento.ts.
-// O mês aberto fica na URL (/orcamento#2026-01).
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,7 +43,7 @@ export function BudgetPage() {
   const [rascunhoRecorrente, setRascunhoRecorrente] = useState<RascunhoRecorrente | null>(null);
   const [erroRecorrentes, setErroRecorrentes] = useState<string | null>(null);
   const vr = useMealVoucher();
-  const { operacoes } = useTrades(); // carteira: as compras e vendas do mês aparecem no orçamento, sem edição aqui
+  const { operacoes } = useTrades();
   const recorrentesRef = useRef(recorrentes);
   recorrentesRef.current = recorrentes;
   const criando = useRef<string | null>(null);
@@ -325,7 +322,6 @@ function SpendingAlert({ a }: { a: Aviso }) {
   return <div className={"b-aviso " + a.nivel}>{a.texto}</div>;
 }
 
-// Aviso sobre a renda que as metas estão usando (ou o pedido da renda, se não houver nenhuma)
 function ReferenceNotice({ ref_: ref, mes, onSalvar, onEditar }: { ref_: Referencia; mes: string; onSalvar: (v: number) => void; onEditar: () => void }) {
   const [renda, setRenda] = useState("");
   const m = <strong>{tituloMes(mes)}</strong>;

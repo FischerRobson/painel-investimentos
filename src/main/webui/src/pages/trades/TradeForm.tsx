@@ -1,9 +1,3 @@
-// Lançar uma operação: o único lugar onde a carteira muda (fora moedas, que ficam na página Moedas).
-// Primeiro a classe (ações e FIIs, cripto ou renda fixa), depois a operação de cada uma:
-//  - ações, FIIs, ETFs, BDRs e exterior: compra (ticker digitado), venda e evento (desdobramento, grupamento, bonificação);
-//  - cripto: compra e venda;
-//  - renda fixa: aplicação (título novo) e resgate (FormRendaFixa.tsx).
-// Na venda, no evento e no resgate o ativo é escolhido na lista do que você tem, com a quantidade disponível na data.
 // Operação lançada não se edita: para corrigir, estorne no histórico; o formulário volta preenchido (inicialDe).
 import { useEffect, useRef, useState } from "react";
 import { hojeISO } from "../../lib/dados";
@@ -81,7 +75,6 @@ export function TradeForm(p: Props) {
   );
 }
 
-// Compra, venda e eventos de ações, FIIs, ETFs, BDRs, exterior e cripto
 function AssetTradeForm({ grupo, mov, inicial, operacoes, pendentes, classeDe, cambioDe, precoDe, onSalvar, cancelar }: Omit<Props, "inicial"> & {
   grupo: "rv" | "cripto"; mov: Movimento; inicial?: Partial<Campos>; cancelar: React.ReactNode;
 }) {

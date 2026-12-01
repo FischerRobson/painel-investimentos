@@ -1,4 +1,3 @@
-// Nota geral, subnotas e o que fazer primeiro.
 import { money } from "../../lib/formato";
 import type { Saude } from "../../lib/saude";
 

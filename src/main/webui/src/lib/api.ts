@@ -58,7 +58,7 @@ async function login(): Promise<never> {
 export function logout(): void {
   store.set("auth_refresh", "");
   store.set("auth_email", "");
-  navigator.serviceWorker?.controller?.postMessage("limpar-dados"); // apaga os dados guardados para uso offline
+  navigator.serviceWorker?.controller?.postMessage("limpar-dados");
   if (!auth.enabled) return location.reload();
   navegacao.ir(auth.domain + "/logout?" + new URLSearchParams({ client_id: auth.clientId, logout_uri: redirectUri() }));
 }
@@ -84,7 +84,7 @@ export async function iniciarSessao(): Promise<Sessao> {
   auth = await (await fetch("/api/auth/config")).json();
   if (!auth.enabled) return { loginAtivo: false, email: "" };
   const url = new URL(location.href), code = url.searchParams.get("code");
-  if (code) { // voltando do Cognito
+  if (code) {
     const saved = JSON.parse(sessionStorage.getItem("pkce") || "{}");
     sessionStorage.removeItem("pkce");
     if (saved.state !== url.searchParams.get("state")) throw new Error("login inválido (state)");
@@ -97,7 +97,7 @@ export async function iniciarSessao(): Promise<Sessao> {
   return { loginAtivo: true, email: store.get("auth_email", "") };
 }
 
-// ---------- Aviso de offline ----------
+// Aviso de offline
 // O service worker responde com os últimos dados salvos e o header X-Painel-Offline (data em que foram salvos; vazio se não souber).
 type Offline = { salvoEm: Date | null } | null;
 let offline: Offline = null;
@@ -114,7 +114,7 @@ function marcarOffline(r: Response): void {
   ouvintes.forEach(fn => fn());
 }
 
-// ---------- Chamadas à API ----------
+// Chamadas à API
 // Toda chamada a /api/* leva o token; se expirar (401), renova e tenta de novo uma vez.
 // Sem internet, a requisição segue sem token e o service worker responde com os últimos dados salvos.
 export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
@@ -143,7 +143,6 @@ export class ErroApi extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
 
-// Mensagem de erro da API: {error}, violações da validação ou o status HTTP.
 export async function textoDoErro(r: Response): Promise<string> {
   const j = await r.json().catch(() => ({}));
   if (j.error) return j.error;

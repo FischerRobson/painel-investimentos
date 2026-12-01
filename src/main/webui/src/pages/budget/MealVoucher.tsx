@@ -1,6 +1,3 @@
-// VR: cartões de benefício (vale-refeição, vale-alimentação) controlados como conta. Cada mês entra um crédito; o que não é
-// gasto fica acumulado. Mostra o saldo total, o extrato do mês com o saldo depois de cada lançamento, quanto ainda dá
-// para gastar por dia até o próximo crédito e o histórico. Contas em motor/vr.ts; dados em /api/budget/vr.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";

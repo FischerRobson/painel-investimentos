@@ -1,5 +1,3 @@
-// Monte Carlo: milhares de futuros de inflação e juros, e como pós-fixado, IPCA+ e prefixado se saem neles (motor/montecarlo.ts).
-// As preferências ficam na carteira (preferencias.montecarlo), no servidor.
 import { useMemo, useState } from "react";
 import { useFixedIncome } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";

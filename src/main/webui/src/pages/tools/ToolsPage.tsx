@@ -1,4 +1,3 @@
-// /ferramentas: hub de cards; cada ferramenta abre em /ferramentas#<id> (as contas ficam no motor).
 import { useEffect, type ComponentType } from "react";
 import { Link, useLocation } from "react-router";
 import { usePageTitle } from "../../lib/usePageTitle";

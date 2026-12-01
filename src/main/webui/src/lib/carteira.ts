@@ -50,7 +50,7 @@ export const efeitos = {
 
 function mudar(parcial: Partial<Estado>): void {
   estado = { ...estado, ...parcial };
-  if (parcial.salvar) salvarStore.definir(parcial.salvar); // indicador do cabeçalho
+  if (parcial.salvar) salvarStore.definir(parcial.salvar);
   ouvintes.forEach(fn => fn());
 }
 const etagDe = (r: Response) => (r.headers.get("ETag") || "").replace(/"/g, "") || null;
@@ -70,14 +70,13 @@ export const carteiraStore = {
         etag = etagDe(r);
         mudar({ doc: await r.json(), erro: null });
       } catch (e) {
-        carregando = null; // deixa tentar de novo
+        carregando = null;
         mudar({ erro: e instanceof Error ? e.message : String(e) });
       }
     })();
     return carregando;
   },
 
-  // Troca uma parte do documento e agenda a gravação
   atualizar(fn: (doc: DocCarteira) => DocCarteira): void {
     if (!estado.doc) throw new Error("carteira ainda não carregada");
     mudar({ doc: fn(estado.doc) });
@@ -94,7 +93,6 @@ export const carteiraStore = {
     return carteiraStore.carregar();
   },
 
-  // Só para os testes
   _reiniciar(): void {
     clearTimeout(timer); clearTimeout(okTimer);
     estado = { doc: null, erro: null, salvar: { estado: "" } };
@@ -102,7 +100,6 @@ export const carteiraStore = {
   },
 };
 
-// Dados da versão antiga deste navegador (localStorage), no formato do backup; null se não houver nada
 export function backupDoNavegador(): Record<string, unknown> | null {
   const arr = (k: string) => { const v = store.json<unknown>(k, []); return Array.isArray(v) ? v : []; };
   const obj = (k: string) => { const v = store.json<unknown>(k, {}); return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; };
@@ -120,7 +117,7 @@ async function enviarDadosAntigos(): Promise<boolean> {
   if (store.get("migrado", "0") === "1") return false;
   const antigo = backupDoNavegador();
   if (!antigo) return false;
-  store.set("migrado", "1"); // pergunta uma vez só
+  store.set("migrado", "1");
   if (!efeitos.confirmar("Encontrei uma carteira salva neste navegador (versão antiga).\n\nQuer enviá-la para o servidor? Assim ela fica disponível em qualquer dispositivo.")) return false;
   const r = await apiFetch("/api/backup/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(antigo) });
   if (!r.ok) throw new Error(await textoDoErro(r));
@@ -146,7 +143,6 @@ async function gravar(): Promise<void> {
   }
 }
 
-// Carteira na página: carrega na primeira vez e re-renderiza a cada mudança
 export function usePortfolio(): Estado {
   useEffect(() => { void carteiraStore.carregar(); }, []);
   return useSyncExternalStore(carteiraStore.subscribe, carteiraStore.get);

@@ -1,4 +1,3 @@
-// Carteira × CDI, Ibovespa e IFIX: como a composição de hoje teria se saído no período (contas em lib/comparativo.ts).
 import { useState } from "react";
 import { store } from "../../lib/store";
 import { brl, pct, signCls } from "../../lib/formato";

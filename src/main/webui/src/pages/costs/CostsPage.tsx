@@ -1,4 +1,3 @@
-// Custos da AWS (Cost Explorer, cache de 12 h no servidor) e consumo do plano da brapi.dev (cache de 10 min).
 import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { brl, money } from "../../lib/formato";

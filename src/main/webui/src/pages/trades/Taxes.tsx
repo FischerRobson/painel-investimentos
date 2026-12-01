@@ -1,4 +1,3 @@
-// Imposto de renda do ano: mês a mês (renda variável e cripto), DARFs a pagar e o ganho anual do exterior.
 import { useState } from "react";
 import { money, signCls } from "../../lib/formato";
 import { hojeISO, isoBR } from "../../lib/dados";

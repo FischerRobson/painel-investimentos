@@ -1,4 +1,3 @@
-// Bens: consulta da tabela FIPE (tipo → marca → modelo → ano) e os veículos salvos, que entram no patrimônio da Carteira.
 // O valor FIPE de cada mês fica guardado no bem (hist), então o gráfico de desvalorização cresce com o tempo.
 import { useEffect, useRef, useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
@@ -107,7 +106,7 @@ function FipeLookup({ bens, podeSalvar, onSalvar }: { bens: Bem[]; podeSalvar: b
     if (n === pedido.current) setOcupado(false);
   }
   const carregarMarcas = (type: string) => etapa(() => fipeGet<Opcao[]>("brands", { type }), brands => setListas({ brands }));
-  useEffect(() => { void carregarMarcas("cars"); }, []); // só na abertura da página
+  useEffect(() => { void carregarMarcas("cars"); }, []);
 
   const onTipo = (type: string) => { setSel({ type, brand: "", model: "", year: "" }); setResultado(null); setListas({}); setFiltro(""); void carregarMarcas(type); };
   const onMarca = (brand: string) => {

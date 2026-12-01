@@ -74,7 +74,6 @@ export function pontePatrimonio({ fotos, mes, operacoes, proventos, rendaFixa = 
   return { ...janela, valorInicio, valorFim, aportes, retiradas, proventos: recebidos, valorizacao, rendimento: valorizacao + recebidos, twr, separavel, alertas };
 }
 
-// ---------- Quem mais puxou o mês ----------
 export type DiaDePosicoes = { date: string; positions: { key: string; asset: string; pnl: number | null }[] };
 export type Contribuicao = { key: string; ativo: string; pnl: number };
 // Soma o PnL diário (só variação de preço) de cada ativo
@@ -95,7 +94,6 @@ export function contribuicoes(dias: DiaDePosicoes[]): { altas: Contribuicao[]; b
   };
 }
 
-// ---------- Poupança e gastos ----------
 export type MesOrcamento = { month: string; income: number; expenses: number; areas?: Record<string, number> };
 export const MESES_DE_COMPARACAO = 6;
 // Área acima do padrão: pelo menos 20% e R$ 100 acima da média

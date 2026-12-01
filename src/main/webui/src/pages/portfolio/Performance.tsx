@@ -1,5 +1,3 @@
-// Desempenho de cada ativo no período, todos partindo de 0% (como no comparativo da tela Ativos), com a linha do total investido
-// como régua. Só os últimos 30 dias. Bens ficam de fora. Contas em lib/comparativo.ts.
 import { useState } from "react";
 import type { ChartConfiguration } from "chart.js";
 import { fmtDate, pct, signCls } from "../../lib/formato";

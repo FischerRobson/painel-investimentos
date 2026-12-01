@@ -1,4 +1,3 @@
-// Onde aportar: a reserva de emergência primeiro, depois as classes abaixo da meta e, em ações e FIIs, os ativos de melhor nota.
 import { brl, money } from "../../lib/formato";
 import { NOME_META, type ClasseMeta } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";

@@ -1,4 +1,3 @@
-// Proventos recebidos: lançados à mão ou aceitos das sugestões (histórico de pagamentos × quantidade na data-ex).
 import { useState } from "react";
 import { money } from "../../lib/formato";
 import { hojeISO, isoBR } from "../../lib/dados";

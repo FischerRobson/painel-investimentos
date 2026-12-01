@@ -1,5 +1,3 @@
-// Renda fixa no formulário de Operações: aplicação (cada aplicação é um título novo) e resgate de um título da carteira,
-// escolhido na lista (total ou parcial). Os dois viram operações (motor/operacoes.ts: titulosDaCarteira).
 import { useState } from "react";
 import { hojeISO, isoBR } from "../../lib/dados";
 import { money } from "../../lib/formato";

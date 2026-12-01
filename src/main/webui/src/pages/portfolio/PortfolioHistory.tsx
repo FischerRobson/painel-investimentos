@@ -40,7 +40,6 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
   const [dia, setDia] = useState<string | null>(null);
   const { doc } = usePortfolio();
   const temOperacoes = !!doc?.operacoes?.length;
-  // CDI acumulado no mesmo período, para comparar
   const cdi = useQuery({
     queryKey: ["cdi-periodo", days[0], days.at(-1)], enabled: temOperacoes && days.length > 1, retry: false, staleTime: Infinity,
     queryFn: async () => {
@@ -110,7 +109,6 @@ function rentabilidadeSemAportes(pontos: { data: string; valor: number }[], doc:
   return rentabilidade(pontos, fluxosDasOperacoes(doc.operacoes, doc.proventos ?? [], rf));
 }
 
-// Tabela das posições de um dia, comparadas com o dia de pregão anterior salvo
 function DayPositions({ dia, tipos, primeiraComPosicoes, onFechar }: { dia: string; tipos: Record<string, string>; primeiraComPosicoes?: string; onFechar?: () => void }) {
   const q = usePositions(dia);
   const anterior = usePositions(q.data?.previousDate); // para marcar a troca de faixa do IR na renda fixa

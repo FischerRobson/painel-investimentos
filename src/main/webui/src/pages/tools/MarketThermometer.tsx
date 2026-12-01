@@ -1,4 +1,3 @@
-// Termômetro econômico: IPCA, Selic meta, CDI e juro real realizados (BCB), com as expectativas do Focus numa seção à parte.
 import { Fragment } from "react";
 import { isoBR, useThermometer, type Termometro as Dados } from "../../lib/dados";
 import { brl } from "../../lib/formato";

@@ -1,4 +1,3 @@
-// Abas da página Orçamento: o orçamento do mês e o VR (cartões de benefício, controlados como conta)
 import { NavLink } from "react-router";
 
 export function BudgetTabs() {

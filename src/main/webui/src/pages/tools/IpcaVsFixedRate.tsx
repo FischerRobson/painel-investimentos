@@ -1,5 +1,3 @@
-// IPCA+ × Prefixado: inflação de equilíbrio, quem ganha com a inflação escolhida e cenários. Conta em Motor.ipcaVsPre.
-// As duas taxas podem vir do Tesouro Direto (/api/tesouro): os títulos com vencimento mais perto do prazo.
 import { Link } from "react-router";
 import { hojeISO, isoBR, useFixedIncome, useTreasury } from "../../lib/dados";
 import { usePreference } from "../../lib/usePreference";

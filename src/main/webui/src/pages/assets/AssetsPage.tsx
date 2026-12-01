@@ -1,5 +1,4 @@
-// Ativos: compara ações e FIIs (desempenho no período, resumo ordenável e um cartão por ativo com gráfico, faixa de 52 semanas,
-// indicadores do Fundamentus e proventos). A lista fica salva na carteira (preferencias.listaPainel) e na URL (#BBDC4,KNRI11).
+// A lista fica salva na carteira (preferencias.listaPainel) e na URL (#BBDC4,KNRI11).
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";
@@ -46,7 +45,6 @@ export function AssetsPage() {
   const [lista, setLista] = useState<string | null>(null);  // a lista carregada
   const [range, setRangeState] = useState(() => store.get("range", "1y"));
 
-  // Carrega a lista: guarda na carteira se mudou e põe na URL
   const carregar = (l: string, r = range) => {
     setLista(l);
     if (r !== range) { setRangeState(r); store.set("range", r); }

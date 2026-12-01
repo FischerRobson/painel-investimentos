@@ -1,5 +1,4 @@
-// Chart.js com as opções visuais do painel (grade, eixos, tooltip, crosshair, linha, barras, rosca e radar).
-// Só os módulos usados são registrados, para o bundle ficar menor.
+// Só os módulos usados do Chart.js são registrados, para o bundle ficar menor.
 import {
   ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutController, Filler, LinearScale, LineController, LineElement,
   PointElement, RadarController, RadialLinearScale, Tooltip, type ChartConfiguration, type Plugin, type ScriptableContext, type TooltipModel,
@@ -11,7 +10,6 @@ Chart.register(LineController, LineElement, PointElement, BarController, BarElem
 
 // Cor de um token CSS (--s1, --grid...), lida na hora: muda com o tema claro/escuro
 export const css = (v: string): string => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-// Cor da série i (paleta --s1 a --s8)
 export const cor = (i: number): string => css(`--s${(i % 8) + 1}`);
 
 export const gridOpts = () => ({ color: css("--grid"), drawTicks: false });
@@ -29,7 +27,6 @@ export function timeTicks(min: number, max: number) {
   };
 }
 
-// Linha vertical acompanhando o mouse
 export const crosshair: Plugin = {
   id: "crosshair",
   afterDraw(chart) {
@@ -103,7 +100,6 @@ export function configLinha(canvas: HTMLCanvasElement, datasets: SerieLinha[],
   };
 }
 
-// Gráfico de barras (custos por mês e por dia)
 export function configBarras(labels: string[], values: number[], fmt: (v: number) => string,
   fmtEixo: (v: number) => string): ChartConfiguration<"bar"> {
   return {

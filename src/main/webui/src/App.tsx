@@ -17,7 +17,6 @@ import { PAGINAS } from "./rotas";
 import type { ReactElement } from "react";
 import type { Sessao } from "./lib/api";
 
-// Elemento de cada página do menu (rotas.ts)
 const PAGINA: Record<string, ReactElement> = {
   carteira: <PortfolioPage />,
   operacoes: <TradesPage />,
@@ -40,9 +39,7 @@ export function App({ sessao }: { sessao: Sessao }) {
         {PAGINAS.map(p => (
           <Route key={p.id} path={p.caminho} element={PAGINA[p.id]} />
         ))}
-        {/* /projecao virou a ferramenta "Projeção da renda fixa" dentro de /ferramentas */}
         <Route path="/orcamento/vr" element={<MealVoucher />} />
-        {/* O fechamento do mês fica dentro do Orçamento; /fechamento leva para o mês dele */}
         <Route path="/orcamento/:mes/fechamento" element={<MonthlyClosing />} />
         <Route path="/fechamento" element={<LegacyClosingRedirect />} />
         <Route path="/projecao" element={<Navigate to="/ferramentas#renda-fixa" replace />} />

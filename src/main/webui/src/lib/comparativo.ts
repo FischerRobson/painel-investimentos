@@ -33,7 +33,6 @@ const multiplica = (a: Serie, b: Serie): Serie => a.map(([t, v]) => [t, v * valo
 const fimDoDia = (t: number) => Math.floor(t / 864e5) * 864e5 + 864e5 - 1;
 const porDia = (s: Serie | undefined): Serie => (s || []).map(([t, v]) => [fimDoDia(t), v]);
 
-// Moedas, ações do exterior e criptos que o /api/benchmarks precisa trazer
 export function pedidoComparativo(c: Composicao) {
   const exterior = c.rv.filter(r => r.value && r.cur && r.cur !== "BRL").map(r => r.cur);
   return {
@@ -69,7 +68,6 @@ export function calcularComparativo(bench: Benchmarks, items: ItemAtivo[], c: Co
     const s = fxDia[m.c];
     if (s && s.length > 1) ativos.push({ id: "mo:" + m.c, nome: m.c, classe: "moeda", peso: m.value!, serie: s }); else fora.push(m.c);
   }
-  // renda fixa refeita dia a dia com o CDI e o IPCA do período
   const ipcaMes = Object.fromEntries((bench.ipca || []).map(([d, v]) => [d.slice(0, 7), v]));
   for (const r of c.rf.filter(r => r.calc?.liquido)) {
     if (cdi.length < 2) { fora.push(r.nome); continue; }

@@ -1,4 +1,3 @@
-// Ícones do menu.
 import type { ReactElement } from "react";
 
 export const ICONES: Record<string, ReactElement> = {

@@ -9,7 +9,6 @@ export function Skeleton({ forma = "line", w, h, style }: { forma?: Forma; w?: n
   return <span className={`sk sk-${forma}`} style={{ width: w, height: h, ...style }} />;
 }
 
-// Gráfico fantasma: grade, área que pulsa e uma linha que se desenha em loop (CSS .skg no global.css).
 // viewBox fixo esticado na largura (preserveAspectRatio none); a espessura da linha não estica (non-scaling-stroke).
 const CAMINHO = "M0 78 C40 70 60 52 100 58 S170 30 210 40 S280 62 320 34 S370 14 400 20";
 export function GhostChart({ altura, compacto }: { altura?: number | string; compacto?: boolean }) {
@@ -22,7 +21,6 @@ export function GhostChart({ altura, compacto }: { altura?: number | string; com
   );
 }
 
-// Rosca fantasma: o arco gira em volta do anel
 export function GhostDonut({ tamanho = 200 }: { tamanho?: number }) {
   return (
     <svg className="skg-rosca" width={tamanho} height={tamanho} viewBox="0 0 100 100" aria-hidden="true">
@@ -54,7 +52,6 @@ function SkeletonRows({ n, colunas = 6 }: { n: number; colunas?: number }) {
   </>;
 }
 
-/** Painel com título, texto, uma linha de tiles e, opcionalmente, campos, um gráfico e uma tabela. */
 export function PanelSkeleton({ tiles = 3, campos = 0, grafico = false, linhas = 0, colunas, texto = "Carregando…" }:
   { tiles?: number; campos?: number; grafico?: boolean; linhas?: number; colunas?: number; texto?: string }) {
   return (
@@ -76,7 +73,6 @@ export function PanelSkeleton({ tiles = 3, campos = 0, grafico = false, linhas =
   );
 }
 
-/** Grade de cards com cabeçalho, número e mini gráfico (Moedas, Ativos). */
 export function CardsSkeleton({ n = 4, texto = "Carregando…" }: { n?: number; texto?: string }) {
   return (
     <div className="grid skel" aria-busy="true">
@@ -92,7 +88,6 @@ export function CardsSkeleton({ n = 4, texto = "Carregando…" }: { n?: number; 
   );
 }
 
-/** Página da Carteira: painel com tiles, divisão por classe (rosca) e a lista de ativos. */
 export function PortfolioSkeleton() {
   return (
     <div className="panel skel" aria-busy="true">
@@ -111,17 +106,14 @@ export function PortfolioSkeleton() {
   );
 }
 
-/** Só um bloco no lugar de um gráfico. */
 export function ChartSkeleton({ altura = 220, texto = "Carregando o gráfico…" }: { altura?: number; texto?: string }) {
   return <div className="skel" aria-busy="true" style={{ height: altura }}><ScreenReaderText texto={texto} /><GhostChart /></div>;
 }
 
-/** Só as linhas de uma tabela, para dentro de um painel que já está na tela. */
 export function RowsSkeleton({ n = 4, colunas, texto = "Carregando…" }: { n?: number; colunas?: number; texto?: string }) {
   return <div className="skel" aria-busy="true" style={{ marginTop: 8 }}><ScreenReaderText texto={texto} /><div aria-hidden="true"><SkeletonRows n={n} colunas={colunas} /></div></div>;
 }
 
-/** Saúde da carteira: resumo com as notas, onde aportar e a tabela dos ativos. */
 export function HealthSkeleton() {
   return <>
     <PanelSkeleton tiles={4} texto="Calculando a saúde da carteira…" />

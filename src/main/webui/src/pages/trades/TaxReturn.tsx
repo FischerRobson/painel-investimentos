@@ -1,4 +1,3 @@
-// Declaração anual (IRPF): bens e direitos em 31/12 pelo custo e os rendimentos isentos e de tributação exclusiva.
 import { useState } from "react";
 import { money } from "../../lib/formato";
 import { bensEDireitos, rendimentosDoAno, type Operacao, type Provento, type Realizado } from "../../motor";

@@ -19,7 +19,6 @@ export function useExchangeRates(dias: number, ativo = true) {
   });
 }
 
-// Aviso para quando a cotação não é a comercial do momento
 export const avisoCambio = (fx: Cambio) =>
   fx.stale ? `Fontes de câmbio fora do ar: cotações de ${fx.stale}.`
     : fx.source === "bce" ? "AwesomeAPI limitou as consultas agora: cotação de referência do Banco Central Europeu (fechamento do dia útil)." : null;

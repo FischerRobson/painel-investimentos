@@ -1,4 +1,3 @@
-// Orçamento: tipos, contas puras e gravação no servidor.
 // Cada mês é um documento (/api/budget/months/AAAA-MM) com ETag próprio; metas (/settings) e regras (/rules) também.
 import { apiFetch, textoDoErro } from "./api";
 import { salvarStore } from "./salvar";
@@ -24,7 +23,6 @@ export type ResumoMes = { month: string; income: number; expenses: number };
 export type Tipo = "income" | "expense";
 export const chaveDe = (t: Tipo) => t === "expense" ? "expenses" : "incomes";
 
-// ---------- Meses ----------
 export const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const mesDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 export const somaMeses = (key: string, n: number) => { const [y, m] = key.split("-").map(Number); return mesDe(new Date(y, m - 1 + n, 1)); };
@@ -34,7 +32,6 @@ export const mesCurto = (key: string) => { const d = dataDoMes(key); return d.to
 export const hojeIso = () => { const d = new Date(); return `${mesDe(d)}-${String(d.getDate()).padStart(2, "0")}`; };
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-// ---------- Contas ----------
 export function totais(d: Mes) {
   const areas = Object.fromEntries(AREAS.map(a => [a.id, 0])) as Record<string, number>;
   d.expenses.forEach(e => { areas[e.area ?? ""] = (areas[e.area ?? ""] || 0) + e.amount; });
@@ -59,7 +56,6 @@ export const valoresArea = (t: Totais, ref: Referencia, metas: Metas): ValorArea
   return { area, target, goal: ref.income * target / 100, spent };
 });
 
-// ---------- Filtros da lista ----------
 export const normText = (t: unknown) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export type Filtro = { kind: "all" | Tipo; area: string; method: string; q: string; from: string; to: string; sort: string };
 export const FILTRO_PADRAO: Filtro = { kind: "all", area: "", method: "", q: "", from: "", to: "", sort: "date-desc" };
@@ -79,7 +75,7 @@ export function filtrar(d: Mes, f: Filtro): ItemLista[] {
     : (a, b) => sign * a.date.localeCompare(b.date) || byText(a, b));
 }
 
-// ---------- Regras de descrição ----------
+// Regras de descrição
 // A regra mais específica (trecho mais longo) que a descrição contém, sem diferenciar maiúsculas e acentos
 export function regraPara(descricao: string, regras: Regra[]): Regra | null {
   const text = normText(descricao);
@@ -99,7 +95,7 @@ export function aplicarRegra(d: Mes, regra: Regra): { mes: Mes; changed: number 
   return { mes, changed };
 }
 
-// ---------- Lançamentos recorrentes ----------
+// Lançamentos recorrentes
 // Regra: aluguel, assinaturas, salário... Cada mês aberto ganha o lançamento da regra (id "rec-{regra}-{mês}", que não duplica);
 // "gerados" guarda mês → regras já criadas, então um lançamento apagado não volta.
 export type RegraRecorrente = {
@@ -137,7 +133,6 @@ export function gerarDoMes(mes: string, dados: Mes, doc: DocRecorrentes, hoje: s
   return { mes: criados ? { incomes, expenses } : dados, regras: [...ja], criados };
 }
 
-// O que as regras ainda vão criar em cada mês futuro (para o "comprometido" dos próximos meses)
 export function projetarRecorrentes(doc: DocRecorrentes, mes: string, dados: Mes): { entradas: number; saidas: number } {
   const ja = new Set(doc.generated[mes] ?? []);
   const existentes = new Set([...dados.incomes, ...dados.expenses].map(x => x.id));
@@ -164,7 +159,7 @@ export function comprometidoDoMes(mes: string, dados: Mes, doc: DocRecorrentes):
   return { mes, parcelas, qtdParcelas, recorrentes, outros, total: parcelas + recorrentes + outros, entradas };
 }
 
-// ---------- Investimentos do mês ----------
+// Investimentos do mês
 // Compras, aplicações, vendas e resgates da carteira no mês. Não são lançamentos do orçamento (quem lança é a página
 // Operações), mas mostram para onde foi a sobra. Estornos e operações estornadas ficam de fora; o saldo inicial não é do mês.
 export const TIPOS_INVESTIMENTO: Operacao["tipo"][] = ["compra", "aplicacao", "venda", "resgate"];
@@ -178,7 +173,6 @@ export function investimentosDoMes(ops: Operacao[], mes: string): Investimentos 
   return { itens, aportes, resgates, liquido: aportes - resgates };
 }
 
-// ---------- Avisos de gasto ----------
 export type Aviso = { area: AreaId; nivel: "estourou" | "quase" | "ritmo"; texto: string };
 export const LIMITE_AVISO = 0.8;
 const dinheiro = (v: number) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -205,7 +199,6 @@ export function avisosDeGasto(areas: ValorArea[], ref: Referencia, hoje: string,
   return out.sort((a, b) => peso[a.nivel] - peso[b.nivel]);
 }
 
-// ---------- Servidor ----------
 const etagDe = (r: Response) => (r.headers.get("ETag") || "").replace(/"/g, "") || null;
 const condicional = (etag: string | null): Record<string, string> =>
   etag ? { "If-Match": `"${etag}"` } : { "If-None-Match": "*" };

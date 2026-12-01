@@ -1,5 +1,3 @@
-// Analisador de ações e FIIs: nota de 0 a 100 pelos indicadores do Fundamentus (/api/data). Pontuação, pesos e faixas
-// ficam no motor (analisaAcao, analisaFii); Graham, Bazin, número mágico e setor são referências que não entram na nota.
 import { Fragment, useState } from "react";
 import { usePreference } from "../../lib/usePreference";
 import { apiFetch } from "../../lib/api";

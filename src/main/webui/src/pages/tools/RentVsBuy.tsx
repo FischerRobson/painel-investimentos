@@ -1,5 +1,3 @@
-// Alugar × Financiar: patrimônio de quem compra com financiamento e de quem aluga e investe, gastando o mesmo por mês.
-// Contas em motor/moradia.ts. As preferências ficam na carteira (preferencias.moradia), no servidor.
 import { useFixedIncome, fmtPrazo } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money } from "../../lib/formato";

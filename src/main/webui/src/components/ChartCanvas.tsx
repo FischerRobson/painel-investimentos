@@ -1,5 +1,3 @@
-// Um <canvas> com um gráfico do Chart.js. A configuração é montada a cada render do gráfico (as cores vêm dos tokens CSS),
-// e o gráfico é recriado quando `deps` muda ou quando o tema claro/escuro do sistema troca.
 import { useEffect, useRef, useState } from "react";
 import { Chart, type ChartConfiguration } from "chart.js";
 
@@ -8,7 +6,7 @@ type Config = ChartConfiguration<"line"> | ChartConfiguration<"bar"> | ChartConf
 export function ChartCanvas({ config, deps, rotulo, aoCriar, onMouseLeave }: {
   config: (canvas: HTMLCanvasElement) => Config | null;
   deps: unknown[];
-  rotulo?: string; // aria-label do canvas
+  rotulo?: string;
   aoCriar?: (ch: Chart | null) => void; // o gráfico criado (null ao destruir), para a página mexer nele (ex.: destacar uma fatia)
   onMouseLeave?: () => void;
 }) {
@@ -27,7 +25,6 @@ export function ChartCanvas({ config, deps, rotulo, aoCriar, onMouseLeave }: {
   return <canvas ref={ref} aria-label={rotulo} onMouseLeave={onMouseLeave} />;
 }
 
-// Muda a cada troca de tema do sistema (prefers-color-scheme), para redesenhar com as cores novas
 function useTema(): string {
   const [tema, setTema] = useState(() => escuro() ? "escuro" : "claro");
   useEffect(() => {

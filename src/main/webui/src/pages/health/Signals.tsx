@@ -1,4 +1,3 @@
-// Quando reduzir (sinais objetivos, com o IR da venda) e quando trocar (substituto do mesmo setor, com o custo da troca).
 import { money } from "../../lib/formato";
 import type { Troca } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";

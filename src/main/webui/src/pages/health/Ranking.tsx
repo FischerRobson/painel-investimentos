@@ -1,4 +1,3 @@
-// Quem está compensando: retorno de cada ativo desde a compra contra o CDI líquido de IR no mesmo período, com a nota de hoje ao lado.
 import { brl, money, pct, signCls } from "../../lib/formato";
 import type { Veredicto } from "../../motor";
 import type { LinhaAtivo, Saude } from "../../lib/saude";

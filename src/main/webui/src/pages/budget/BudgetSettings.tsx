@@ -1,5 +1,3 @@
-// Configurações do orçamento, em seções recolhíveis: metas por área (% da renda, soma 100%, e a renda de referência)
-// e regras de descrição ("de → para", com área opcional).
 import { useState } from "react";
 import { brl, money } from "../../lib/formato";
 import { AREAS, AREAS_MANUAIS, novoId, normText, somaMetas, tituloMes, type AreaId, type Metas, type Regra } from "../../lib/orcamento";

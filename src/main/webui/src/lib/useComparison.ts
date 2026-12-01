@@ -1,4 +1,3 @@
-// Históricos da carteira e do mercado num período (/api/benchmarks e /api/data) e as séries calculadas.
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./api";

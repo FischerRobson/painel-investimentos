@@ -1,4 +1,3 @@
-// Rebalancear vendendo: o que vender das classes acima da meta, o IR dessas vendas e onde colocar o dinheiro.
 import { money } from "../../lib/formato";
 import { NOME_META, planejarRebalanceamento, type Operacao } from "../../motor";
 import type { PrefSaude, Saude } from "../../lib/saude";

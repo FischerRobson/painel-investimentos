@@ -1,5 +1,3 @@
-// Simulador de aportes: quanto se terá aportando todo mês e quando chega na meta de patrimônio ou de renda.
-// Conta em Motor.simulate. As preferências ficam na carteira (preferencias.simulador), no servidor.
 import { useHistory, useFixedIncome, fmtPrazo, isoBR, mesAno } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money } from "../../lib/formato";

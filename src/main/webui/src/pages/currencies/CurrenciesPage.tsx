@@ -1,5 +1,4 @@
-// Moedas: cotação de compra em reais, histórico do período e quanto o usuário tem de cada moeda (vai para a carteira).
-// A quantidade só muda por operação: compra ou venda, com o valor em reais e a data (ficam em Operações).
+// A quantidade de moeda só muda por operação (compra ou venda), que aparece em Operações.
 import { useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { store } from "../../lib/store";

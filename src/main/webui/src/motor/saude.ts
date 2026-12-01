@@ -9,7 +9,6 @@ import {
 } from "./motor";
 import { LIMITE_ACOES, type Classe, type Operacao, type Provento } from "./operacoes";
 
-// ---------- Classes e metas ----------
 export type ClasseMeta = "rf" | "acao" | "fii" | "exterior" | "cripto";
 export const CLASSES_META: ClasseMeta[] = ["rf", "acao", "fii", "exterior", "cripto"];
 export const NOME_META: Record<ClasseMeta, string> = { rf: "Renda fixa", acao: "Ações", fii: "FIIs", exterior: "Exterior", cripto: "Cripto" };
@@ -38,7 +37,6 @@ export function distribuicao(valores: Record<ClasseMeta, number>, metasPct: Reco
   return { total, linhas };
 }
 
-// ---------- Onde aportar ----------
 export type ParteAporte = { classe: ClasseMeta; valor: number; reserva: number; motivo: string };
 
 // Primeiro completa a reserva de emergência (em renda fixa de liquidez diária); o resto vai para as classes mais abaixo da meta,
@@ -91,7 +89,6 @@ export function escolheAtivos(cands: Candidato[], valorClasse: number, max = 3):
   }).filter(c => c.qtd > 0);
 }
 
-// ---------- Retorno de cada ativo contra o CDI líquido ----------
 export type FluxoCx = { data: string; valor: number }; // valor > 0: entra no bolso (venda, provento, valor de hoje); < 0: aporte
 
 // Taxa interna de retorno anual (%) por bisseção; null se não há aporte e retorno, ou se o período é curto demais (< 30 dias)
@@ -161,7 +158,7 @@ export function fluxosDoAtivo(ops: Operacao[], proventos: Provento[], ativo: str
   return { fluxos, incompleto };
 }
 
-// ---------- IR de vender ----------
+// IR de vender
 export const aliquotaVenda = (classe: Classe | undefined): number => classe === "fii" ? 0.20 : 0.15;
 export type CustoVenda = { ir: number; isento: boolean; prejuizo: boolean; liquido: number };
 // Vender a posição inteira. vendasAcoesMes: vendas de ações já feitas no mês (a isenção vale até R$ 20 mil no total).
@@ -174,7 +171,6 @@ export function custoDeVender(classe: Classe | undefined, custo: number, valor: 
   return { ir, isento: false, prejuizo: false, liquido: valor - ir };
 }
 
-// ---------- Sinais ----------
 export type Severidade = "alta" | "media" | "info";
 export type Sinal = { id: string; ativo?: string; severidade: Severidade; titulo: string; detalhe: string };
 const pct1 = (v: number) => (v * 100).toFixed(1).replace(".", ",") + "%";
@@ -235,7 +231,6 @@ export function sinaisRF(t: TituloRF, rates: TaxasBCB, hoje: string, liquidoHoje
   return s;
 }
 
-// ---------- Troca ----------
 export type AtivoAnalisado = {
   ticker: string; kind: "acao" | "fii"; setor?: string | null; tipoFii?: TipoFii | null; nota: number | null;
   dy: number; preco: number; valor: number; custo: number; classe: Classe; graves: number; peso: number; tem: boolean; veredicto?: Veredicto;
@@ -278,7 +273,6 @@ export function sugerirTrocas(ativos: AtivoAnalisado[], vendasAcoesMes = 0): Tro
 }
 const money0 = (v: number) => "R$ " + v.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 
-// ---------- Notas de saúde ----------
 export type SubNota = { id: string; nome: string; nota: number | null; peso: number; resumo: string; acao: string | null };
 
 export function notaGeral(subs: SubNota[]): number | null {
