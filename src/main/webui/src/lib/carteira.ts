@@ -7,7 +7,7 @@
 // para envio (uma vez só por navegador: chave "migrado").
 import { useEffect, useSyncExternalStore } from "react";
 import { apiFetch, textoDoErro } from "./api";
-import { salvarStore, textoSalvar, type EstadoSalvar } from "./salvar";
+import { registerFlush, salvarStore, textoSalvar, type EstadoSalvar } from "./salvar";
 import { store } from "./store";
 import type { Operacao, Provento } from "../motor";
 
@@ -80,21 +80,21 @@ export const carteiraStore = {
   atualizar(fn: (doc: DocCarteira) => DocCarteira): void {
     if (!estado.doc) throw new Error("carteira ainda não carregada");
     mudar({ doc: fn(estado.doc) });
-    clearTimeout(timer);
+    clearTimeout(timer); timer = undefined;
     clearTimeout(okTimer);
     mudar({ salvar: { estado: "pendente" } });
-    timer = setTimeout(() => { fila = fila.then(gravar); }, DEBOUNCE_MS);
+    timer = setTimeout(enfileirar, DEBOUNCE_MS);
   },
 
   // Lê de novo do servidor (depois de importar um backup, que substitui o documento inteiro)
   recarregar(): Promise<void> {
-    clearTimeout(timer);
+    clearTimeout(timer); timer = undefined;
     carregando = null;
     return carteiraStore.carregar();
   },
 
   _reiniciar(): void {
-    clearTimeout(timer); clearTimeout(okTimer);
+    clearTimeout(timer); timer = undefined; clearTimeout(okTimer);
     estado = { doc: null, erro: null, salvar: { estado: "" } };
     etag = null; carregando = null; fila = Promise.resolve();
   },
@@ -123,6 +123,17 @@ async function enviarDadosAntigos(): Promise<boolean> {
   if (!r.ok) throw new Error(await textoDoErro(r));
   return true;
 }
+
+function enfileirar(): void {
+  timer = undefined;
+  fila = fila.then(gravar);
+}
+
+registerFlush(() => {
+  if (timer === undefined) return;
+  clearTimeout(timer);
+  enfileirar();
+});
 
 async function gravar(): Promise<void> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };

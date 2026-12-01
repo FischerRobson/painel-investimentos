@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import { CRYPTO_ERROR, useCryptoPrices } from "../../lib/useCryptoPrices";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { apiFetch, getJson } from "../../lib/api";
+import { getJson } from "../../lib/api";
 import { useExchangeRates } from "../../lib/cambio";
 import { hojeISO, isoBR, useFixedIncome } from "../../lib/dados";
 import { brl, money, pct, signCls } from "../../lib/formato";
 import { operacoesStore, useTrades } from "../../lib/operacoes";
 import { NOME_CLASSE, NOME_CLASSE_OP, NOME_TIPO, ehRV, estornadas, processar, valorDaOperacao, type Classe, type Operacao, type TituloRF } from "../../motor";
-import type { ItemAtivo, PrecoCripto } from "../../lib/composicao";
+import type { ItemAtivo } from "../../lib/composicao";
 import { PortfolioError } from "../../components/PortfolioError";
 import { TradeForm, inicialDe, type Grupo, type Inicial, type Movimento } from "./TradeForm";
 import { Taxes } from "./Taxes";
@@ -45,10 +46,7 @@ export function TradesPage() {
     queryFn: () => getJson<{ items: ItemComProventos[] }>(`/api/data?range=1mo&symbols=${encodeURIComponent(tickers.join(","))}`),
     placeholderData: prev => prev,
   });
-  const precoCripto = useQuery({
-    queryKey: ["crypto", coins.join(",")], enabled: coins.length > 0, retry: false,
-    queryFn: async () => (await (await apiFetch(`/api/crypto?coins=${coins.join(",")}`)).json()) as { prices?: Record<string, PrecoCripto> },
-  });
+  const precoCripto = useCryptoPrices(coins);
   const cambio = useExchangeRates(30);
 
   if (erro) return <PortfolioError msg={erro} />;
@@ -57,7 +55,7 @@ export function TradesPage() {
   const itens = Object.fromEntries((cotas.data?.items ?? []).map(i => [i.ticker, i]));
   const fx = (cur?: string) => !cur || cur === "BRL" ? 1 : cambio.data?.quotes[cur]?.bid;
   const precoAtual = (classe: Classe, ativo: string): number | null => {
-    if (classe === "cripto") return precoCripto.data?.prices?.[ativo]?.price ?? null;
+    if (classe === "cripto") return precoCripto.prices?.[ativo]?.price ?? null;
     const it = itens[ativo], r = fx(it?.currency);
     return it?.price != null && r != null ? it.price * r : null;
   };
@@ -108,6 +106,7 @@ export function TradesPage() {
         <div><h2>Operações</h2><div className="hint" style={{ margin: 0 }}>A carteira só muda por aqui: compras, vendas e eventos de ações, FIIs e cripto, aplicações e resgates de renda fixa (moedas, na página Moedas).</div></div>
       </div>
       {alertas.map(a => <div key={a} className="err" style={{ marginTop: 8 }}>{a}</div>)}
+      {precoCripto.failed && <div className="status down" role="status">{CRYPTO_ERROR}</div>}
       {operacoes.length > 0 && <div className="tiles">
         <div className="tile"><div className="k">Custo das posições</div><div className="v">{money(totais.custo)}</div><div className="s">pelo preço médio</div></div>
         <div className="tile"><div className="k">Resultado em aberto</div><div className={"v " + signCls(totais.valor - totais.custo)}>{money(totais.valor - totais.custo)}</div>

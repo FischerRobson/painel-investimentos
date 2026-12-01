@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PAGINAS } from "../rotas";
 import { ICONES } from "./icons";
@@ -13,6 +14,7 @@ const FONTES = "Cotação: brapi.dev · Indicadores: Fundamentus · Histórico e
 const QUINZE_MIN = 15 * 60 * 1000;
 
 export function Layout({ sessao }: { sessao: Sessao }) {
+  const { pathname } = useLocation();
   return (
     <div className="wrap">
       <header>
@@ -51,7 +53,9 @@ export function Layout({ sessao }: { sessao: Sessao }) {
       </nav>
       <OfflineNotice />
       <main>
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );

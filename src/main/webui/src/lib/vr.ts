@@ -2,7 +2,7 @@
 // viram um PUT só; se outro dispositivo salvou antes (412), a página recarrega. Mesmo protocolo da carteira.
 import { useEffect, useSyncExternalStore } from "react";
 import { apiFetch, textoDoErro } from "./api";
-import { salvarStore } from "./salvar";
+import { registerFlush, salvarStore } from "./salvar";
 import type { ContaVR, MovimentoVR } from "../motor";
 
 export type DocVR = { contas: ContaVR[]; movimentos: MovimentoVR[] };
@@ -46,12 +46,23 @@ export const vrStore = {
   atualizar(fn: (d: DocVR) => DocVR): void {
     if (!estado.doc) return;
     mudar({ doc: fn(estado.doc) });
-    clearTimeout(timer);
+    clearTimeout(timer); timer = undefined;
     salvarStore.definir({ estado: "pendente" });
-    timer = setTimeout(() => { fila = fila.then(gravar); }, 400);
+    timer = setTimeout(enfileirar, 400);
   },
-  _reiniciar(): void { clearTimeout(timer); estado = { doc: null, erro: null }; etag = null; carregando = null; fila = Promise.resolve(); },
+  _reiniciar(): void { clearTimeout(timer); timer = undefined; estado = { doc: null, erro: null }; etag = null; carregando = null; fila = Promise.resolve(); },
 };
+
+function enfileirar(): void {
+  timer = undefined;
+  fila = fila.then(gravar);
+}
+
+registerFlush(() => {
+  if (timer === undefined) return;
+  clearTimeout(timer);
+  enfileirar();
+});
 
 async function gravar(): Promise<void> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(etag ? { "If-Match": `"${etag}"` } : { "If-None-Match": "*" }) };

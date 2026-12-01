@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiFetch, getJson } from "./api";
+import { getJson } from "./api";
+import { CRYPTO_ERROR, useCryptoPrices } from "./useCryptoPrices";
 import { usePortfolio } from "./carteira";
 import { useExchangeRates } from "./cambio";
 import { useBelongingPrices } from "./bens";
 import { hojeISO, useFixedIncome } from "./dados";
-import { montarComposicao, type Composicao, type ItemAtivo, type Posicao, type PrecoCripto } from "./composicao";
-
-const ERRO_CRIPTO = "Não consegui o preço das criptos agora (CoinGecko).";
+import { montarComposicao, type Composicao, type ItemAtivo, type Posicao } from "./composicao";
 
 export function useComposition() {
   const carteira = usePortfolio();
@@ -28,15 +27,9 @@ export function useComposition() {
   });
   const ativos = Object.fromEntries((dados.data?.items ?? []).map(it => [it.ticker, it]));
 
-  const coins = criptoW.map(c => c.t).join(",");
-  const cripto = useQuery({
-    queryKey: ["crypto", coins],
-    enabled: !!coins,
-    queryFn: async () => (await (await apiFetch(`/api/crypto?coins=${coins}`)).json()) as { prices?: Record<string, PrecoCripto>; error?: string },
-    placeholderData: prev => prev,
-    retry: false,
-  });
-  const erroCripto = cripto.isError || cripto.data?.error ? ERRO_CRIPTO : null;
+  const coins = criptoW.map(c => c.t);
+  const cripto = useCryptoPrices(coins);
+  const erroCripto = cripto.failed ? CRYPTO_ERROR : null;
 
   const precisaFx = !!doc?.moedas?.length || Object.values(ativos).some(it => it.currency && it.currency !== "BRL");
   const cambio = useExchangeRates(30, precisaFx);
@@ -44,10 +37,10 @@ export function useComposition() {
   const bens = useBelongingPrices();
 
   const composicao: Composicao | null = doc ? montarComposicao({
-    doc, ativos, cripto: cripto.data?.prices ?? {}, fx: cambio.data, rates: rf.rates, hoje: hojeISO(), valorBem: bens.valor,
+    doc, ativos, cripto: cripto.prices ?? {}, fx: cambio.data, rates: rf.rates, hoje: hojeISO(), valorBem: bens.valor,
   }) : null;
   // Tudo o que entra no valor da carteira já chegou (ou falhou): só então os gráficos buscam os históricos
-  const pronta = !(tickers.length && (!pedidos.length || dados.isPending)) && !(coins && cripto.isPending)
+  const pronta = !(tickers.length && (!pedidos.length || dados.isPending)) && !cripto.loading
     && !(rf.titulos.length && !rf.rates && !rf.ratesErr) && !(precisaFx && cambio.isPending);
 
   // itens: as cotações de 1 mês já buscadas, que os gráficos de 30 dias reaproveitam sem gastar a brapi de novo

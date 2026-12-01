@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { apiFetch, getJson } from "../../lib/api";
+import { apiFetch, getJson, textoDoErro } from "../../lib/api";
+import { CRYPTO_ERROR, useCryptoPrices } from "../../lib/useCryptoPrices";
 import { usePortfolio } from "../../lib/carteira";
 import { useExchangeRates } from "../../lib/cambio";
 import { hojeISO } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
-import { montarComposicao, type ItemAtivo, type Posicao, type PrecoCripto } from "../../lib/composicao";
+import { montarComposicao, type ItemAtivo, type Posicao } from "../../lib/composicao";
 import { calcularSaude, mesDaData, PREF_SAUDE, type ItemFund, type Saude } from "../../lib/saude";
 import { PortfolioError } from "../../components/PortfolioError";
 import { HealthSummary } from "./HealthSummary";
@@ -25,7 +26,7 @@ type ResumoMes = { month: string; expenses: number; areas?: Record<string, numbe
 async function custoFixoMedio(): Promise<number | null> {
   const mes = hojeISO().slice(0, 7);
   const r = await apiFetch(`/api/budget/summary?to=${mes}&months=4`);
-  if (!r.ok) return null;
+  if (!r.ok) throw new Error(await textoDoErro(r));
   const v = ((await r.json()) as ResumoMes[]).filter(m => m.month < mes && (m.areas?.fixedCosts ?? 0) > 0).slice(-3);
   return v.length ? v.reduce((s, m) => s + m.areas!.fixedCosts, 0) / v.length : null;
 }
@@ -43,11 +44,8 @@ export function HealthPage() {
     queryKey: ["saude-data", tickers.join(",")], enabled: tickers.length > 0, placeholderData: prev => prev,
     queryFn: () => getJson<{ items: (ItemAtivo & ItemFund)[] }>(`/api/data?range=1mo&symbols=${encodeURIComponent(tickers.join(","))}`),
   });
-  const coins = criptoW.map(c => c.t).join(",");
-  const cripto = useQuery({
-    queryKey: ["crypto", coins], enabled: !!coins, placeholderData: prev => prev, retry: false,
-    queryFn: async () => (await (await apiFetch(`/api/crypto?coins=${coins}`)).json()) as { prices?: Record<string, PrecoCripto> },
-  });
+  const coins = criptoW.map(c => c.t);
+  const cripto = useCryptoPrices(coins);
   const precisaFx = !!doc?.moedas?.length || (dados.data?.items ?? []).some(it => it.currency && it.currency !== "BRL");
   const cambio = useExchangeRates(30, precisaFx);
   // CDI desde a aplicação ou operação mais antiga (para comparar cada ativo com o CDI no mesmo período)
@@ -63,24 +61,27 @@ export function HealthPage() {
   const orc = useQuery({ queryKey: ["saude-custo-fixo"], queryFn: custoFixoMedio, retry: false });
 
   const itens = useMemo(() => Object.fromEntries((dados.data?.items ?? []).map(it => [it.ticker, it])), [dados.data]);
-  const pronto = !!doc && !!prefs && !(tickers.length && dados.isPending) && !(coins && cripto.isPending) && !(precisaFx && cambio.isPending)
+  const pronto = !!doc && !!prefs && !(tickers.length && dados.isPending) && !cripto.loading && !(precisaFx && cambio.isPending)
     && !(desde && taxas.isPending && !taxas.isError) && !orc.isPending;
   const hoje = hojeISO();
   const saude: Saude | null = useMemo(() => {
     if (!pronto || !doc || !prefs) return null;
-    const comp = montarComposicao({ doc, ativos: itens as Record<string, ItemAtivo>, cripto: cripto.data?.prices ?? {}, fx: cambio.data, rates: taxas.data ?? null, hoje, valorBem: () => null });
+    const comp = montarComposicao({ doc, ativos: itens as Record<string, ItemAtivo>, cripto: cripto.prices ?? {}, fx: cambio.data, rates: taxas.data ?? null, hoje, valorBem: () => null });
     return calcularSaude({ comp, itens, rates: taxas.data ?? null, hoje, custoFixo: orc.data ?? null, prefs, operacoes: doc.operacoes ?? [], proventos: doc.proventos ?? [] });
     // prefs vem de doc.preferencias: muda junto com doc
-  }, [pronto, doc, itens, cripto.data, cambio.data, taxas.data, orc.data, hoje]);
+  }, [pronto, doc, itens, cripto.prices, cambio.data, taxas.data, orc.data, hoje]);
 
   // Grava a nota do mês (uma por mês, atualizada se mudar) para o histórico e para saber há quantos meses um ativo está fraco
+  // Com alguma fonte fora do ar (ou ainda mostrando a resposta anterior), a nota sai incompleta e não pode substituir a do mês
+  const incompleta = dados.isError || dados.isPlaceholderData || cripto.failed || cripto.stale || taxas.isError || orc.isError
+    || (precisaFx && cambio.isError) || !!saude?.semCotacao.length;
   useEffect(() => {
-    if (!saude || !prefs || saude.geral == null) return;
+    if (!saude || !prefs || incompleta || saude.geral == null) return;
     const mes = mesDaData(hoje), atual = prefs.hist[mes];
     if (atual && atual.geral === saude.registro.geral && JSON.stringify(atual.ativos) === JSON.stringify(saude.registro.ativos)) return;
     setPrefs(p => ({ ...p, hist: { ...p.hist, [mes]: saude.registro } }));
     // só reage a um cálculo novo; prefs é lido da mesma versão do documento
-  }, [saude]);
+  }, [saude, incompleta]);
 
   if (carteira.erro) return <PortfolioError msg={carteira.erro} />;
   if (!doc || !prefs) return <HealthSkeleton />;
@@ -91,6 +92,7 @@ export function HealthPage() {
 
   const avisos = [
     dados.isError && "Não consegui as cotações e os indicadores agora: as notas dos ativos podem estar incompletas.",
+    cripto.failed && CRYPTO_ERROR,
     taxas.isError && "Não consegui o CDI do Banco Central: a comparação com o CDI fica de fora.",
   ].filter(Boolean) as string[];
 

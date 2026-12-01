@@ -17,6 +17,20 @@ export const salvarStore = {
   },
 };
 
+const pendingWrites = new Set<() => void>();
+export function registerFlush(flush: () => void): void { pendingWrites.add(flush); }
+export function flushPendingWrites(): void { pendingWrites.forEach(flush => flush()); }
+
+// Fechar ou esconder a aba não pode perder o que ainda está esperando para ser gravado. O navegador não garante um pedido
+// feito durante o fechamento, então, com gravação pendente, ele também pergunta antes de sair.
+if (typeof window !== "undefined") {
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushPendingWrites(); });
+  window.addEventListener("beforeunload", e => {
+    flushPendingWrites();
+    if (atual.estado === "pendente") e.preventDefault();
+  });
+}
+
 export const useSaveStatus = (): EstadoSalvar => useSyncExternalStore(salvarStore.subscribe, salvarStore.get);
 
 export const textoSalvar = (s: EstadoSalvar): string =>

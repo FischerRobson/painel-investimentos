@@ -1,6 +1,6 @@
 // Cada mês é um documento (/api/budget/months/AAAA-MM) com ETag próprio; metas (/settings) e regras (/rules) também.
 import { apiFetch, textoDoErro } from "./api";
-import { salvarStore } from "./salvar";
+import { registerFlush, salvarStore } from "./salvar";
 import { efetivas, valorDaOperacao, type Operacao } from "../motor";
 
 export type AreaId = "fixedCosts" | "comfort" | "pleasures" | "education" | "financialFreedom";
@@ -294,3 +294,4 @@ export const gravacaoMes = {
     return fila;
   },
 };
+registerFlush(() => void gravacaoMes.descarregar());

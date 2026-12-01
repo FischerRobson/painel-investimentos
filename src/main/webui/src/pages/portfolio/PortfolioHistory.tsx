@@ -3,9 +3,9 @@
 // Dias em que uma cotação falhou usam o último valor conhecido e ficam marcados no gráfico.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { addDays, fluxosDasOperacoes, governados, processar, rentabilidade, type TituloRF } from "../../motor";
+import { addDays, fatorCdi, fluxosDasOperacoes, governados, processar, rentabilidade, type TituloRF } from "../../motor";
 import { agrupaPosicoes } from "../../lib/gruposPosicoes";
-import { apiFetch } from "../../lib/api";
+import { getJson } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
 import { hojeISO, isoBR, usePositionDates, usePositions, type DiaPosicoes, type LinhaPosicao } from "../../lib/dados";
 import { big, brl, money, pct, signCls } from "../../lib/formato";
@@ -43,8 +43,8 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
   const cdi = useQuery({
     queryKey: ["cdi-periodo", days[0], days.at(-1)], enabled: temOperacoes && days.length > 1, retry: false, staleTime: Infinity,
     queryFn: async () => {
-      const j = await (await apiFetch(`/api/rates?from=${days[0]}`)).json() as { cdi?: [string, number][] };
-      return ((j.cdi ?? []).filter(([d]) => d > days[0] && d <= days.at(-1)!).reduce((f, [, v]) => f * (1 + v / 100), 1) - 1) * 100;
+      const { cdi: serie } = await getJson<{ cdi: [string, number][] }>(`/api/rates?from=${days[0]}`);
+      return (fatorCdi(serie, days[0], days.at(-1)!) - 1) * 100;
     },
   });
   const datas = usePositionDates();
