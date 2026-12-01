@@ -176,6 +176,26 @@ Resources:
       Description: Public login configuration for the dashboard
       Value: !Sub '{"clientId":"${UserPoolClient}","domain":"https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com","region":"${AWS::Region}"}'
 
+  # Cópia das respostas das APIs externas (AssetCache): um arquivo só, com validade de 7 dias. Não é dado do usuário:
+  # por isso sem versionamento (cada gravação criaria uma versão nova) e sem Retain. Para apagar a stack, esvazie antes.
+  CacheBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
   # ------------------------------------------------------------------ application
   PainelFunction:
     Type: AWS::Serverless::Function
@@ -215,6 +235,8 @@ Resources:
           QUARKUS_PROFILE: lambda
           PAINEL_STORAGE_TYPE: s3
           PAINEL_STORAGE_BUCKET: !Ref DataBucket
+          PAINEL_CACHE_TYPE: s3
+          PAINEL_CACHE_BUCKET: !Ref CacheBucket
           PAINEL_AUTH_CONFIG_PARAM: /painel/auth-config
           COGNITO_USER_POOL_ID: !Ref UserPool
           BRAPI_TOKEN: !Ref BrapiToken
@@ -233,6 +255,15 @@ Resources:
               Effect: Allow
               Action: s3:ListBucket
               Resource: !GetAtt DataBucket.Arn
+            - Sid: CacheDeAtivos
+              Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub "${CacheBucket.Arn}/*"
+            # Mesmo motivo do ListBucket acima: sem ele o primeiro acesso ao arquivo de cache (que ainda não existe) dá 403
+            - Sid: ListarCacheParaReceber404
+              Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt CacheBucket.Arn
             - Sid: CustosDaConta
               Effect: Allow
               Action: [ce:GetCostAndUsage, ce:GetCostForecast]

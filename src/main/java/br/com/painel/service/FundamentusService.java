@@ -3,6 +3,7 @@ package br.com.painel.service;
 import br.com.painel.client.FundamentusClient;
 import br.com.painel.dto.Fundamentals;
 import br.com.painel.util.ProviderCall;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -11,6 +12,7 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,13 +25,19 @@ import static br.com.painel.util.Numbers.parseBr;
 public class FundamentusService {
 
     private final FundamentusClient client;
+    private final AssetCache cache;
 
-    public FundamentusService(@RestClient FundamentusClient client) {
+    public FundamentusService(@RestClient FundamentusClient client, AssetCache cache) {
         this.client = client;
+        this.cache = cache;
     }
 
     @CacheResult(cacheName = "fundamentus")
     public Map<String, Fundamentals> all() {
+        return cache.get("fundamentus:all", Duration.ofHours(1), new TypeReference<Map<String, Fundamentals>>() {}, this::load);
+    }
+
+    private Map<String, Fundamentals> load() {
         Map<String, Fundamentals> data = new HashMap<>();
         for (Map<String, String> r : table("resultado.php")) {
             data.put(r.get("Papel"), Fundamentals.stock(

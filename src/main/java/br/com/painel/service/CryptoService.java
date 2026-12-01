@@ -4,10 +4,12 @@ import br.com.painel.client.CoinGeckoClient;
 import br.com.painel.dto.CryptoPrice;
 import br.com.painel.util.ProviderCall;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,9 +24,11 @@ public class CryptoService {
             "XRP", "ripple", "BNB", "binancecoin", "ADA", "cardano", "DOGE", "dogecoin", "LINK", "chainlink");
 
     private final CoinGeckoClient client;
+    private final AssetCache cache;
 
-    public CryptoService(@RestClient CoinGeckoClient client) {
+    public CryptoService(@RestClient CoinGeckoClient client, AssetCache cache) {
         this.client = client;
+        this.cache = cache;
     }
 
     public List<String> available() {
@@ -50,7 +54,8 @@ public class CryptoService {
 
     @CacheResult(cacheName = "crypto")
     public JsonNode fetch(String ids) {
-        return ProviderCall.run("coingecko", "price " + ids, () -> client.price(ids, "brl", true));
+        return cache.get("coingecko:" + ids, Duration.ofMinutes(2), new TypeReference<JsonNode>() {},
+                () -> ProviderCall.run("coingecko", "price " + ids, () -> client.price(ids, "brl", true)));
     }
 
     private static Map<String, String> linked(String... kv) {
