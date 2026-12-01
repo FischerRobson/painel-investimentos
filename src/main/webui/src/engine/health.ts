@@ -283,9 +283,9 @@ export function overallScore(subs: SubScore[]): number | null {
 
 // Reserva: liquidez diária (Tesouro Selic ou título marcado como liquidez diária) ÷ custos fixos mensais
 export function reserve(liquidity: number, fixedCost: number, months: number) {
-  if (!(fixedCost > 0)) return { atual: null as number | null, falta: 0, nota: null as number | null, alvo: 0 };
+  if (!(fixedCost > 0)) return { current: null as number | null, gap: 0, score: null as number | null, target: 0 };
   const current = liquidity / fixedCost, target = fixedCost * months;
-  return { atual: current, falta: Math.max(0, target - liquidity), nota: Math.round(linearScore(current, 0, months)), alvo: target };
+  return { current, gap: Math.max(0, target - liquidity), score: Math.round(linearScore(current, 0, months)), target };
 }
 
 export type FgcRow = { institution: string; amount: number; excessAmount: number };
@@ -303,7 +303,7 @@ export function fgc(bonds: { instituicao?: string | null; tipo: string; valor: n
   }
   const rows = [...lookup.values()].sort((a, b) => b.amount - a.amount);
   const covered = coveredItems.reduce((s, t) => s + t.valor, 0);
-  return { linhas: rows, excesso: rows.reduce((s, l) => s + l.excessAmount, 0), coberto: covered, semInstituicao: noInstitution, passaGlobal: covered > FGC_GLOBAL_CAP };
+  return { rows, excessAmount: rows.reduce((s, l) => s + l.excessAmount, 0), covered, withoutInstitution: noInstitution, exceedsGlobalCap: covered > FGC_GLOBAL_CAP };
 }
 
 export function maturities(bonds: { venc?: string | null; valor: number }[]) {

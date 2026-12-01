@@ -235,12 +235,12 @@ function cashInOutChartConfig(series: BudgetMonthData[]): ChartConfiguration<"ba
 function NetWorthBridgePanel({ bridge: p, cdi }: { bridge: Bridge; cdi: number | null }) {
   const variation = p.endValue - p.startValue, netValue = p.contributions - p.withdrawals;
   const bars = [
-    { nome: "Aportes líquidos", valor: netValue, detalhe: `aportes ${money(p.contributions)} − retiradas ${money(p.withdrawals)}`, cor: "var(--s1)" },
-    { nome: "Valorização", valor: p.appreciation, detalhe: "variação de preços e juros, já descontados aportes e retiradas", cor: p.appreciation >= 0 ? "var(--good)" : "var(--bad)" },
-    { nome: "Proventos", valor: p.dividends, detalhe: "recebidos em dinheiro: não estão no valor final", cor: "var(--s3)" },
+    { name: "Aportes líquidos", value: netValue, detail: `aportes ${money(p.contributions)} − retiradas ${money(p.withdrawals)}`, color: "var(--s1)" },
+    { name: "Valorização", value: p.appreciation, detail: "variação de preços e juros, já descontados aportes e retiradas", color: p.appreciation >= 0 ? "var(--good)" : "var(--bad)" },
+    { name: "Proventos", value: p.dividends, detail: "recebidos em dinheiro: não estão no valor final", color: "var(--s3)" },
   ];
-  const scale = Math.max(...bars.map(b => Math.abs(b.valor)), 1);
-  const hasNegative = bars.some(b => b.valor < 0);
+  const scale = Math.max(...bars.map(b => Math.abs(b.value)), 1);
+  const hasNegative = bars.some(b => b.value < 0);
   return <>
     <Tiles>
       <Tile label={isoBR(p.start)} value={money(p.startValue)} detail={p.startsInMonth ? "primeiro registro do mês" : "início"} />
@@ -252,11 +252,11 @@ function NetWorthBridgePanel({ bridge: p, cdi }: { bridge: Bridge; cdi: number |
       <h3>O que mudou</h3>
       <div className={"f-barras" + (hasNegative ? " com-negativo" : "")}>
         {bars.map(b => (
-          <div key={b.nome} className="f-linha" title={b.detalhe}>
-            <span className="f-nome">{b.nome}</span>
-            <span className="f-trilho" aria-hidden>{Math.abs(b.valor) >= 0.005 && <i className={b.valor < 0 ? "neg" : ""} style={{ width: `${Math.abs(b.valor) / scale * (hasNegative ? 50 : 100)}%`, background: b.cor }} />}</span>
-            <span className="f-valor">{signedMoney(b.valor)}</span>
-            <span className="f-detalhe">{b.detalhe}</span>
+          <div key={b.name} className="f-linha" title={b.detail}>
+            <span className="f-nome">{b.name}</span>
+            <span className="f-trilho" aria-hidden>{Math.abs(b.value) >= 0.005 && <i className={b.value < 0 ? "neg" : ""} style={{ width: `${Math.abs(b.value) / scale * (hasNegative ? 50 : 100)}%`, background: b.color }} />}</span>
+            <span className="f-valor">{signedMoney(b.value)}</span>
+            <span className="f-detalhe">{b.detail}</span>
           </div>
         ))}
       </div>

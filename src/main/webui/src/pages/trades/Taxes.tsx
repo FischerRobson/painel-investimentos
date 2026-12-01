@@ -18,10 +18,10 @@ export function Taxes({ realized: realizedItems }: { realized: Realized[] }) {
   const foreign = computeForeignTax(realizedItems).find(a => a.year === year);
   const today = todayIso();
   const darfs = months.flatMap(m => [
-    ...(m.equityDarf ? [{ mes: m.month, codigo: "6015", valor: m.equityDarf, vencimento: m.dueDate }] : []),
-    ...(m.cryptoDarf ? [{ mes: m.month, codigo: "4600", valor: m.cryptoDarf, vencimento: m.dueDate }] : []),
+    ...(m.equityDarf ? [{ month: m.month, code: "6015", amount: m.equityDarf, dueDate: m.dueDate }] : []),
+    ...(m.cryptoDarf ? [{ month: m.month, code: "4600", amount: m.cryptoDarf, dueDate: m.dueDate }] : []),
   ]);
-  const dueSoon = darfs.filter(d => d.vencimento >= today);
+  const dueSoon = darfs.filter(d => d.dueDate >= today);
   const last = allItems.at(-1);
 
   return (
@@ -31,8 +31,8 @@ export function Taxes({ realized: realizedItems }: { realized: Realized[] }) {
         <YearSelect label="Ano do imposto" years={years} value={year} onChange={v => setYear(+v)} />
       </div>
       <Tiles>
-        <Tile label={<>DARFs de {year}</>} value={money(darfs.reduce((s, d) => s + d.valor, 0))} detail={<>{darfs.length} {darfs.length === 1 ? "guia" : "guias"}</>} />
-        <Tile label="A vencer" value={money(dueSoon.reduce((s, d) => s + d.valor, 0))} tone={dueSoon.length ? "down" : ""} detail={dueSoon.length ? `próximo em ${isoBR(dueSoon[0].vencimento)} (código ${dueSoon[0].codigo})` : "nada a pagar"} />
+        <Tile label={<>DARFs de {year}</>} value={money(darfs.reduce((s, d) => s + d.amount, 0))} detail={<>{darfs.length} {darfs.length === 1 ? "guia" : "guias"}</>} />
+        <Tile label="A vencer" value={money(dueSoon.reduce((s, d) => s + d.amount, 0))} tone={dueSoon.length ? "down" : ""} detail={dueSoon.length ? `próximo em ${isoBR(dueSoon[0].dueDate)} (código ${dueSoon[0].code})` : "nada a pagar"} />
         <Tile label="Prejuízo a compensar" value={money(last ? last.commonLoss + last.dayTradeLoss + last.fiiLoss : 0)} detail={last ? `comum ${money(last.commonLoss)} · day trade ${money(last.dayTradeLoss)} · FII ${money(last.fiiLoss)}` : "nenhuma venda ainda"} />
       </Tiles>
       {months.length ? <Table>

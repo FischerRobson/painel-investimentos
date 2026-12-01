@@ -71,7 +71,7 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
     const sale = hasOps && position ? costToSell(assetClass, position.cost, r.value, Infinity) : null;
     const { cashFlows, incomplete } = assetCashFlows(trades, dividends, r.t);
     const av = hasOps && sale ? evaluateCashFlows(cashFlows, sale.net, cdi, today) : null;
-    const score = a?.nota ?? null;
+    const score = a?.score ?? null;
     const signals = assetSignals({
       ticker: r.t, kind: fii ? "fii" : crypto || ext ? "outro" : "acao", score, previousScores: earlier(r.t), weight: weight(r.value),
       fund: it?.fund ?? null, price: r.price, evaluation: av,
@@ -81,7 +81,7 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
       cost: hasOps && position ? position.cost : null, withheldTax: 0, reserve: false, block: null,
       warning: incomplete ? "o preço médio vem do saldo inicial lançado: confira antes de vender" : null,
     });
-    assets.push({ ticker: r.t, name: it?.name ?? r.t, kind, value: r.value, weight: weight(r.value), score, coverage: a?.cobertura ?? null, evaluation: av, withoutTrades: !hasOps, incomplete, signals, netSaleValue: sale?.net ?? null });
+    assets.push({ ticker: r.t, name: it?.name ?? r.t, kind, value: r.value, weight: weight(r.value), score, coverage: a?.coverage ?? null, evaluation: av, withoutTrades: !hasOps, incomplete, signals, netSaleValue: sale?.net ?? null });
   }
 
   for (const t of composition.fixedIncomeRows) {
@@ -121,9 +121,9 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
   const P = (v: number) => (v * 100).toFixed(0) + "%";
   const subs: SubScore[] = [
     {
-      id: "reserva", name: "Reserva de emergência", weight: 20, score: fixedCost ? res.nota : null,
-      summary: fixedCost ? `${res.atual!.toFixed(1).replace(".", ",")} de ${prefs.meses} meses dos custos fixos (${R(fixedCost)}/mês) em liquidez diária` : "Sem custos fixos no Orçamento para medir",
-      action: fixedCost ? (res.falta > 0 ? `Faltam ${R(res.falta)} em Tesouro Selic ou título com liquidez diária.` : null) : "Lance seus custos fixos no Orçamento (área Custos fixos).",
+      id: "reserva", name: "Reserva de emergência", weight: 20, score: fixedCost ? res.score : null,
+      summary: fixedCost ? `${res.current!.toFixed(1).replace(".", ",")} de ${prefs.meses} meses dos custos fixos (${R(fixedCost)}/mês) em liquidez diária` : "Sem custos fixos no Orçamento para medir",
+      action: fixedCost ? (res.gap > 0 ? `Faltam ${R(res.gap)} em Tesouro Selic ou título com liquidez diária.` : null) : "Lance seus custos fixos no Orçamento (área Custos fixos).",
     },
     {
       id: "concentracao", name: "Concentração", weight: 20, score: rv.length ? concentrationScore(largestAsset, largestSector) : null,
@@ -141,9 +141,9 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
       action: quality != null && quality < 60 ? "Veja os ativos de nota baixa em “Quem está compensando” e “Trocas”." : null,
     },
     {
-      id: "fgc", name: "Limite do FGC", weight: 15, score: fg.coberto > 0 ? Math.round(linearScore(fg.excesso / fg.coberto, 0.3, 0)) : null,
-      summary: fg.coberto > 0 ? (fg.excesso > 0 ? `${R(fg.excesso)} acima de R$ 250 mil em ${fg.linhas.filter(l => l.excessAmount > 0).length} instituição(ões)` : "Nenhuma instituição passa de R$ 250 mil") + (fg.semInstituicao ? `; ${R(fg.semInstituicao)} sem instituição informada` : "") : "Sem CDB, LCI ou LCA",
-      action: fg.excesso > 0 ? "Divida o excedente em outra instituição ou use Tesouro Direto, que não depende do FGC." : fg.semInstituicao ? "Informe o banco de cada título para checar o limite." : null,
+      id: "fgc", name: "Limite do FGC", weight: 15, score: fg.covered > 0 ? Math.round(linearScore(fg.excessAmount / fg.covered, 0.3, 0)) : null,
+      summary: fg.covered > 0 ? (fg.excessAmount > 0 ? `${R(fg.excessAmount)} acima de R$ 250 mil em ${fg.rows.filter(l => l.excessAmount > 0).length} instituição(ões)` : "Nenhuma instituição passa de R$ 250 mil") + (fg.withoutInstitution ? `; ${R(fg.withoutInstitution)} sem instituição informada` : "") : "Sem CDB, LCI ou LCA",
+      action: fg.excessAmount > 0 ? "Divida o excedente em outra instituição ou use Tesouro Direto, que não depende do FGC." : fg.withoutInstitution ? "Informe o banco de cada título para checar o limite." : null,
     },
     {
       id: "vencimentos", name: "Vencimentos", weight: 10, score: maturity.titulos >= 2 ? Math.round(linearScore(maturity.maior, 1, 0.4)) : null,
@@ -161,10 +161,10 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
     const kind: "acao" | "fii" = f.kind === "fii" ? "fii" : "acao";
     const held = assets.find(x => x.ticker === t);
     const position = positions[t];
-    const signals = held?.signals ?? assetSignals({ ticker: t, kind, score: a?.nota ?? null, weight: 0, fund: f, price: it.price });
+    const signals = held?.signals ?? assetSignals({ ticker: t, kind, score: a?.score ?? null, weight: 0, fund: f, price: it.price });
     return [{
       ticker: t, kind, sector: it.sector ?? null, fiiType: kind === "fii" ? fiiType(f.segmento, { imoveis: f.imoveis, nome: it.name }) : null,
-      score: a?.nota ?? null, dy: f.dy ?? 0, price: it.price ?? 0, value: held?.value ?? 0, cost: position?.cost ?? held?.value ?? 0,
+      score: a?.score ?? null, dy: f.dy ?? 0, price: it.price ?? 0, value: held?.value ?? 0, cost: position?.cost ?? held?.value ?? 0,
       assetClass: classOf(t, kind), severe: signals.filter(s => SEVERE.some(g => s.id.endsWith("-" + g))).length, weight: held?.weight ?? 0,
       owned: !!held, verdict: held?.evaluation?.verdict, noCost: !!held && (held.withoutTrades || !position),
       pvp: f.pvp ?? null, margemGraham: kind === "acao" && f.pl && f.pvp && it.price ? grahamPrice(it.price, f.pl, f.pvp)?.margem ?? null : null,
@@ -175,7 +175,7 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
   const contributionAmount = Number(prefs.aporte.replace(",", "."));
   let contribution: Health["contribution"] = null;
   if (contributionAmount > 0 && total >= 0) {
-    const parts = contributionPlan(contributionAmount, values, prefs.metas, res.falta);
+    const parts = contributionPlan(contributionAmount, values, prefs.metas, res.gap);
     const purchases: Record<string, Purchase[]> = {};
     for (const k of ["acao", "fii"] as const) {
       const part = parts.find(p => p.assetClass === k)!;

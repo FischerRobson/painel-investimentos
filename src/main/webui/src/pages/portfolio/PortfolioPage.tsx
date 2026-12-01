@@ -100,9 +100,9 @@ function PortfolioDashboard({ composition: c, hasOps: withOps, errors, noRates, 
   const fixedIncomeRows = [...c.fixedIncomeRows].sort((a, b) => (b.calc?.net || 0) - (a.calc?.net || 0));
   // Liquidez diária separada do que só sai no vencimento, como no app do banco
   const fixedIncomeGroup = [
-    { id: "liq", nome: "Liquidez diária", linhas: fixedIncomeRows.filter(r => r.liquidezDiaria) },
-    { id: "venc", nome: "Só no vencimento", linhas: fixedIncomeRows.filter(r => !r.liquidezDiaria) },
-  ].filter(g => g.linhas.length);
+    { id: "liq", name: "Liquidez diária", rows: fixedIncomeRows.filter(r => r.liquidezDiaria) },
+    { id: "venc", name: "Só no vencimento", rows: fixedIncomeRows.filter(r => !r.liquidezDiaria) },
+  ].filter(g => g.rows.length);
   const alloc = (v: number | null | undefined) => <AllocationShare value={v} percent={share(v ?? null)} />;
   const summary = (title: string, count: number, value: number, nouns?: [string, string]) =>
     <SectionSummary title={title} count={count} value={value} percent={share(value)} nouns={nouns} />;
@@ -163,14 +163,14 @@ function PortfolioDashboard({ composition: c, hasOps: withOps, errors, noRates, 
           <Table>
             <thead><tr><th>Título</th><th>Rentabilidade</th><th>Aplicado</th><th>Aplicação</th><th>Vencimento</th><th>Valor bruto</th><th>IR</th><th>Valor líquido</th><th>Rendimento líq.</th><th>% da carteira</th><th></th></tr></thead>
             <tbody>{fixedIncomeGroup.map(g => {
-              const sl = g.linhas.reduce((t, r) => t + (r.calc?.net ?? 0), 0);
-              const sr = g.linhas.reduce((t, r) => t + (r.calc ? r.calc.net - r.aplicado : 0), 0);
+              const sl = g.rows.reduce((t, r) => t + (r.calc?.net ?? 0), 0);
+              const sr = g.rows.reduce((t, r) => t + (r.calc ? r.calc.net - r.aplicado : 0), 0);
               return <Fragment key={g.id}>
               <tr className="grupo">
-                <th scope="rowgroup" colSpan={7}>{g.nome} <span className="muted">{g.linhas.length} {g.linhas.length === 1 ? "título" : "títulos"}</span></th>
+                <th scope="rowgroup" colSpan={7}>{g.name} <span className="muted">{g.rows.length} {g.rows.length === 1 ? "título" : "títulos"}</span></th>
                 <th>{money(sl)}</th><th className={signCls(sr)}>{signedMoney(sr)}</th><th>{alloc(sl)}</th><th></th>
               </tr>
-              {g.linhas.map(r => {
+              {g.rows.map(r => {
               const k = r.calc, netYield = k ? k.net - r.aplicado : null;
               return (
                 <tr key={r.id}>

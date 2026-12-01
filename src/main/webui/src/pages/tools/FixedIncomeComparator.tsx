@@ -78,17 +78,17 @@ export function FixedIncomeComparator() {
     const yearsLeft = (new Date(item.venc + "T12:00:00").getTime() - new Date(today + "T12:00:00").getTime()) / 86400000 / 365;
     const taxDays = Math.round((new Date(item.venc + "T12:00:00").getTime() - new Date(item.data + "T12:00:00").getTime()) / 86400000);
     const v = fixedIncomeCurrentValue({ aplicado: item.aplicado, idx: item.idx, taxa: item.taxa, data: item.data, hoje: today, cdiSerie: cdiSeries, ipcaMensal: monthlyIpca, ipcaProj: scenario.ipca ?? 0 });
-    if (v.valor == null) { setMsg("Sem a série do CDI agora para estimar o valor de hoje. Tente de novo mais tarde."); return; }
+    if (v.value == null) { setMsg("Sem a série do CDI agora para estimar o valor de hoje. Tente de novo mais tarde."); return; }
     // tipo de comparação: o primeiro tipo com o mesmo indexador (e isenção), ou o próprio tipo do título se ele existir
     const sameOnes = Object.keys(FIXED_INCOME_KINDS).filter(k => FIXED_INCOME_KINDS[k].idx === item.idx);
     const kind = sameOnes.includes(item.tipo) ? item.tipo : sameOnes[0];
     const product: Product = { id: newItemId(), nome: item.nome, tipo: kind, taxa: item.taxa, anosVenc: Math.round(yearsLeft * 100) / 100,
       minha: true, carteiraId: item.id, isento: !!item.isento, irBase: item.aplicado, irDias: taxDays };
-    const valueToday = Math.round(v.valor * 100) / 100;
+    const valueToday = Math.round(v.value * 100) / 100;
     // Um investimento da carteira por vez: a escolha nova substitui a anterior (cada prazo tem a sua comparação)
     setCompareConfig(c => ({ ...c, produtos: c.produtos.filter(x => !x.minha).concat(product), valor: valueToday, anos: product.anosVenc }));
     setMsg(`${item.nome}: valor bruto de hoje estimado em ${money(valueToday)} (aplicado ${money(item.aplicado)} em ${isoBR(item.data)}). O prazo passou a ser os ${brl(product.anosVenc!, 2)} anos que faltam.` +
-      (v.cobertura ? "" : " A série do CDI começa depois da aplicação: o valor de hoje pode estar subestimado.") +
+      (v.coverage ? "" : " A série do CDI começa depois da aplicação: o valor de hoje pode estar subestimado.") +
       " Escolher outro título substitui este na comparação.");
   };
   // Taxa de compra do título do Tesouro com vencimento mais perto do prazo do produto (Prefixado e IPCA+; o Selic rende a Selic)

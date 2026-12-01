@@ -22,7 +22,7 @@ export function WhereToInvest({ health: s, prefs, setPrefs }: { health: Health; 
                 : <span className="muted">{a.purchases[p.assetClass] ? "Nenhum ativo passa nos filtros agora: espere ou acrescente candidatos em “Trocas”." : hint[p.assetClass] ?? "—"}</span>}</td></tr>
           ))}</tbody>
         </table></div>
-        {s.reserve.falta > 0 && <div className="status" style={{ marginTop: 6 }}>Reserva incompleta: faltam {money(s.reserve.falta)} (R$ {brl(s.reserve.liquid, 0)} de {money(s.reserve.liquid + s.reserve.falta)}).</div>}
+        {s.reserve.gap > 0 && <div className="status" style={{ marginTop: 6 }}>Reserva incompleta: faltam {money(s.reserve.gap)} (R$ {brl(s.reserve.liquid, 0)} de {money(s.reserve.liquid + s.reserve.gap)}).</div>}
       </>}
     </div>
   );

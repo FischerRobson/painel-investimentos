@@ -35,7 +35,7 @@ describe("calcularSaude", () => {
     expect(weak.score!).toBeLessThan(40);
     expect(strong.score!).toBeGreaterThan(70);
     expect(s.reserve.liquid).toBeGreaterThan(6000);
-    expect(s.reserve.atual!).toBeGreaterThan(3);
+    expect(s.reserve.current!).toBeGreaterThan(3);
     expect(s.signals.some(x => x.asset === "FRACO3")).toBe(true);
     expect(s.signals.some(x => x.asset === "FORTE3" && x.severity === "alta")).toBe(false);
     expect(s.overall).not.toBeNull();

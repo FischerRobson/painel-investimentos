@@ -19,9 +19,9 @@ describe("VR", () => {
 
   test("extrato do mês com o saldo depois de cada lançamento", () => {
     const e = statement(account, ms, "2026-11");
-    expect(e.inicial).toBeCloseTo(480);
-    expect(e.linhas.map(l => l.saldo)).toEqual([1480, 1080, 1074.5]);
-    expect(e.final).toBeCloseTo(1074.5);
+    expect(e.openingBalance).toBeCloseTo(480);
+    expect(e.rows.map(l => l.balance)).toEqual([1480, 1080, 1074.5]);
+    expect(e.closingBalance).toBeCloseTo(1074.5);
   });
 
   test("resumo mês a mês, com o saldo acumulado", () => {
@@ -40,8 +40,8 @@ describe("VR", () => {
 
   test("ritmo do mês: quanto sobra do crédito e quanto dá por dia até o próximo", () => {
     const r = monthPace(account, ms, "2026-11-23");
-    expect(r).toMatchObject({ entrou: 1000, gastou: 400, sobra: 600, proximo: "2026-12-01", dias: 8 });
-    expect(r.porDia).toBeCloseTo(75);
+    expect(r).toMatchObject({ cameIn: 1000, spent: 400, leftover: 600, nextCredit: "2026-12-01", days: 8 });
+    expect(r.perDay).toBeCloseTo(75);
   });
 
   test("ajuste para bater com o app", () => {

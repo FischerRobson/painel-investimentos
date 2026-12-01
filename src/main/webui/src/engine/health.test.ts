@@ -161,17 +161,17 @@ describe("sugerirTrocas", () => {
 describe("saúde: reserva, FGC, vencimentos e nota geral", () => {
   it("reserva em meses e o que falta", () => {
     const r = reserve(12000, 3000, 6);
-    expect(r.atual).toBe(4); expect(r.falta).toBe(6000); expect(r.nota).toBe(67);
-    expect(reserve(1, 0, 6).nota).toBeNull();
+    expect(r.current).toBe(4); expect(r.gap).toBe(6000); expect(r.score).toBe(67);
+    expect(reserve(1, 0, 6).score).toBeNull();
   });
   it("FGC soma por instituição, ignora acentos e deixa Tesouro de fora", () => {
     const r = fgc([
       { instituicao: "Banco Pão", tipo: "CDB", valor: 200_000 }, { instituicao: "banco pao", tipo: "LCI", valor: 100_000 },
       { instituicao: "Banco Pão", tipo: "Tesouro Selic", valor: 500_000 }, { tipo: "CDB", valor: 10_000 },
     ]);
-    expect(r.linhas).toHaveLength(1);
-    expect(r.excesso).toBe(50_000);
-    expect(r.semInstituicao).toBe(10_000);
+    expect(r.rows).toHaveLength(1);
+    expect(r.excessAmount).toBe(50_000);
+    expect(r.withoutInstitution).toBe(10_000);
   });
   it("vencimentos por ano", () => {
     const v = maturities([{ venc: "2027-05-01", valor: 300 }, { venc: "2027-08-01", valor: 100 }, { venc: "2030-01-01", valor: 100 }, { valor: 50 }]);

@@ -83,8 +83,8 @@ function VoucherAccount({ account, doc, accounts, onAccount }: { account: Vouche
       </div>
       <Tiles>
         <Tile label="Saldo atual" value={money(current)} detail={closed.length ? `gasto médio de ${money(average(closed))} por mês` : `desde ${isoBR(account.dataInicio)}`} />
-        <Tile label="Neste mês" value={signedMoney(pace.sobra)} tone={signCls(pace.sobra)} detail={<>entrou {money(pace.entrou)} · gastou {money(pace.gastou)}</>} />
-        {pace.porDia != null && <Tile label={<>Por dia até {isoBR(pace.proximo)}</>} value={money(pace.porDia)} detail={<>{pace.dias} {pace.dias === 1 ? "dia" : "dias"}, sem mexer no saldo dos meses anteriores</>} />}
+        <Tile label="Neste mês" value={signedMoney(pace.leftover)} tone={signCls(pace.leftover)} detail={<>entrou {money(pace.cameIn)} · gastou {money(pace.spent)}</>} />
+        {pace.perDay != null && <Tile label={<>Por dia até {isoBR(pace.nextCredit)}</>} value={money(pace.perDay)} detail={<>{pace.days} {pace.days === 1 ? "dia" : "dias"}, sem mexer no saldo dos meses anteriores</>} />}
       </Tiles>
       {pending && account.creditoMensal && (
         <div className="vr-pendente" role="status">
@@ -104,16 +104,16 @@ function VoucherAccount({ account, doc, accounts, onAccount }: { account: Vouche
         <h2>Extrato</h2>
         <MonthNavigator label={monthTitle(month)} nextDisabled={month >= today.slice(0, 7)} onPrevious={() => setMonth(addMonthsTo(month, -1))} onNext={() => setMonth(addMonthsTo(month, 1))} />
       </div>
-      <div className="b-list-bar"><span>Saldo no início do mês: <strong>{money(ext.inicial)}</strong></span><span>No fim: <strong>{money(ext.final)}</strong></span></div>
-      {ext.linhas.length ? <Table className="b-table">
+      <div className="b-list-bar"><span>Saldo no início do mês: <strong>{money(ext.openingBalance)}</strong></span><span>No fim: <strong>{money(ext.closingBalance)}</strong></span></div>
+      {ext.rows.length ? <Table className="b-table">
         <thead><tr><th>Data</th><th>Descrição</th><th className="b-left">Categoria</th><th>Valor</th><th>Saldo</th><th></th></tr></thead>
-        <tbody>{[...ext.linhas].reverse().map(l => (
+        <tbody>{[...ext.rows].reverse().map(l => (
           <tr key={l.id} className={editing?.id === l.id ? "editing" : undefined}>
             <td>{isoBR(l.data)}</td>
             <td className="b-desc">{l.descricao || TYPES.find(t => t[0] === l.tipo)![1]}{l.tipo !== "gasto" && <> <span className="muted">{TYPES.find(t => t[0] === l.tipo)![1].toLowerCase()}</span></>}</td>
             <td className="b-left">{l.categoria || <span className="muted">—</span>}</td>
             <td><SignedMoney value={effect(l)} /></td>
-            <td>{money(l.saldo)}</td>
+            <td>{money(l.balance)}</td>
             <td style={{ whiteSpace: "nowrap" }}>
               <IconButton title="Editar" aria-label={`Editar ${l.descricao ?? l.tipo}`} onClick={() => setEditing(l)}>✎</IconButton>
               <IconButton title="Remover" aria-label={`Remover ${l.descricao ?? l.tipo}`} onClick={() => remove(l)}>×</IconButton>

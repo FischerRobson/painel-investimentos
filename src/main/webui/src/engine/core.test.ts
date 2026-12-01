@@ -216,38 +216,38 @@ test("nota linear: interpola entre zero e cem nos dois sentidos e limita entre 0
 test("ação com dados completos: cobertura total e nota dentro de 0–100", () => {
   // PETR4 como veio do Fundamentus
   const r = Motor.analyzeStock(stock({ pl: 4.04, pvp: 1.12, dy: 0.0829, roe: 0.2782, roic: 0.2141, margemLiq: 0.2385, evEbitda: 2.47, divLiqPatrim: 0.59, crescRec5a: -0.0175, liquidez: 2664320000 }));
-  near(r.cobertura, 1, 1e-9);
-  assert.ok(r.nota >= 0 && r.nota <= 100);
-  assert.equal(r.criterios.length, 9);
+  near(r.coverage, 1, 1e-9);
+  assert.ok(r.score >= 0 && r.score <= 100);
+  assert.equal(r.criteria.length, 9);
 });
 
 test("banco: zeros do Fundamentus (EV/EBITDA, ROIC, margem, dívida) saem da média e a cobertura cai", () => {
   // ITUB4: sem dívida líquida, EV/EBITDA, ROIC e margem no formato do Fundamentus
   const r = Motor.analyzeStock(stock({ pl: 9.64, pvp: 2.06, dy: 0.0762, roe: 0.2137, roic: 0, margemLiq: 0, evEbitda: 0, divLiqPatrim: 0, crescRec5a: 0.0359, liquidez: 1635970000 }));
-  const used = r.criterios.filter(c => c.score != null).map(c => c.id);
+  const used = r.criteria.filter(c => c.score != null).map(c => c.id);
   assert.deepEqual(used, ["pl", "pvp", "roe", "cresc", "dy"]);
-  near(r.cobertura, 0.61, 1e-9);
+  near(r.coverage, 0.61, 1e-9);
 });
 
 test("ação com prejuízo: P/L negativo vale nota 0 e gera alerta", () => {
   const r = Motor.analyzeStock(stock({ pl: -3, pvp: 0.8, dy: 0.02, roe: -0.1, liquidez: 5000000 }));
-  assert.equal(r.criterios.find(c => c.id === "pl").score, 0);
-  assert.ok(r.alertas.some(a => a.includes("Prejuízo")));
+  assert.equal(r.criteria.find(c => c.id === "pl").score, 0);
+  assert.ok(r.alerts.some(a => a.includes("Prejuízo")));
 });
 
 test("dívida líquida negativa (caixa líquido) é a melhor nota; P/VP negativo é a pior", () => {
   const r = Motor.analyzeStock(stock({ divLiqPatrim: -1, pvp: -0.5 }));
-  assert.equal(r.criterios.find(c => c.id === "divida").score, 100);
-  assert.equal(r.criterios.find(c => c.id === "pvp").score, 0);
+  assert.equal(r.criteria.find(c => c.id === "divida").score, 100);
+  assert.equal(r.criteria.find(c => c.id === "pvp").score, 0);
 });
 
 test("faixas da nota: tudo no melhor dá alta, tudo no pior dá baixa", () => {
   const best = Motor.analyzeStock(stock({ pl: 5, pvp: 0.5, evEbitda: 4, roe: 0.3, roic: 0.2, margemLiq: 0.3, divLiqPatrim: -1, crescRec5a: 0.2, dy: 0.12 }));
-  assert.equal(best.nota, 100);
-  assert.equal(best.faixa, "alta");
+  assert.equal(best.score, 100);
+  assert.equal(best.band, "alta");
   const worst = Motor.analyzeStock(stock({ pl: 30, pvp: 5, evEbitda: 20, roe: -0.1, roic: -0.1, margemLiq: -0.1, divLiqPatrim: 5, crescRec5a: -0.2, dy: 0.001 }));
-  assert.equal(worst.nota, 0);
-  assert.equal(worst.faixa, "baixa");
+  assert.equal(worst.score, 0);
+  assert.equal(worst.band, "baixa");
 });
 
 test("tipo de FII pelo segmento: tijolo x papel, fundos de fundos e híbridos", () => {
@@ -262,25 +262,25 @@ test("tipo de FII pelo segmento: tijolo x papel, fundos de fundos e híbridos", 
 
 test("FII de papel não é avaliado por vacância nem cap rate", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Papel", dy: 0.12, pvp: 0.9, ffoYield: 0.12, liquidez: 3000000, vacancia: 0, capRate: 0 }));
-  assert.equal(r.tipo, "Papel / fundo de fundos");
-  assert.deepEqual(r.criterios.map(c => c.id), ["dy", "pvp", "ffo", "liq"]);
-  near(r.cobertura, 1, 1e-9);
+  assert.equal(r.typeLabel, "Papel / fundo de fundos");
+  assert.deepEqual(r.criteria.map(c => c.id), ["dy", "pvp", "ffo", "liq"]);
+  near(r.coverage, 1, 1e-9);
 });
 
 test("FII de tijolo usa vacância e cap rate; vacância zero (sem dado) fica de fora", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Logística", dy: 0.1361, pvp: 0.94, ffoYield: 0.1019, liquidez: 28518200, vacancia: 0, capRate: 0, imoveis: 18 }));
-  assert.equal(r.tipo, "Tijolo");
-  assert.equal(r.criterios.find(c => c.id === "vacancia").score, null);   // listado como "sem dado", fora da média
-  assert.equal(r.criterios.find(c => c.id === "capRate").score, null);
-  assert.notEqual(r.criterios.find(c => c.id === "imoveis").score, null);
-  near(r.cobertura, 0.75, 1e-9);   // sem vacância (15) e cap rate (10) de 100
+  assert.equal(r.typeLabel, "Tijolo");
+  assert.equal(r.criteria.find(c => c.id === "vacancia").score, null);   // listado como "sem dado", fora da média
+  assert.equal(r.criteria.find(c => c.id === "capRate").score, null);
+  assert.notEqual(r.criteria.find(c => c.id === "imoveis").score, null);
+  near(r.coverage, 0.75, 1e-9);   // sem vacância (15) e cap rate (10) de 100
 });
 
 test("FII com vacância alta e dividendo acima do FFO gera alertas", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Lajes Corporativas", dy: 0.12, pvp: 0.8, ffoYield: 0.08, liquidez: 500000, vacancia: 0.3, capRate: 0.09, imoveis: 4 }));
-  assert.ok(r.alertas.some(a => a.includes("Vacância alta")));
-  assert.ok(r.alertas.some(a => a.includes("passa do FFO")));
-  assert.ok(r.alertas.some(a => a.includes("Liquidez baixa")));
+  assert.ok(r.alerts.some(a => a.includes("Vacância alta")));
+  assert.ok(r.alerts.some(a => a.includes("passa do FFO")));
+  assert.ok(r.alerts.some(a => a.includes("Liquidez baixa")));
 });
 
 test("aporte mensal: sem juro, o aporte é alvo ÷ meses", () => {
@@ -316,28 +316,28 @@ test("meses até a meta: sem aporte e sem patrimônio nunca chega; já atingido 
 // ---------- Investimento que você já tem ----------
 test("valor atual de prefixado: aplicado × (1 + taxa)^(dias ÷ 365)", () => {
   const r = Motor.fixedIncomeCurrentValue({ aplicado: 10000, idx: "pre", taxa: 12, data: "2025-01-01", hoje: "2026-01-01" });
-  near(r.valor, 11200, 1e-6);
+  near(r.value, 11200, 1e-6);
 });
 
 test("valor atual de CDI: rende o % do CDI de cada dia da série", () => {
   const series = [["2025-01-02", 0.04], ["2025-01-03", 0.04], ["2025-01-06", 0.04], ["2025-01-10", 0.5]];
   const r = Motor.fixedIncomeCurrentValue({ aplicado: 1000, idx: "cdi", taxa: 100, data: "2025-01-02", hoje: "2025-01-07", cdiSerie: series });
   // três dias com 0,04% (o de 10/01 é depois de hoje e fica de fora)
-  near(r.valor, 1000 * Math.pow(1.0004, 3), 1e-6);
-  assert.equal(r.cobertura, true);
+  near(r.value, 1000 * Math.pow(1.0004, 3), 1e-6);
+  assert.equal(r.coverage, true);
 });
 
 test("valor atual de CDI sem a série desde a aplicação: sinaliza cobertura incompleta", () => {
   const series = [["2025-03-03", 0.04]];
   const r = Motor.fixedIncomeCurrentValue({ aplicado: 1000, idx: "cdi", taxa: 100, data: "2025-01-02", hoje: "2025-04-01", cdiSerie: series });
-  assert.equal(r.cobertura, false);
+  assert.equal(r.coverage, false);
 });
 
 test("valor atual de IPCA+: IPCA dos meses realizados × juro real", () => {
   const monthly = [];
   for (let m = 1; m <= 12; m++) monthly.push({ date: `2025-${String(m).padStart(2, "0")}-01`, value: 1 });
   const r = Motor.fixedIncomeCurrentValue({ aplicado: 10000, idx: "ipca", taxa: 6, data: "2025-01-01", hoje: "2026-01-01", ipcaMensal: monthly });
-  near(r.valor, 10000 * Math.pow(1.01, 12) * 1.06, 1e-6);
+  near(r.value, 10000 * Math.pow(1.01, 12) * 1.06, 1e-6);
 });
 
 test("comparador: investimento que já existe paga IR pelo prazo total desde a aplicação", () => {
@@ -403,18 +403,18 @@ test("nota por faixa: zero fora, sobe até a faixa ideal, cai depois dela", () =
 test("FII armadilha (perfil do HCTR11): P/VP 0,09 e DY 33% não ganham nota; viram alertas", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Multicategoria", imoveis: 0, vacancia: 0, capRate: 0, dy: 0.3324, ffoYield: 0.3653, pvp: 0.09, liquidez: 3000000 }),
     { name: "Fundo de Investimento Imobiliario Hectare CE" });
-  assert.equal(r.tipo, "Papel / fundo de fundos");
-  assert.equal(r.criterios.find(c => c.id === "pvp").score, 0);
-  assert.equal(r.criterios.find(c => c.id === "dy").score, 0);
-  assert.ok(r.alertas.some(a => a.includes("muito alto")));
-  assert.ok(r.alertas.some(a => a.includes("muito baixo")));
+  assert.equal(r.typeLabel, "Papel / fundo de fundos");
+  assert.equal(r.criteria.find(c => c.id === "pvp").score, 0);
+  assert.equal(r.criteria.find(c => c.id === "dy").score, 0);
+  assert.ok(r.alerts.some(a => a.includes("muito alto")));
+  assert.ok(r.alerts.some(a => a.includes("muito baixo")));
 });
 
 test("FII sólido (perfil do KNRI11): híbrido com imóveis é tijolo e tem nota alta", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Multicategoria", imoveis: 17, vacancia: 0.0007, capRate: 0.0834, dy: 0.0898, ffoYield: 0.0743, pvp: 0.9, liquidez: 5000000 }),
     { name: "Kinea Renda Imobiliaria" });
-  assert.equal(r.tipo, "Tijolo");
-  assert.ok(r.nota >= 70, `nota ${r.nota}`);
+  assert.equal(r.typeLabel, "Tijolo");
+  assert.ok(r.score >= 70, `nota ${r.score}`);
 });
 
 test("FII de papel reconhecido pelo nome ou por não ter imóveis, mesmo com segmento genérico", () => {
@@ -426,7 +426,7 @@ test("FII de papel reconhecido pelo nome ou por não ter imóveis, mesmo com seg
 
 test("FII monoativo gera alerta", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Lajes Corporativas", imoveis: 1, dy: 0.09, pvp: 0.9, liquidez: 3000000 }));
-  assert.ok(r.alertas.some(a => a.includes("Monoativo")));
+  assert.ok(r.alerts.some(a => a.includes("Monoativo")));
 });
 
 test("AUVP M4.2: número mágico do KNRI11 (cota de R$ 144 pagando R$ 1/mês) é 144 cotas", () => {
@@ -450,7 +450,7 @@ test("preço-teto de Bazin: dividendos de 12 meses ÷ 6%", () => {
 });
 
 test("setor perene x cíclico, com a indústria separando elétricas de petróleo", () => {
-  const t = (s, i) => Motor.classifySector(s, i).tipo;
+  const t = (s, i) => Motor.classifySector(s, i).type;
   assert.equal(t("Energia", "Petróleo e Gás Integrado"), "ciclico");
   assert.equal(t("Energia", "Energia Elétrica"), "perene");
   assert.equal(t("Serviços Financeiros", "Bancos Diversificados"), "perene");
@@ -472,8 +472,8 @@ test("comparação no setor: melhor indicador entre empresas do mesmo setor, ign
   const [g] = Motor.compareSector(items);
   assert.equal(Motor.compareSector(items).length, 1);
   assert.deepEqual(g.tickers, ["BBAS3", "ITUB4"]);
-  assert.deepEqual(g.melhores.pl, ["BBAS3"]);
-  assert.deepEqual(g.melhores.roe, ["ITUB4"]);
-  assert.deepEqual(g.melhores.margem, ["ITUB4"]);
-  assert.equal(g.melhores.divida, undefined); // bancos: dívida líquida não se aplica (zero = sem dado)
+  assert.deepEqual(g.best.pl, ["BBAS3"]);
+  assert.deepEqual(g.best.roe, ["ITUB4"]);
+  assert.deepEqual(g.best.margem, ["ITUB4"]);
+  assert.equal(g.best.divida, undefined); // bancos: dívida líquida não se aplica (zero = sem dado)
 });

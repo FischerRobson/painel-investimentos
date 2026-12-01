@@ -10,7 +10,7 @@ import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
 type MonthSummaryData = { income: number; expenses: number; areas?: Record<string, number> };
-type Budget = { meses: MonthSummaryData[]; settings: { referenceIncome?: number | null } };
+type Budget = { months: MonthSummaryData[]; settings: { referenceIncome?: number | null } };
 type Config = { nome?: string | null; alvo?: number | null; atual?: number | null; meses?: number | null; taxa?: number | null };
 
 // AUVP, Módulo 2: "Metas (15%)" é a fatia da renda para objetivos específicos, separada da liberdade financeira (25%, aporte de longo prazo)
@@ -20,7 +20,7 @@ const currentMonth = () => { const d = new Date(); return `${d.getFullYear()}-${
 async function loadBudget(): Promise<Budget> {
   const [sum, set] = await Promise.all([apiFetch(`/api/budget/summary?to=${currentMonth()}&months=12`), apiFetch("/api/budget/settings")]);
   if (!sum.ok || !set.ok) throw new Error("Não foi possível ler o orçamento agora.");
-  return { meses: await sum.json(), settings: await set.json() };
+  return { months: await sum.json(), settings: await set.json() };
 }
 
 // Médias mensais dos meses com movimento: renda (meses com entrada), despesas, sobra e aporte em liberdade financeira.
@@ -30,7 +30,7 @@ function averages(months: MonthSummaryData[], settings: Budget["settings"]) {
   const income = average(months.filter(m => m.income > 0), m => m.income) ?? settings?.referenceIncome ?? null;
   const expensesList = average(assets, m => m.expenses);
   const contributionHistory = average(assets, m => m.areas?.financialFreedom ?? 0);
-  return { renda: income, despesas: expensesList, aporteHist: contributionHistory, meses: assets.length, sobra: income != null && expensesList != null ? income - expensesList : null };
+  return { income, spending: expensesList, contributionHistory, months: assets.length, leftover: income != null && expensesList != null ? income - expensesList : null };
 }
 
 export function GoalPlanner() {
@@ -44,25 +44,25 @@ export function GoalPlanner() {
   const def = { nome: "Minha meta", alvo: 100000, atual: 0, meses: 60, taxa: cur ? +cur.cdi.toFixed(2) : 12 };
   const cfg = { ...def };
   for (const k of Object.keys(def) as (keyof typeof def)[]) if (plannerConfig[k] != null) (cfg as Record<string, unknown>)[k] = plannerConfig[k];
-  const med = averages(budget.data.meses, budget.data.settings);
-  const hist = med.aporteHist ?? 0;
+  const med = averages(budget.data.months, budget.data.settings);
+  const hist = med.contributionHistory ?? 0;
   const contribution = cfg.alvo > 0 ? monthlyContribution({ alvo: cfg.alvo, atual: cfg.atual, meses: cfg.meses, taxaAa: cfg.taxa }) : null;
-  const incomePct = med.renda && contribution != null ? contribution / med.renda * 100 : null;
-  const targets = med.renda != null ? med.renda * TARGETS_SHARE : null;
+  const incomePct = med.income && contribution != null ? contribution / med.income * 100 : null;
+  const targets = med.income != null ? med.income * TARGETS_SHARE : null;
 
   let verdictText = "Informe a meta e o prazo para ver o aporte necessário.", assetClass = "muted";
   if (contribution === 0) { verdictText = "O patrimônio que você já tem para essa meta basta. Não precisa aportar."; assetClass = "up"; }
   else if (contribution != null && targets != null && contribution <= targets) { verdictText = `Cabe na fatia de Metas: o AUVP sugere separar 15% da renda (${money(targets)}/mês) para objetivos como este.`; assetClass = "up"; }
-  else if (contribution != null && med.sobra != null && contribution <= med.sobra) {
-    verdictText = `Passa dos 15% de Metas (${money(targets)}/mês), mas cabe na sobra do orçamento (${money(med.sobra)}/mês): a diferença de ${money(contribution - (targets ?? 0))}/mês sairia de outras áreas.`;
+  else if (contribution != null && med.leftover != null && contribution <= med.leftover) {
+    verdictText = `Passa dos 15% de Metas (${money(targets)}/mês), mas cabe na sobra do orçamento (${money(med.leftover)}/mês): a diferença de ${money(contribution - (targets ?? 0))}/mês sairia de outras áreas.`;
     assetClass = "muted";
   }
-  else if (contribution != null && med.sobra != null) { verdictText = `Não cabe no orçamento atual. Mesmo usando toda a sobra (${money(med.sobra)}/mês), faltam ${money(contribution - med.sobra)}/mês.`; assetClass = "down"; }
+  else if (contribution != null && med.leftover != null) { verdictText = `Não cabe no orçamento atual. Mesmo usando toda a sobra (${money(med.leftover)}/mês), faltam ${money(contribution - med.leftover)}/mês.`; assetClass = "down"; }
   else if (contribution != null) { verdictText = "Não há renda e despesas registradas no orçamento para comparar."; }
 
   const terms = [6, 12, 24, 36, 60, 120].map(p => ({ p, a: monthlyContribution({ alvo: cfg.alvo, atual: cfg.atual, meses: p, taxaAa: cfg.taxa }) }));
-  const movementItem = med.meses
-    ? `Médias dos últimos 12 meses com movimento (${med.meses} ${med.meses > 1 ? "meses" : "mês"}): renda ${money(med.renda)}, despesas ${money(med.despesas)}, sobra ${money(med.sobra)}, aporte em liberdade financeira ${money(hist)}.`
+  const movementItem = med.months
+    ? `Médias dos últimos 12 meses com movimento (${med.months} ${med.months > 1 ? "meses" : "mês"}): renda ${money(med.income)}, despesas ${money(med.spending)}, sobra ${money(med.leftover)}, aporte em liberdade financeira ${money(hist)}.`
     : "Ainda não há lançamentos no orçamento dos últimos 12 meses. Lance renda e despesas no Orçamento para a comparação.";
   const field = (n: keyof Config) => (v: number | null) => setPlannerConfig({ [n]: v });
 
@@ -86,12 +86,12 @@ export function GoalPlanner() {
       <Tiles>
         <Tile label="Aporte mensal necessário" value={contribution != null ? money(contribution) : "—"} detail={incomePct != null ? brl(incomePct, 1) + "% da renda média" : "—"} />
         <Tile label="Fatia de Metas (15% da renda)" value={targets != null ? money(targets) : "—"} detail="sugestão do AUVP para objetivos de curto e médio prazo" />
-        <Tile label="Sobra do orçamento" value={med.sobra != null ? money(med.sobra) : "—"} detail="renda média menos despesas médias" />
+        <Tile label="Sobra do orçamento" value={med.leftover != null ? money(med.leftover) : "—"} detail="renda média menos despesas médias" />
       </Tiles>
       <div className="table-wrap" style={{ marginTop: 12 }}><table className="w-table">
         <thead><tr><th>Prazo</th><th>Quando</th><th>Aporte mensal</th><th>% da renda</th></tr></thead>
         <tbody>{terms.map(({ p, a }) => (
-          <tr key={p}><td>{formatTerm(p)}</td><td>{monthYear(p)}</td><td><b>{money(a)}</b></td><td>{a != null && med.renda ? brl(a / med.renda * 100, 1) + "%" : "—"}</td></tr>
+          <tr key={p}><td>{formatTerm(p)}</td><td>{monthYear(p)}</td><td><b>{money(a)}</b></td><td>{a != null && med.income ? brl(a / med.income * 100, 1) + "%" : "—"}</td></tr>
         ))}</tbody>
       </table></div>
       <div className="status">{movementItem}</div>

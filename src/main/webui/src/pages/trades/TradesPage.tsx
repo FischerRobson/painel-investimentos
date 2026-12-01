@@ -100,10 +100,10 @@ export function TradesPage() {
   const list = [...trades].filter(o => listYear === "todos" || o.data.startsWith(String(listYear)))
     .sort((a, b) => b.data.localeCompare(a.data) || (b.registrado ?? "").localeCompare(a.registrado ?? "") || a.ativo.localeCompare(b.ativo));
   const years = [...new Set(trades.map(o => +o.data.slice(0, 4)))].sort((a, b) => b - a);
-  const totalsOf = rows.reduce((t, p) => {
+  const totals = rows.reduce((t, p) => {
     const current = currentPrice(p.assetClass, p.asset);
-    return { custo: t.custo + p.cost, valor: t.valor + (current != null ? current * p.qty : p.cost), realizado: t.realizado + p.realized };
-  }, { custo: 0, valor: 0, realizado: 0 });
+    return { cost: t.cost + p.cost, value: t.value + (current != null ? current * p.qty : p.cost), realized: t.realized + p.realized };
+  }, { cost: 0, value: 0, realized: 0 });
 
   return <>
     <div className="panel">
@@ -113,9 +113,9 @@ export function TradesPage() {
       {alerts.map(a => <div key={a} className="err" style={{ marginTop: 8 }}>{a}</div>)}
       {cryptoPriceOf.failed && <div className="status down" role="status">{CRYPTO_ERROR}</div>}
       {trades.length > 0 && <Tiles>
-        <Tile label="Custo das posições" value={money(totalsOf.custo)} detail="pelo preço médio" />
-        <Tile label="Resultado em aberto" value={money(totalsOf.valor - totalsOf.custo)} tone={signCls(totalsOf.valor - totalsOf.custo)} detail={<>{totalsOf.custo ? pct((totalsOf.valor / totalsOf.custo - 1) * 100) : "—"} sobre o custo</>} />
-        <Tile label="Lucro realizado" value={money(totalsOf.realizado)} tone={signCls(totalsOf.realizado)} detail="vendas, líquido de taxas" />
+        <Tile label="Custo das posições" value={money(totals.cost)} detail="pelo preço médio" />
+        <Tile label="Resultado em aberto" value={money(totals.value - totals.cost)} tone={signCls(totals.value - totals.cost)} detail={<>{totals.cost ? pct((totals.value / totals.cost - 1) * 100) : "—"} sobre o custo</>} />
+        <Tile label="Lucro realizado" value={money(totals.realized)} tone={signCls(totals.realized)} detail="vendas, líquido de taxas" />
       </Tiles>}
       {pendingItems.length > 0 && <OpeningBalances pending={pendingItems} classOf={classOf} />}
       <h3>{reversed ? "Lançar de novo, corrigida" : "Lançar operação"}</h3>
@@ -203,13 +203,13 @@ const qty = (q: number) => brl(q, q % 1 ? Math.min(8, String(q).split(".")[1]?.l
 
 // Ativos que já estavam na carteira: um "saldo inicial" com a data e o preço médio de hoje em diante
 function OpeningBalances({ pending: pendingItems, classOf }: { pending: (Pos & { crypto: boolean })[]; classOf: (a: string) => AssetClass | undefined }) {
-  const [fields, setFields] = useState<Record<string, { data: string; pm: string; classe: AssetClass }>>({});
-  const de = (p: Pos & { crypto: boolean }) => fields[p.t] ?? { data: todayIso(), pm: "", classe: p.crypto ? "cripto" : classOf(p.t) ?? "acao" };
-  const changes = (t: string, v: Partial<{ data: string; pm: string; classe: AssetClass }>, p: Pos & { crypto: boolean }) => setFields(c => ({ ...c, [t]: { ...de(p), ...v } }));
+  const [fields, setFields] = useState<Record<string, { date: string; averagePrice: string; assetClass: AssetClass }>>({});
+  const de = (p: Pos & { crypto: boolean }) => fields[p.t] ?? { date: todayIso(), averagePrice: "", assetClass: p.crypto ? "cripto" : classOf(p.t) ?? "acao" };
+  const changes = (t: string, v: Partial<{ date: string; averagePrice: string; assetClass: AssetClass }>, p: Pos & { crypto: boolean }) => setFields(c => ({ ...c, [t]: { ...de(p), ...v } }));
   const save = (p: Pos & { crypto: boolean }) => {
-    const c = de(p), pm = Number(c.pm);
+    const c = de(p), pm = Number(c.averagePrice);
     if (!(pm > 0)) return;
-    tradesStore.post({ id: Date.now().toString(36) + p.t, data: c.data, tipo: "compra", classe: c.classe, ativo: p.t, qtd: p.q, preco: pm, inicial: true });
+    tradesStore.post({ id: Date.now().toString(36) + p.t, data: c.date, tipo: "compra", classe: c.assetClass, ativo: p.t, qtd: p.q, preco: pm, inicial: true });
   };
   return <>
     <h3>Saldo inicial</h3>
@@ -221,11 +221,11 @@ function OpeningBalances({ pending: pendingItems, classOf }: { pending: (Pos & {
         return (
           <tr key={p.t}>
             <td><span className="tk">{p.t}</span></td><td>{qty(p.q)}</td>
-            <td>{p.crypto ? "Cripto" : <Select aria-label={`Classe de ${p.t}`} value={c.classe} onChange={e => changes(p.t, { classe: e.target.value as AssetClass }, p)}>
+            <td>{p.crypto ? "Cripto" : <Select aria-label={`Classe de ${p.t}`} value={c.assetClass} onChange={e => changes(p.t, { assetClass: e.target.value as AssetClass }, p)}>
               {(["acao", "fii", "etf", "bdr", "exterior"] as AssetClass[]).map(k => <option key={k} value={k}>{CLASS_NAME[k]}</option>)}</Select>}</td>
-            <td><Input type="date" aria-label={`Data do saldo inicial de ${p.t}`} max={todayIso()} value={c.data} onChange={e => changes(p.t, { data: e.target.value }, p)} /></td>
-            <td><Input type="number" step="any" min="0" aria-label={`Preço médio de ${p.t}`} value={c.pm} onChange={e => changes(p.t, { pm: e.target.value }, p)} /></td>
-            <td><button type="button" className="primary" disabled={!(Number(c.pm) > 0)} onClick={() => save(p)}>Salvar</button></td>
+            <td><Input type="date" aria-label={`Data do saldo inicial de ${p.t}`} max={todayIso()} value={c.date} onChange={e => changes(p.t, { date: e.target.value }, p)} /></td>
+            <td><Input type="number" step="any" min="0" aria-label={`Preço médio de ${p.t}`} value={c.averagePrice} onChange={e => changes(p.t, { averagePrice: e.target.value }, p)} /></td>
+            <td><button type="button" className="primary" disabled={!(Number(c.averagePrice) > 0)} onClick={() => save(p)}>Salvar</button></td>
           </tr>
         );
       })}</tbody>

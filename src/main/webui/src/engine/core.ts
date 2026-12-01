@@ -209,19 +209,19 @@ export function markToMarket({ qtd: qty, puCompra: buyUnitPrice, taxaCont: contr
 export function fixedIncomeCurrentValue({ aplicado: invested, idx, taxa: rate, data, hoje: today, cdiSerie: cdiSeries = [], ipcaMensal: monthlyIpca = [], ipcaProj: projectedIpca = 0 }: {
   aplicado: number; idx: IndexType; taxa: number; data: string; hoje: string;
   cdiSerie?: DailySeries; ipcaMensal?: Point[]; ipcaProj?: number;
-}): { valor: number | null; cobertura: boolean } {
+}): { value: number | null; coverage: boolean } {
   const years = calendarDaysBetween(data, today) / 365;
-  if (idx === "pre") return { valor: invested * Math.pow(1 + rate / 100, years), cobertura: true };
+  if (idx === "pre") return { value: invested * Math.pow(1 + rate / 100, years), coverage: true };
   if (idx === "ipca") {
     const factor = ipcaPeriodFactor(monthlyIpca, data, today, projectedIpca) * Math.pow(1 + rate / 100, years);
-    return { valor: invested * factor, cobertura: monthlyIpca.length > 0 };
+    return { value: invested * factor, coverage: monthlyIpca.length > 0 };
   }
-  if (!cdiSeries.length) return { valor: null, cobertura: false };
+  if (!cdiSeries.length) return { value: null, coverage: false };
   let factor = 1;
   for (const [d, v] of cdiSeries) {
     if (d >= data && d < today) factor *= 1 + (rate / 100) * (v / 100);
   }
-  return { valor: invested * factor, cobertura: cdiSeries[0][0] <= data };
+  return { value: invested * factor, coverage: cdiSeries[0][0] <= data };
 }
 
 // Planejador de metas
@@ -349,7 +349,7 @@ function scoreOf(criteria: Criterion[], fund: Fundamentals) {
   const totalWeight = criteria.reduce((a, c) => a + c.weight, 0);
   const usedWeight = used.reduce((a, l) => a + l.weight, 0);
   const score = used.length ? used.reduce((a, l) => a + l.score * l.weight, 0) / usedWeight : null;
-  return { nota: score == null ? null : Math.round(score), cobertura: usedWeight / totalWeight, criterios: rows };
+  return { score: score == null ? null : Math.round(score), coverage: usedWeight / totalWeight, criteria: rows };
 }
 
 export type ScoreBand = "sem dados" | "alta" | "média" | "baixa";
@@ -361,7 +361,7 @@ export function analyzeStock(f: Fundamentals) {
   const alerts: string[] = [];
   if (f.pl != null && f.pl < 0) alerts.push("Prejuízo nos últimos 12 meses (P/L negativo).");
   if (f.liquidez != null && f.liquidez > 0 && f.liquidez < 1000000) alerts.push("Liquidez baixa: negociação pequena, o preço pode se afastar do valor justo na venda.");
-  return { kind: "acao" as const, tipo: "Ação", ...r, faixa: scoreBand(r.nota), alertas: alerts };
+  return { kind: "acao" as const, typeLabel: "Ação", ...r, band: scoreBand(r.score), alerts };
 }
 
 export function analyzeFii(f: Fundamentals, { name }: { name?: string | null } = {}) {
@@ -379,7 +379,7 @@ export function analyzeFii(f: Fundamentals, { name }: { name?: string | null } =
   if (/hotel|hospital|educ|escola/.test(seg)) alerts.push("Hotéis, hospitais e escolas costumam ter um único inquilino e receitas mais sensíveis a ciclos.");
   if (/fundo de fundos|fundos de fundos|\bfof\b/.test(seg)) alerts.push("Fundo de fundos: você paga a taxa do FOF e também a dos fundos que ele compra.");
   if (f.liquidez != null && f.liquidez > 0 && f.liquidez < 1000000) alerts.push("Liquidez baixa para um FII.");
-  return { kind: "fii" as const, tipo: kind === "papel" ? "Papel / fundo de fundos" : "Tijolo", segmento: f.segmento || null, ...r, faixa: scoreBand(r.nota), alertas: alerts };
+  return { kind: "fii" as const, typeLabel: kind === "papel" ? "Papel / fundo de fundos" : "Tijolo", segmento: f.segmento || null, ...r, band: scoreBand(r.score), alerts };
 }
 
 // Preço justo de Graham: √(22,5 × LPA × VPA), com LPA = preço ÷ P/L e VPA = preço ÷ P/VP (AUVP, Módulo 4.1).
@@ -408,15 +408,15 @@ export type SectorType = "ciclico" | "atencao" | "perene" | "neutro";
 // Setor perene ou cíclico (AUVP, Módulo 4.1). Recomendados: financeiro, materiais básicos, saúde e utilidade pública.
 // Petróleo, gás, biocombustíveis, varejo e consumo cíclico "exigem maior atenção"; telefonia e aviação são expostas a regulação.
 // O setor "Energia" do Yahoo junta elétricas (perenes) e petróleo (cíclico), então a indústria decide.
-export function classifySector(sector: string | null | undefined, industry: string | null | undefined): { tipo: SectorType; texto: string | null } {
+export function classifySector(sector: string | null | undefined, industry: string | null | undefined): { type: SectorType; text: string | null } {
   const s = noAccent(sector), i = noAccent(industry);
-  if (/petroleo|\bgas\b|biocombust|combustiv/.test(i)) return { tipo: "ciclico", texto: "Setor cíclico (petróleo, gás e combustíveis): pode ser lucrativo, mas tem mais risco e exige atenção." };
-  if (/aere|aviac/.test(i)) return { tipo: "atencao", texto: "Aviação: setor regulado, com custos (aeronaves, combustível, taxas) fora do controle da empresa." };
+  if (/petroleo|\bgas\b|biocombust|combustiv/.test(i)) return { type: "ciclico", text: "Setor cíclico (petróleo, gás e combustíveis): pode ser lucrativo, mas tem mais risco e exige atenção." };
+  if (/aere|aviac/.test(i)) return { type: "atencao", text: "Aviação: setor regulado, com custos (aeronaves, combustível, taxas) fora do controle da empresa." };
   if (/financ|banc|segur/.test(s) || /materiais basicos/.test(s) || /saude/.test(s) || /medicament|hospital|saude/.test(i)
-    || /saneamento|utilidade/.test(s) || /energia eletrica|agua/.test(i)) return { tipo: "perene", texto: "Setor perene, entre os que o AUVP recomenda (financeiro, materiais básicos, saúde ou utilidade pública)." };
-  if (/consumo ciclico/.test(s) || /varejo/.test(i)) return { tipo: "ciclico", texto: "Consumo cíclico e varejo: setor sensível à economia, com maior taxa de falência." };
-  if (/telecom/.test(s)) return { tipo: "atencao", texto: "Telecomunicações: setor exposto a regulação e a mudanças tecnológicas." };
-  return { tipo: "neutro", texto: null };
+    || /saneamento|utilidade/.test(s) || /energia eletrica|agua/.test(i)) return { type: "perene", text: "Setor perene, entre os que o AUVP recomenda (financeiro, materiais básicos, saúde ou utilidade pública)." };
+  if (/consumo ciclico/.test(s) || /varejo/.test(i)) return { type: "ciclico", text: "Consumo cíclico e varejo: setor sensível à economia, com maior taxa de falência." };
+  if (/telecom/.test(s)) return { type: "atencao", text: "Telecomunicações: setor exposto a regulação e a mudanças tecnológicas." };
+  return { type: "neutro", text: null };
 }
 
 // Comparação dentro do setor (AUVP: "é impossível avaliar se uma empresa é boa ou ruim sem compará-la com outras do mesmo setor").
@@ -433,14 +433,14 @@ export const SECTOR_INDICATORS: SectorIndicator[] = [
   { id: "cresc", name: "Cresc. receita 5a", field: "crescRec5a", better: "maior", fmt: "%" },
 ];
 export type SectorItem = { ticker: string; sector?: string | null; fund?: Fundamentals | null };
-export function compareSector(items: SectorItem[]): { setor: string; tickers: string[]; melhores: Record<string, string[]> }[] {
+export function compareSector(items: SectorItem[]): { sector: string; tickers: string[]; best: Record<string, string[]> }[] {
   const groups = new Map<string, (SectorItem & { fund: Fundamentals })[]>();
   for (const it of items) {
     if (!it.sector || !it.fund) continue;
     if (!groups.has(it.sector)) groups.set(it.sector, []);
     groups.get(it.sector)!.push(it as SectorItem & { fund: Fundamentals });
   }
-  const out: { setor: string; tickers: string[]; melhores: Record<string, string[]> }[] = [];
+  const out: { sector: string; tickers: string[]; best: Record<string, string[]> }[] = [];
   for (const [sector, list] of groups) {
     if (list.length < 2) continue;
     const bestOnes: Record<string, string[]> = {};
@@ -451,7 +451,7 @@ export function compareSector(items: SectorItem[]): { setor: string; tickers: st
       const target = ind.better === "menor" ? Math.min(...validItems.map(x => x.v)) : Math.max(...validItems.map(x => x.v));
       bestOnes[ind.id] = validItems.filter(x => x.v === target).map(x => x.t);
     }
-    out.push({ setor: sector, tickers: list.map(it => it.ticker), melhores: bestOnes });
+    out.push({ sector, tickers: list.map(it => it.ticker), best: bestOnes });
   }
   return out;
 }

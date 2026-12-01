@@ -13,7 +13,7 @@ export function Rebalance({ health: s, prefs, setPrefs, trades, today }: {
 }) {
   const contribution = Math.max(0, Number(prefs.aporte.replace(",", ".")) || 0);
   const plan = s.unquoted.length || !s.total ? null : planRebalance({
-    assets: s.sellables, values: s.values, targets: prefs.metas, contribution, band: prefs.banda, reserveTarget: s.reserve.alvo, trades, today,
+    assets: s.sellables, values: s.values, targets: prefs.metas, contribution, band: prefs.banda, reserveTarget: s.reserve.target, trades, today,
   });
   return (
     <div className="panel">

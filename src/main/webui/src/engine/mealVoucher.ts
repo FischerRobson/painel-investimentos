@@ -21,8 +21,8 @@ export function statement(account: VoucherAccountData, ms: VoucherMovement[], mo
   const before = ofAccount(account, ms).filter(m => m.data < month + "-01");
   const initial = before.reduce((s, m) => s + effect(m), account.saldoInicial);
   let streak = initial;
-  const rows = inOrder(ofAccount(account, ms).filter(m => m.data.startsWith(month))).map(m => ({ ...m, saldo: (streak += effect(m)) }));
-  return { inicial: initial, linhas: rows, final: streak };
+  const rows = inOrder(ofAccount(account, ms).filter(m => m.data.startsWith(month))).map(m => ({ ...m, balance: (streak += effect(m)) }));
+  return { openingBalance: initial, rows, closingBalance: streak };
 }
 
 export type VoucherMonthSummary = { month: string; credits: number; spending: number; reversals: number; adjustments: number; balance: number };
@@ -71,7 +71,7 @@ export function monthPace(account: VoucherAccountData, ms: VoucherMovement[], to
   const nextItem = nextCredit(account, today);
   const days = nextItem ? Math.max(1, Math.round((new Date(nextItem + "T12:00:00").getTime() - new Date(today + "T12:00:00").getTime()) / 864e5)) : null;
   const surplus = cameIn - didSpend;
-  return { entrou: cameIn, gastou: didSpend, sobra: surplus, proximo: nextItem, dias: days, porDia: days ? Math.max(0, surplus) / days : null };
+  return { cameIn, spent: didSpend, leftover: surplus, nextCredit: nextItem, days, perDay: days ? Math.max(0, surplus) / days : null };
 }
 
 // Ajuste para o saldo do painel bater com o do app do cartão

@@ -22,7 +22,7 @@ export function HealthSummary({ health: s, warnings }: { health: Health; warning
         <Tile label="Nota geral" value={<>{s.overall ?? "—"}<span className="muted" style={{ fontSize: 13 }}> / 100</span></>} tone={color(s.overall)} detail={band(s.overall)} />
         <Tile label="Investido" value={money(s.total)} detail="renda fixa, variável e cripto" />
         <Tile label="Proventos (12 meses)" value={money(s.income.dividends12m)} detail={s.income.portfolioDy != null ? `${s.income.portfolioDy.toFixed(1).replace(".", ",")}% da renda variável` : "—"} />
-        <Tile label="Reserva" value={s.reserve.atual != null ? s.reserve.atual.toFixed(1).replace(".", ",") + " meses" : "—"} detail={<>meta: {s.reserve.months} meses · {money(s.reserve.liquid)} em liquidez diária</>} />
+        <Tile label="Reserva" value={s.reserve.current != null ? s.reserve.current.toFixed(1).replace(".", ",") + " meses" : "—"} detail={<>meta: {s.reserve.months} meses · {money(s.reserve.liquid)} em liquidez diária</>} />
       </Tiles>
       <Table>
         <thead><tr><th className="txt-sm">Critério</th><th>Nota</th><th className="txt">Situação</th><th className="txt">O que fazer</th></tr></thead>
