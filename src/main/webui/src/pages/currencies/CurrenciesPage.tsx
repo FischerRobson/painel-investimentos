@@ -1,12 +1,10 @@
 // A quantidade de moeda só muda por operação (compra ou venda), que aparece em Operações.
 import { useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { store } from "../../lib/store";
 import { arrow, brl, money, pct, signCls } from "../../lib/formato";
 import { FX_CODES, avisoCambio, erroCambio, fxDec, moneyC, useExchangeRates, type Cambio } from "../../lib/cambio";
 import { usePortfolio } from "../../lib/carteira";
-import { novoIdOp, operacoesStore } from "../../lib/operacoes";
-import { hojeISO } from "../../lib/dados";
+import { operacoesStore } from "../../lib/operacoes";
 import { governados } from "../../motor";
 import { configLinha, cor } from "../../lib/graficos";
 import { ChartCanvas } from "../../components/ChartCanvas";
@@ -16,13 +14,17 @@ import { Input, Select } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Segmented } from "../../components/ui/Segmented";
+import { newId } from "../../lib/newId";
+import { useStoredState } from "../../lib/useStoredState";
+import { todayIso } from "../../lib/todayIso";
 
 const PERIODOS: [number, string][] = [[30, "30 dias"], [180, "6 meses"], [360, "1 ano"]];
 
 export function CurrenciesPage() {
   usePageTitle("Moedas");
-  const [dias, setDiasState] = useState(() => Number(store.get("fxDays", "30")) || 30);
-  const setDias = (d: number) => { setDiasState(d); store.set("fxDays", String(d)); };
+  const [storedDays, setStoredDays] = useStoredState("fxDays", "30");
+  const dias = Number(storedDays) || 30;
+  const setDias = (d: number) => setStoredDays(String(d));
   const cambio = useExchangeRates(dias);
   const carteira = usePortfolio();
 
@@ -75,7 +77,7 @@ function CurrencyCard({ c, i, fx, tenho, semHistorico }: { c: string; i: number;
         </div>
       </div>
       <div className="mini">
-        <ChartCanvas deps={[pontos, dec]} config={canvas => configLinha(canvas, [{ data: pontos, color: cor(i) }],
+        <ChartCanvas deps={[JSON.stringify(pontos), dec]} config={canvas => configLinha(canvas, [{ data: pontos, color: cor(i) }],
           { fmtY: v => brl(v, q.bid < 0.1 ? dec : 2), fmtTip: v => "R$ " + brl(v, dec) })} />
       </div>
       <div className="stats">
@@ -96,7 +98,7 @@ function CurrencyCard({ c, i, fx, tenho, semHistorico }: { c: string; i: number;
 // Moeda que já estava na carteira sem histórico pede antes o saldo inicial (quanto custou o que você tem).
 function CurrencyTradeForm({ c, bid, tenho, semHistorico }: { c: string; bid: number; tenho: number; semHistorico: boolean }) {
   const [tipo, setTipo] = useState<"compra" | "venda">("compra");
-  const [qtd, setQtd] = useState(""), [valor, setValor] = useState(""), [data, setData] = useState(hojeISO());
+  const [qtd, setQtd] = useState(""), [valor, setValor] = useState(""), [data, setData] = useState(todayIso());
   const n = semHistorico ? tenho : Number(qtd);
   const sugerido = n > 0 ? +(n * bid).toFixed(2) : null;
   const reais = valor !== "" ? Number(valor) : sugerido ?? 0;
@@ -105,7 +107,7 @@ function CurrencyTradeForm({ c, bid, tenho, semHistorico }: { c: string; bid: nu
     if (!(n > 0) || !(reais > 0)) return;
     if (!semHistorico && tipo === "venda" && n > tenho + 1e-9) return;
     operacoesStore.lancar({
-      id: novoIdOp(), data, tipo: semHistorico ? "compra" : tipo, classe: "moeda", ativo: c, qtd: n, valor: reais, cambio: +(reais / n).toFixed(6),
+      id: newId(), data, tipo: semHistorico ? "compra" : tipo, classe: "moeda", ativo: c, qtd: n, valor: reais, cambio: +(reais / n).toFixed(6),
       ...(semHistorico ? { inicial: true, valorPresente: 0, obs: "saldo que já estava na carteira" } : {}),
     });
     setQtd(""); setValor("");
@@ -120,7 +122,7 @@ function CurrencyTradeForm({ c, bid, tenho, semHistorico }: { c: string; bid: nu
         value={qtd} onChange={e => setQtd(e.target.value)} aria-label={`Quantidade de ${c}`} /></label>}
       <label>{tipo === "venda" && !semHistorico ? "Recebi (R$)" : "Paguei (R$)"}<Input type="number" min="0.01" step="0.01" placeholder={sugerido != null ? String(sugerido) : ""}
         required={semHistorico} value={valor} onChange={e => setValor(e.target.value)} aria-label={`Valor em reais de ${c}`} /></label>
-      <label>Data<Input type="date" max={hojeISO()} required value={data} onChange={e => setData(e.target.value)} aria-label={`Data da operação em ${c}`} /></label>
+      <label>Data<Input type="date" max={todayIso()} required value={data} onChange={e => setData(e.target.value)} aria-label={`Data da operação em ${c}`} /></label>
       <button className="primary" type="submit">{semHistorico ? "Salvar saldo" : "Lançar"}</button>
     </form>
   );

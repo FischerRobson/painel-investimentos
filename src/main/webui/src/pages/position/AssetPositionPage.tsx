@@ -4,7 +4,7 @@ import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { getJson } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
-import { hojeISO, isoBR, useHistory } from "../../lib/dados";
+import { isoBR, useHistory } from "../../lib/dados";
 import { big, money } from "../../lib/formato";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
 import { somaMeses } from "../../lib/orcamento";
@@ -15,6 +15,8 @@ import { PortfolioHistory } from "../portfolio/PortfolioHistory";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Segmented } from "../../components/ui/Segmented";
+import { Legend } from "../../components/Fields";
+import { todayIso } from "../../lib/todayIso";
 
 const PERIODOS: { id: string; nome: string; meses: number | null }[] = [
   { id: "3", nome: "3 meses", meses: 3 }, { id: "6", nome: "6 meses", meses: 6 },
@@ -69,7 +71,7 @@ function AssetTimeline({ ativo, ops, proventos, periodo }: { ativo: string; ops:
   if (q.isPending) return <ChartSkeleton altura={300} texto={`Buscando as cotações de ${ativo}…`} />;
   if (q.isError) return <div className="status down">Não consegui as cotações de {ativo} agora.</div>;
 
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const periodoEscolhido = PERIODOS.find(p => p.id === periodo);
   const corte = periodoEscolhido?.meses ? somaMeses(hoje.slice(0, 7), -periodoEscolhido.meses) + "-01" : "0000-00-00";
   const pontos = serieDaPosicao(ops, proventos, q.data, ativo).filter(p => p.data >= corte);
@@ -83,12 +85,7 @@ function AssetTimeline({ ativo, ops, proventos, periodo }: { ativo: string; ops:
       <Tile label="Valor aplicado" value={money(ultimo.custo)} detail={<>com proventos descontados: {money(ultimo.descontado)}</>} />
       <Tile label="Saldo bruto" value={money(ultimo.saldo)} detail={<>recebido em proventos: {money(ultimo.proventos)}</>} />
     </Tiles>
-    <div className="legend">
-      <span><i style={{ background: "var(--s1)" }} />Saldo bruto</span>
-      <span><i style={{ background: "var(--s2)" }} />Valor aplicado</span>
-      <span><i style={{ background: "var(--s3)" }} />Valor aplicado com desconto de proventos</span>
-      <span><i style={{ background: "var(--s4)" }} />Proventos da posição</span>
-    </div>
+    <Legend itens={[["Saldo bruto", "var(--s1)"], ["Valor aplicado", "var(--s2)"], ["Valor aplicado com desconto de proventos", "var(--s3)"], ["Proventos da posição", "var(--s4)"]]} />
     <ChartBox style={{ height: 320 }} rotulo={`Posição de ${ativo} ao longo do tempo`} deps={[ativo, periodo, pontos.length, ultimo.data]}
         config={() => configPosicao(pontos)} />
     <div className="status">Saldo bruto = quantidade × fechamento do pregão (Yahoo). Valor aplicado = o que foi pago pelo custo médio das vendas.

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { hojeISO, isoBR, useFixedIncome } from "../../lib/dados";
+import { isoBR, useFixedIncome } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
 import { big, brl, money, pct } from "../../lib/formato";
 import { addDays, addMonths, daysBetween, projectOne, rfCalc, type TaxasBCB, type TituloRF } from "../../motor";
@@ -11,6 +11,7 @@ import { ChartBox } from "../../components/ui/ChartBox";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { todayIso } from "../../lib/todayIso";
 
 type Cfg = { target?: string | null; cdi?: number | null; ipca?: number | null; reinvest?: boolean; only?: string | null };
 
@@ -41,7 +42,7 @@ export function FixedIncomeProjection() {
 function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
   rfW: TituloRF[]; rates: TaxasBCB; cur: { cdi: number; ipca: number }; projCfg: Cfg; setProjCfg: (m: Partial<Cfg>) => void;
 }) {
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const only = projCfg.only && rfW.some(x => x.id === projCfg.only) ? projCfg.only : null;
   const cfg = {
     target: projCfg.target && projCfg.target > hoje ? projCfg.target : addMonths(hoje, 12),
@@ -79,7 +80,7 @@ function ProjectionPanel({ rfW, rates, cur, projCfg, setProjCfg }: {
         <label className="chk"><Input type="checkbox" checked={cfg.reinvest} onChange={e => setProjCfg({ reinvest: e.target.checked })} /> Reaplicar títulos que vencerem a 100% do CDI</label>
         <div className="quick">
           {([[6, "6 meses"], [12, "1 ano"], [24, "2 anos"], [60, "5 anos"]] as const).map(([m, l]) => (
-            <button key={m} type="button" onClick={() => setProjCfg({ target: addMonths(hojeISO(), m) })}>{l}</button>
+            <button key={m} type="button" onClick={() => setProjCfg({ target: addMonths(todayIso(), m) })}>{l}</button>
           ))}
           <button type="button" title="Volta CDI e IPCA para os valores atuais" onClick={() => setProjCfg({ cdi: null, ipca: null })}>Usar taxas atuais</button>
         </div>

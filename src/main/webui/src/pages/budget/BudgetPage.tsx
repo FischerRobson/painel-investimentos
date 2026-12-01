@@ -12,10 +12,7 @@ import { NOME_TIPO, valorDaOperacao, type Operacao } from "../../motor";
 import { isoBR } from "../../lib/dados";
 import { DEMO } from "../../lib/store";
 import {
-  FILTRO_PADRAO, MES_VALIDO, api, aplicarRegra, avisosDeGasto, gerarDoMes, gravacaoMes, hojeIso, regraPara, mesCurto, mesDe, referencia, somaMeses,
-  investimentosDoMes, tituloMes, totais, valoresArea,
-  type AreaId, type Aviso, type DocRecorrentes, type Filtro, type ItemLista, type Mes, type Metas, type Referencia, type RegraRecorrente, type Regra,
-  type ResumoMes, type Tipo, type ValorArea,
+  FILTRO_PADRAO, MES_VALIDO, api, aplicarRegra, avisosDeGasto, gerarDoMes, gravacaoMes, regraPara, mesCurto, mesDe, referencia, somaMeses, investimentosDoMes, tituloMes, totais, valoresArea, type AreaId, type Aviso, type DocRecorrentes, type Filtro, type ItemLista, type Mes, type Metas, type Referencia, type RegraRecorrente, type Regra, type ResumoMes, type Tipo, type ValorArea
 } from "../../lib/orcamento";
 import { Entries } from "./Entries";
 import { StatementImport, ImportButton, LastImportLine, ImportStatus, type EstadoImportacao } from "./StatementImport";
@@ -24,13 +21,14 @@ import { BudgetTabs } from "./BudgetTabs";
 import { RecurringEntries, rascunhoVazio, type RascunhoRecorrente } from "./RecurringEntries";
 import { Upcoming } from "./Upcoming";
 import { PanelSkeleton } from "../../components/Skeletons";
-import { Input } from "../../components/Fields";
+import { Input, Legend } from "../../components/Fields";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Accordion } from "../../components/ui/Accordion";
 import { MonthNavigator } from "../../components/ui/MonthNavigator";
+import { todayIso } from "../../lib/todayIso";
 
 type Vista = { mes: string; dados: Mes; resumo: ResumoMes[] };
 export type Edicao = { kind: Tipo; id: string } | null;
@@ -94,7 +92,7 @@ export function BudgetPage() {
   // como criadas; se a gravação falhar, nada é marcado e a próxima abertura tenta de novo.
   useEffect(() => {
     if (!vista || !recorrentes) return;
-    const m = vista.mes, r = gerarDoMes(m, vista.dados, recorrentes, hojeIso());
+    const m = vista.mes, r = gerarDoMes(m, vista.dados, recorrentes, todayIso());
     if (!r.criados && r.regras.length === (recorrentes.generated[m]?.length ?? 0)) return;
     if (criando.current === m) return;
     criando.current = m;
@@ -195,7 +193,7 @@ export function BudgetPage() {
   const contagem = (n: number) => `${n} ${n === 1 ? "lançamento" : "lançamentos"}`;
   const serie = vista.resumo.map(s => s.month === vista.mes ? { ...s, income: t.income, expenses: t.expenses } : s);
   const temHistorico = serie.some(s => s.income || s.expenses);
-  const avisos = avisosDeGasto(areas, ref, hojeIso(), vista.mes);
+  const avisos = avisosDeGasto(areas, ref, todayIso(), vista.mes);
   // Gasto pago com VR no mês (líquido de estornos): informativo, fora das metas
   const noVR = vr.doc?.contas.length ? vr.doc.movimentos.filter(m => m.data.startsWith(vista.mes) && (m.tipo === "gasto" || m.tipo === "estorno")) : null;
   const gastoVR = noVR ? noVR.reduce((s, m) => s + (m.tipo === "gasto" ? m.valor : -m.valor), 0) : 0;
@@ -299,7 +297,7 @@ export function BudgetPage() {
 
     {temHistorico && <div className="panel">
       <h2>Últimos 12 meses</h2>
-      <div className="legend"><span><i style={{ background: "var(--s3)" }} />Entradas</span><span><i style={{ background: "var(--s2)" }} />Saídas</span></div>
+      <Legend itens={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
       <ChartBox deps={[JSON.stringify(serie)]} config={() => configHistorico(serie)} />
     </div>}
 

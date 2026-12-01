@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { brl, money } from "../../lib/formato";
-import { AREAS, AREAS_MANUAIS, novoId, normText, somaMetas, tituloMes, type AreaId, type Metas, type Regra } from "../../lib/orcamento";
+import { AREAS, AREAS_MANUAIS, normText, somaMetas, tituloMes, type AreaId, type Metas, type Regra } from "../../lib/orcamento";
 import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
 import { Accordion } from "../../components/ui/Accordion";
+import { newId } from "../../lib/newId";
 
 export type RascunhoRegra = { id: string | null; match: string; description: string; area: string; apply: boolean };
 
@@ -64,7 +65,7 @@ export function Rules({ regras, mes, aberto, setAberto, rascunho, setRascunho, e
     e.preventDefault();
     const match = d.match.trim(), description = d.description.trim();
     if (normText(match).length < 3 || !description) return;
-    const id = d.id || novoId();
+    const id = d.id || newId();
     const regra: Regra = { id, match, description, ...(d.area ? { area: d.area as AreaId } : {}) };
     const nova = regras.some(r => r.id === id) ? regras.map(r => r.id === id ? regra : r) : [...regras, regra];
     if (await onSalvar(nova)) onUsar(regra, d.apply);

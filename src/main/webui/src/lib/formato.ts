@@ -29,3 +29,6 @@ export const nz = (v: number | null | undefined): number | null => v == null || 
 // "bbdc4, itsa4.sa  WEGE3" -> ["BBDC4", "ITSA4", "WEGE3"]
 export const parseTickers = (s: string) =>
   [...new Set(s.split(/[,\s;]+/).map(t => t.trim().toUpperCase().replace(/\.SA$/, "")).filter(Boolean))];
+
+export const signSymbol = (v: number): string => v >= 0.005 ? "+" : v <= -0.005 ? "−" : "";
+export const signedMoney = (v: number | null | undefined): string => v == null ? "—" : signSymbol(v) + money(Math.abs(v));

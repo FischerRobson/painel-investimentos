@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { brl, big, money, signCls } from "../../lib/formato";
-import { hojeISO, isoBR } from "../../lib/dados";
+import { brl, big, money, signCls, signedMoney } from "../../lib/formato";
+import { isoBR } from "../../lib/dados";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
-import { novoIdVR, useMealVoucher, vrStore, type DocVR } from "../../lib/vr";
+import { useMealVoucher, vrStore, type DocVR } from "../../lib/vr";
 import { mesCurto, somaMeses, tituloMes } from "../../lib/orcamento";
 import {
   ajusteParaSaldo, creditoPendente, efeito, extrato, resumoMensal, ritmoDoMes, saldo,
@@ -13,7 +13,7 @@ import {
 } from "../../motor";
 import { BudgetTabs } from "./BudgetTabs";
 import { PanelSkeleton } from "../../components/Skeletons";
-import { Input, Field } from "../../components/Fields";
+import { Input, Field, Legend } from "../../components/Fields";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { IconButton } from "../../components/ui/IconButton";
@@ -22,11 +22,12 @@ import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Accordion } from "../../components/ui/Accordion";
 import { Segmented } from "../../components/ui/Segmented";
 import { MonthNavigator } from "../../components/ui/MonthNavigator";
+import { SignedMoney } from "../../components/ui/SignedMoney";
+import { newId } from "../../lib/newId";
+import { todayIso } from "../../lib/todayIso";
 
 const TIPOS: [TipoMovimento, string][] = [["gasto", "Gasto"], ["credito", "Crédito"], ["estorno", "Estorno"], ["ajuste", "Ajuste"]];
 const CATEGORIAS = ["Restaurante", "Mercado", "Padaria", "Delivery", "Lanche", "Outro"];
-const sinal = (v: number) => v > 0 ? "+" : v < 0 ? "−" : "";
-const SignedValue = ({ v }: { v: number }) => <span className={signCls(v)}>{sinal(v)}{money(Math.abs(v))}</span>;
 
 export function MealVoucher() {
   usePageTitle("VR");
@@ -46,7 +47,7 @@ export function MealVoucher() {
 }
 
 function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: DocVR; contas: ContaVR[]; onConta: (id: string) => void }) {
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const [mes, setMes] = useState(hoje.slice(0, 7));
   const [editando, setEditando] = useState<MovimentoVR | null>(null);
   const [noApp, setNoApp] = useState("");
@@ -70,7 +71,7 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
     e.preventDefault();
     const v = ajusteParaSaldo(atual, Number(noApp));
     if (noApp === "" || !v) { setNoApp(""); return; }
-    lancar({ id: novoIdVR(), conta: conta.id, data: hoje, tipo: "ajuste", descricao: "Ajuste para bater com o app", valor: v });
+    lancar({ id: newId(), conta: conta.id, data: hoje, tipo: "ajuste", descricao: "Ajuste para bater com o app", valor: v });
     setNoApp("");
   };
 
@@ -82,19 +83,19 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
       </div>
       <Tiles>
         <Tile label="Saldo atual" value={money(atual)} detail={fechados.length ? `gasto médio de ${money(media(fechados))} por mês` : `desde ${isoBR(conta.dataInicio)}`} />
-        <Tile label="Neste mês" value={<>{sinal(ritmo.sobra)}{money(Math.abs(ritmo.sobra))}</>} tone={signCls(ritmo.sobra)} detail={<>entrou {money(ritmo.entrou)} · gastou {money(ritmo.gastou)}</>} />
+        <Tile label="Neste mês" value={signedMoney(ritmo.sobra)} tone={signCls(ritmo.sobra)} detail={<>entrou {money(ritmo.entrou)} · gastou {money(ritmo.gastou)}</>} />
         {ritmo.porDia != null && <Tile label={<>Por dia até {isoBR(ritmo.proximo)}</>} value={money(ritmo.porDia)} detail={<>{ritmo.dias} {ritmo.dias === 1 ? "dia" : "dias"}, sem mexer no saldo dos meses anteriores</>} />}
       </Tiles>
       {pendente && conta.creditoMensal && (
         <div className="vr-pendente" role="status">
           <span>O crédito de {tituloMes(pendente.slice(0, 7)).toLowerCase()} ({money(conta.creditoMensal)}, dia {Number(pendente.slice(8))}) ainda não foi lançado.</span>
-          <button className="primary" onClick={() => lancar({ id: novoIdVR(), conta: conta.id, data: pendente, tipo: "credito", descricao: "Crédito do benefício", valor: conta.creditoMensal! })}>Lançar crédito</button>
+          <button className="primary" onClick={() => lancar({ id: newId(), conta: conta.id, data: pendente, tipo: "credito", descricao: "Crédito do benefício", valor: conta.creditoMensal! })}>Lançar crédito</button>
         </div>
       )}
       <form className="w-add" style={{ marginTop: 12 }} onSubmit={conferir}>
         <Field inline rotulo="Conferir com o app: saldo lá"><Input type="number" step="0.01" aria-label="Saldo no app do cartão" placeholder={brl(atual)} value={noApp} onChange={e => setNoApp(e.target.value)} /></Field>
         <button type="submit" disabled={noApp === ""}>Ajustar</button>
-        {noApp !== "" && ajusteParaSaldo(atual, Number(noApp)) !== 0 && <span className="status">vai lançar um ajuste de <SignedValue v={ajusteParaSaldo(atual, Number(noApp))} /></span>}
+        {noApp !== "" && ajusteParaSaldo(atual, Number(noApp)) !== 0 && <span className="status">vai lançar um ajuste de <SignedMoney value={ajusteParaSaldo(atual, Number(noApp))} /></span>}
       </form>
     </div>
 
@@ -111,7 +112,7 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
             <td>{isoBR(l.data)}</td>
             <td className="b-desc">{l.descricao || TIPOS.find(t => t[0] === l.tipo)![1]}{l.tipo !== "gasto" && <> <span className="muted">{TIPOS.find(t => t[0] === l.tipo)![1].toLowerCase()}</span></>}</td>
             <td className="b-left">{l.categoria || <span className="muted">—</span>}</td>
-            <td><SignedValue v={efeito(l)} /></td>
+            <td><SignedMoney value={efeito(l)} /></td>
             <td>{money(l.saldo)}</td>
             <td style={{ whiteSpace: "nowrap" }}>
               <IconButton title="Editar" aria-label={`Editar ${l.descricao ?? l.tipo}`} onClick={() => setEditando(l)}>✎</IconButton>
@@ -127,13 +128,13 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
 
     {ultimos.length > 1 && <div className="panel">
       <h2>Últimos meses</h2>
-      <div className="legend"><span><i style={{ background: "var(--s3)" }} />Créditos</span><span><i style={{ background: "var(--s2)" }} />Gastos</span><span><i style={{ background: "var(--s1)" }} />Saldo no fim do mês</span></div>
+      <Legend itens={[["Créditos", "var(--s3)"], ["Gastos", "var(--s2)"], ["Saldo no fim do mês", "var(--s1)"]]} />
       <ChartBox deps={[JSON.stringify(ultimos)]} config={() => configMeses(ultimos)} rotulo="Créditos, gastos e saldo por mês" />
       <Table>
         <thead><tr><th>Mês</th><th>Créditos</th><th>Gastos</th><th>Estornos e ajustes</th><th>Sobrou</th><th>Saldo</th></tr></thead>
         <tbody>{[...ultimos].reverse().map(r => (
-          <tr key={r.mes}><td>{tituloMes(r.mes)}</td><td>{money(r.creditos)}</td><td>{money(r.gastos)}</td><td><SignedValue v={r.estornos + r.ajustes} /></td>
-            <td><SignedValue v={r.creditos + r.estornos + r.ajustes - r.gastos} /></td><td>{money(r.saldo)}</td></tr>
+          <tr key={r.mes}><td>{tituloMes(r.mes)}</td><td>{money(r.creditos)}</td><td>{money(r.gastos)}</td><td><SignedMoney value={r.estornos + r.ajustes} /></td>
+            <td><SignedMoney value={r.creditos + r.estornos + r.ajustes - r.gastos} /></td><td>{money(r.saldo)}</td></tr>
         ))}</tbody>
       </Table>
     </div>}
@@ -146,7 +147,7 @@ function VoucherAccount({ conta, doc, contas, onConta }: { conta: ContaVR; doc: 
 function MovementForm({ conta, editando, categorias, onSalvar, onCancelar }: {
   conta: ContaVR; editando: MovimentoVR | null; categorias: string[]; onSalvar: (m: MovimentoVR) => void; onCancelar: () => void;
 }) {
-  const vazio = { tipo: "gasto" as TipoMovimento, data: hojeISO(), descricao: "", categoria: "", valor: "" };
+  const vazio = { tipo: "gasto" as TipoMovimento, data: todayIso(), descricao: "", categoria: "", valor: "" };
   const [f, setF] = useState(() => editando
     ? { tipo: editando.tipo, data: editando.data, descricao: editando.descricao ?? "", categoria: editando.categoria ?? "", valor: String(editando.valor) }
     : vazio);
@@ -155,7 +156,7 @@ function MovementForm({ conta, editando, categorias, onSalvar, onCancelar }: {
     const valor = Math.round(Number(f.valor) * 100) / 100;
     if (!valor || (f.tipo !== "ajuste" && valor <= 0)) return;
     onSalvar({
-      id: editando?.id ?? novoIdVR(), conta: conta.id, data: f.data, tipo: f.tipo, valor,
+      id: editando?.id ?? newId(), conta: conta.id, data: f.data, tipo: f.tipo, valor,
       ...(f.descricao.trim() ? { descricao: f.descricao.trim() } : {}), ...(f.tipo === "gasto" && f.categoria.trim() ? { categoria: f.categoria.trim() } : {}),
     });
     if (!editando) setF({ ...vazio, tipo: f.tipo, data: f.data, categoria: f.categoria });
@@ -163,7 +164,7 @@ function MovementForm({ conta, editando, categorias, onSalvar, onCancelar }: {
   return <>
     <Segmented label="Tipo do lançamento" options={TIPOS} value={f.tipo} onChange={tipo => setF({ ...f, tipo })} />
     <form className="w-add rf-form b-form" onSubmit={salvar}>
-      <label>Data<Input name="date" type="date" required max={hojeISO()} value={f.data} onChange={e => setF({ ...f, data: e.target.value })} /></label>
+      <label>Data<Input name="date" type="date" required max={todayIso()} value={f.data} onChange={e => setF({ ...f, data: e.target.value })} /></label>
       <label>Descrição<Input name="description" maxLength={120} placeholder={f.tipo === "gasto" ? "Ex.: Restaurante" : f.tipo === "ajuste" ? "Ex.: Saldo do app" : "Opcional"}
         required={f.tipo === "gasto"} value={f.descricao} onChange={e => setF({ ...f, descricao: e.target.value })} /></label>
       {f.tipo === "gasto" && <label>Categoria<Input name="categoria" list="vr-categorias" maxLength={40} placeholder="Ex.: Mercado" value={f.categoria} onChange={e => setF({ ...f, categoria: e.target.value })} />
@@ -182,11 +183,11 @@ type CamposConta = { nome: string; creditoMensal: string; diaCredito: string; sa
 // Primeira conta (ou mais uma: VA, outro cartão). Saldo inicial = o que está no app hoje.
 function NewAccountForm({ primeira = false }: { primeira?: boolean }) {
   const [aberto, setAberto] = useState(primeira);
-  const [f, setF] = useState<CamposConta>({ nome: primeira ? "VR" : "", creditoMensal: "", diaCredito: "1", saldoInicial: "", dataInicio: hojeISO() });
+  const [f, setF] = useState<CamposConta>({ nome: primeira ? "VR" : "", creditoMensal: "", diaCredito: "1", saldoInicial: "", dataInicio: todayIso() });
   const salvar = (e: React.FormEvent) => {
     e.preventDefault();
     const conta: ContaVR = {
-      id: novoIdVR(), nome: f.nome.trim() || "VR", saldoInicial: Number(f.saldoInicial) || 0, dataInicio: f.dataInicio,
+      id: newId(), nome: f.nome.trim() || "VR", saldoInicial: Number(f.saldoInicial) || 0, dataInicio: f.dataInicio,
       ...(Number(f.creditoMensal) > 0 ? { creditoMensal: Number(f.creditoMensal), diaCredito: Math.min(31, Math.max(1, Number(f.diaCredito) || 1)) } : {}),
     };
     vrStore.atualizar(d => ({ ...d, contas: [...d.contas, conta] }));
@@ -198,7 +199,7 @@ function NewAccountForm({ primeira = false }: { primeira?: boolean }) {
       <label>Crédito mensal (R$)<Input name="creditoMensal" type="number" step="0.01" min="0" placeholder="Ex.: 1100" value={f.creditoMensal} onChange={e => setF({ ...f, creditoMensal: e.target.value })} /></label>
       <label>Dia do crédito<Input name="diaCredito" type="number" min="1" max="31" value={f.diaCredito} onChange={e => setF({ ...f, diaCredito: e.target.value })} /></label>
       <label>Saldo hoje (R$)<Input name="saldoInicial" type="number" step="0.01" required value={f.saldoInicial} onChange={e => setF({ ...f, saldoInicial: e.target.value })} /></label>
-      <label>A partir de<Input name="dataInicio" type="date" required max={hojeISO()} value={f.dataInicio} onChange={e => setF({ ...f, dataInicio: e.target.value })} /></label>
+      <label>A partir de<Input name="dataInicio" type="date" required max={todayIso()} value={f.dataInicio} onChange={e => setF({ ...f, dataInicio: e.target.value })} /></label>
       <button className="primary" type="submit">{primeira ? "Começar" : "Adicionar cartão"}</button>
     </form>
   );

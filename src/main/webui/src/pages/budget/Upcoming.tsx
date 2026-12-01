@@ -1,15 +1,14 @@
 // Próximos meses: o que já está comprometido, somando as parcelas do cartão já lançadas (vindas das importações), os
 // recorrentes (lançados ou previstos pelas regras) e outros lançamentos. Âncora é o mês de hoje, não o mês aberto.
 import { useQueries } from "@tanstack/react-query";
-import { money, signCls } from "../../lib/formato";
+import { money } from "../../lib/formato";
 import { api, comprometidoDoMes, mesDe, somaMeses, tituloMes, type DocRecorrentes } from "../../lib/orcamento";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { SignedMoney } from "../../components/ui/SignedMoney";
 
 const MESES = 6;
-const sinal = (v: number) => v > 0 ? "+" : v < 0 ? "−" : "";
-
 export function Upcoming({ doc }: { doc: DocRecorrentes }) {
   const hoje = mesDe(new Date());
   const meses = Array.from({ length: MESES }, (_, i) => somaMeses(hoje, i + 1));
@@ -41,7 +40,7 @@ export function Upcoming({ doc }: { doc: DocRecorrentes }) {
               <td>{money(l.recorrentes)}</td><td>{money(l.outros)}</td>
               <td><strong>{money(l.total)}</strong></td>
               <td>{l.entradas ? money(l.entradas) : <span className="muted">—</span>}</td>
-              <td>{l.entradas ? <span className={signCls(sobra)}>{sinal(sobra)}{money(Math.abs(sobra))}</span> : <span className="muted">—</span>}</td>
+              <td>{l.entradas ? <SignedMoney value={sobra} /> : <span className="muted">—</span>}</td>
             </tr>
           );
         })}</tbody>

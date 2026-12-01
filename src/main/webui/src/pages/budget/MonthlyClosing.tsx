@@ -5,9 +5,9 @@ import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { apiFetch, getJson, textoDoErro } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
-import { hojeISO, isoBR, usePositionDates, useHistory, type DiaPosicoes } from "../../lib/dados";
+import { isoBR, usePositionDates, useHistory, type DiaPosicoes } from "../../lib/dados";
 import { api, AREAS, MES_VALIDO, mesCurto, referencia, somaMeses, tituloMes, totais, valoresArea, type Mes, type Metas, type ResumoMes } from "../../lib/orcamento";
-import { big, brl, money, pct, signCls } from "../../lib/formato";
+import { big, brl, money, pct, signCls, signedMoney } from "../../lib/formato";
 import { css, gridOpts, tickOpts, tooltipOpts } from "../../lib/graficos";
 import { DEMO } from "../../lib/store";
 import {
@@ -20,9 +20,10 @@ import { RowsSkeleton, PanelSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { Legend } from "../../components/Fields";
+import { todayIso } from "../../lib/todayIso";
 
 const nomeArea = (id: string) => AREAS.find(a => a.id === id)?.name ?? id;
-const comSinal = (v: number) => (v >= 0.005 ? "+" : v <= -0.005 ? "−" : "") + money(Math.abs(v));
 // parcela de uma soma: sempre com o sinal, inclusive no zero
 const parcela = (v: number) => (v <= -0.005 ? "− " : "+ ") + money(Math.abs(v));
 const porcento = (v: number) => brl(v, 1) + "%";
@@ -40,7 +41,7 @@ async function buscarOrcamento(mes: string): Promise<{ resumos: MesOrcamento[]; 
 // Endereço antigo (/fechamento#AAAA-MM): leva para o mês dentro do Orçamento. Sem mês, abre o último mês fechado.
 export function LegacyClosingRedirect() {
   const { hash } = useLocation();
-  const mesAtual = hojeISO().slice(0, 7);
+  const mesAtual = todayIso().slice(0, 7);
   const pedido = hash.slice(1);
   const mes = MES_VALIDO.test(pedido) && pedido <= mesAtual ? pedido : somaMeses(mesAtual, -1);
   return <Navigate to={`/orcamento/${mes}/fechamento`} replace />;
@@ -49,7 +50,7 @@ export function LegacyClosingRedirect() {
 export function MonthlyClosing() {
   usePageTitle("Fechamento do mês");
   const { mes = "" } = useParams();
-  const hoje = hojeISO(), mesAtual = hoje.slice(0, 7);
+  const hoje = todayIso(), mesAtual = hoje.slice(0, 7);
   const carteira = usePortfolio();
   const hist = useHistory();
   const qc = useQueryClient();
@@ -152,7 +153,7 @@ function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fo
       <h2>Aportes, valorização e proventos</h2>
       <div className="hint" style={{ margin: 0 }}>Cada mês dos últimos 12. Barras acima de zero somam o patrimônio; abaixo, tiram dele. Meses sem fotos ou sem operações ficam de fora.</div>
       {patrimonioMeses.every(p => !p?.separavel) ? <div className="status">Sem operações lançadas nestes meses: não dá para separar aporte de rendimento.</div> : <>
-        <div className="legend"><span><i style={{ background: "var(--s1)" }} />Aportes líquidos</span><span><i style={{ background: "var(--good)" }} />Valorização</span><span><i style={{ background: "var(--s3)" }} />Proventos</span></div>
+        <Legend itens={[["Aportes líquidos", "var(--s1)"], ["Valorização", "var(--good)"], ["Proventos", "var(--s3)"]]} />
         <ChartBox rotulo={"Aportes, valorização e proventos dos últimos 12 meses"}
             deps={[JSON.stringify(meses.map((m, i) => [m, patrimonioMeses[i]?.aportes, patrimonioMeses[i]?.retiradas, patrimonioMeses[i]?.valorizacao, patrimonioMeses[i]?.proventos]))]}
             config={() => configPatrimonio(meses, patrimonioMeses)} />
@@ -176,7 +177,7 @@ function ClosingContent({ mes, fotos, historicoFalhou, hoje }: { mes: string; fo
 
     {serie.data && serie.data.some(s => s.income > 0 || s.expenses > 0) && <div className="panel">
       <h2>Entradas e saídas, 12 meses</h2>
-      <div className="legend"><span><i style={{ background: "var(--s3)" }} />Entradas</span><span><i style={{ background: "var(--s2)" }} />Saídas</span></div>
+      <Legend itens={[["Entradas", "var(--s3)"], ["Saídas", "var(--s2)"]]} />
       <ChartBox rotulo="Entradas e saídas dos últimos 12 meses"
           deps={[JSON.stringify(serie.data)]} config={() => configEntradasSaidas(serie.data!)} />
     </div>}
@@ -207,7 +208,7 @@ function configPatrimonio(meses: string[], pontes: (Ponte | null)[]): ChartConfi
     },
     options: {
       maintainAspectRatio: false, animation: false,
-      plugins: { legend: { display: false }, tooltip: { ...tooltipOpts(), callbacks: { label: i => `${i.dataset.label}: ${comSinal(i.parsed.y ?? 0)}` } } },
+      plugins: { legend: { display: false }, tooltip: { ...tooltipOpts(), callbacks: { label: i => `${i.dataset.label}: ${signedMoney(i.parsed.y ?? 0)}` } } },
       scales: {
         x: { stacked: true, grid: { display: false }, border: { color: css("--border") }, ticks: { ...tickOpts(), maxRotation: 0, autoSkip: true } },
         y: { stacked: true, grid: gridOpts(), border: { display: false }, ticks: { ...tickOpts(), maxTicksLimit: 5, callback: v => big(Number(v)) } },
@@ -243,8 +244,8 @@ function NetWorthBridgePanel({ p, cdi }: { p: Ponte; cdi: number | null }) {
   return <>
     <Tiles>
       <Tile label={isoBR(p.inicio)} value={money(p.valorInicio)} detail={p.comecaNoMes ? "primeiro registro do mês" : "início"} />
-      <Tile label={isoBR(p.fim)} value={money(p.valorFim)} detail={<><span className={signCls(variacao)}>{comSinal(variacao)}</span> no período</>} />
-      {p.separavel && <Tile label="Os investimentos renderam" value={comSinal(p.rendimento)} tone={signCls(p.rendimento)} detail="valorização + proventos" />}
+      <Tile label={isoBR(p.fim)} value={money(p.valorFim)} detail={<><span className={signCls(variacao)}>{signedMoney(variacao)}</span> no período</>} />
+      {p.separavel && <Tile label="Os investimentos renderam" value={signedMoney(p.rendimento)} tone={signCls(p.rendimento)} detail="valorização + proventos" />}
       {p.twr != null && <Tile label="Rentabilidade sem aportes" value={pct(p.twr)} tone={signCls(p.twr)} detail={cdi != null ? `CDI no período: ${pct(cdi)}${cdi > 0 ? ` (${brl(p.twr / cdi * 100, 0)}% do CDI)` : ""}` : "sem o CDI agora"} />}
     </Tiles>
     {!p.separavel ? <div className="hint">Sem operações lançadas não dá para separar o que foi aporte do que foi rendimento. <Link to="/operacoes">Lançar operações</Link></div> : <>
@@ -254,7 +255,7 @@ function NetWorthBridgePanel({ p, cdi }: { p: Ponte; cdi: number | null }) {
           <div key={b.nome} className="f-linha" title={b.detalhe}>
             <span className="f-nome">{b.nome}</span>
             <span className="f-trilho" aria-hidden>{Math.abs(b.valor) >= 0.005 && <i className={b.valor < 0 ? "neg" : ""} style={{ width: `${Math.abs(b.valor) / escala * (temNegativo ? 50 : 100)}%`, background: b.cor }} />}</span>
-            <span className="f-valor">{comSinal(b.valor)}</span>
+            <span className="f-valor">{signedMoney(b.valor)}</span>
             <span className="f-detalhe">{b.detalhe}</span>
           </div>
         ))}
@@ -270,7 +271,7 @@ function Contributions({ c, comDados, total }: { c: { altas: Contribuicao[]; bai
     <div>
       <h3>{titulo}</h3>
       {!itens.length ? <div className="status">{vazio}</div> : <table className="w-table"><tbody>{itens.map(i => (
-        <tr key={i.key}><td className="txt-sm"><span className="tk">{i.ativo}</span></td><td className={signCls(i.pnl)}>{comSinal(i.pnl)}</td></tr>
+        <tr key={i.key}><td className="txt-sm"><span className="tk">{i.ativo}</span></td><td className={signCls(i.pnl)}>{signedMoney(i.pnl)}</td></tr>
       ))}</tbody></table>}
     </div>
   );
@@ -291,8 +292,8 @@ function IncomeAndSpending({ p, investido, temOperacoes, dados, mes, parcial }: 
     <Tiles>
       <Tile label="Entradas" value={money(p.renda)} />
       <Tile label="Saídas" value={money(p.despesas)} detail={p.comparacao ? `média anterior: ${money(p.comparacao.despesas)}` : "sem meses anteriores para comparar"} />
-      <Tile label={<>Poupança{parcial ? " até agora" : ""}</>} value={p.taxa != null ? porcento(p.taxa) : "—"} tone={signCls(p.sobra)} detail={<>{comSinal(p.sobra)}{p.comparacao?.taxa != null ? ` · média anterior: ${porcento(p.comparacao.taxa)}` : ""}</>} />
-      {temOperacoes && <Tile label="Investido no mês" value={comSinal(investido)} detail="compras e aplicações menos vendas e resgates" />}
+      <Tile label={<>Poupança{parcial ? " até agora" : ""}</>} value={p.taxa != null ? porcento(p.taxa) : "—"} tone={signCls(p.sobra)} detail={<>{signedMoney(p.sobra)}{p.comparacao?.taxa != null ? ` · média anterior: ${porcento(p.comparacao.taxa)}` : ""}</>} />
+      {temOperacoes && <Tile label="Investido no mês" value={signedMoney(investido)} detail="compras e aplicações menos vendas e resgates" />}
     </Tiles>
     {taxas.length > 1 && <>
       <h3>Taxa de poupança</h3>

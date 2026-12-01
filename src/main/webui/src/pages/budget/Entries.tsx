@@ -2,8 +2,7 @@ import { useState } from "react";
 import { money } from "../../lib/formato";
 import { isoBR } from "../../lib/dados";
 import {
-  AREAS_MANUAIS, FILTRO_PADRAO, MEIOS, chaveDe, ehRecorrente, filtrar, filtroAtivo, hojeIso, mesDe, novoId,
-  type AreaId, type Filtro, type ItemLista, type Lancamento, type Mes, type Tipo,
+  AREAS_MANUAIS, FILTRO_PADRAO, MEIOS, chaveDe, ehRecorrente, filtrar, filtroAtivo, mesDe, type AreaId, type Filtro, type ItemLista, type Lancamento, type Mes, type Tipo
 } from "../../lib/orcamento";
 import { useFocusRequest, type Edicao } from "./BudgetPage";
 import type { RascunhoRegra } from "./BudgetSettings";
@@ -11,6 +10,8 @@ import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
 import { Segmented } from "../../components/ui/Segmented";
+import { newId } from "../../lib/newId";
+import { todayIso } from "../../lib/todayIso";
 
 const PAGINA = 25;
 const TIPOS_FORM: [Tipo, string][] = [["income", "Entrada"], ["expense", "Saída"]];
@@ -121,7 +122,7 @@ function EntryForm({ dados, mes, tipoForm: kind, editando, setEditando, focoForm
 }) {
   const isExpense = kind === "expense";
   const atual = editando?.kind === kind ? dados[chaveDe(kind)].find(x => x.id === editando.id) ?? null : null;
-  const padrao = mes === mesDe(new Date()) ? hojeIso() : `${mes}-01`;
+  const padrao = mes === mesDe(new Date()) ? todayIso() : `${mes}-01`;
   const inicial = () => ({
     date: atual?.date || (isExpense && ultimaSaida?.date) || padrao,
     description: atual?.description || "",
@@ -140,7 +141,7 @@ function EntryForm({ dados, mes, tipoForm: kind, editando, setEditando, focoForm
     if (!entry.description || !(entry.amount! > 0)) return;
     const key = chaveDe(kind);
     const existe = atual && dados[key].some(x => x.id === atual.id);
-    onMudar({ ...dados, [key]: existe ? dados[key].map(x => x.id === atual.id ? { ...x, ...entry } : x) : [...dados[key], { id: novoId(), ...entry } as Lancamento] });
+    onMudar({ ...dados, [key]: existe ? dados[key].map(x => x.id === atual.id ? { ...x, ...entry } : x) : [...dados[key], { id: newId(), ...entry } as Lancamento] });
     setEditando(null);
     // continua no formulário para o próximo lançamento, com a mesma data e área
     setV({ ...inicial(), date: isExpense ? v.date : padrao, area: v.area, description: "", amount: "", method: "" });

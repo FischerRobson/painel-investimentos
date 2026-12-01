@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { store } from "../../lib/store";
 import { brl, pct, signCls } from "../../lib/formato";
 import type { ChaveSerie } from "../../lib/comparativo";
 import { useComparison } from "../../lib/useComparison";
@@ -12,6 +10,7 @@ import { PanelSkeleton, ChartSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Segmented } from "../../components/ui/Segmented";
+import { useStoredState } from "../../lib/useStoredState";
 
 const RANGES: [string, string][] = [["6mo", "6 meses"], ["1y", "1 ano"], ["5y", "5 anos"]];
 const SERIES: [ChaveSerie, string, string, boolean?][] = [["carteira", "Sua carteira", "--s1"], ["CDI", "CDI", "--s2", true], ["IBOV", "Ibovespa", "--s3"], ["IFIX", "IFIX", "--s4"]];
@@ -24,8 +23,7 @@ export function PortfolioVsMarket() {
 }
 
 function PortfolioVsMarketPanel({ c, pronta }: { c: Composicao; pronta: boolean }) {
-  const [range, setRangeState] = useState(() => store.get("cmpRange", "1y"));
-  const setRange = (r: string) => { setRangeState(r); store.set("cmpRange", r); };
+  const [range, setRange] = useStoredState("cmpRange", "1y");
   const { d, erro, carregando, versao } = useComparison(c, range, pronta && !c.vazia);
 
   const pctCdi = d && d.ret.CDI != null && d.ret.CDI > 0 && d.ret.carteira != null ? d.ret.carteira / d.ret.CDI * 100 : null;
@@ -41,7 +39,7 @@ function PortfolioVsMarketPanel({ c, pronta }: { c: Composicao; pronta: boolean 
               <Tiles>{SERIES.map(([k, nome, cor]) => (
                 <Tile key={k} label={<><span className="dot" style={{ background: `var(${cor})` }} /> {nome}{k === "IFIX" && <> <span className="muted">(XFIX11)</span></>}</>} value={pct(d.ret[k])} tone={signCls(d.ret[k] ?? 0)}>{k === "carteira" && pctCdi != null && <div className="s">{brl(pctCdi, 0)}% do CDI</div>}</Tile>
               ))}</Tiles>
-              <Legend itens={comDados.map(([, nome, cor, dash]) => [nome, css(cor), dash])} />
+              <Legend itens={comDados.map(([, nome, cor, dash]) => [nome, `var(${cor})`, dash])} />
               <ChartBox rotulo="Carteira comparada com CDI, Ibovespa e IFIX" deps={[versao]}
                   config={canvas => configLinha(canvas, comDados.map(([k, nome, cor, dash]) => ({
                     label: nome, color: css(cor), dash: dash ? [5, 4] : [], data: d.series[k].map(([x, y]) => ({ x, y: (y - 1) * 100 })),

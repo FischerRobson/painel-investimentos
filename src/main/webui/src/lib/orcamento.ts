@@ -29,8 +29,6 @@ export const somaMeses = (key: string, n: number) => { const [y, m] = key.split(
 const dataDoMes = (key: string) => { const [y, m] = key.split("-").map(Number); return new Date(y, m - 1, 15); };
 export const tituloMes = (key: string) => { const s = dataDoMes(key).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return s[0].toUpperCase() + s.slice(1); };
 export const mesCurto = (key: string) => { const d = dataDoMes(key); return d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "") + "/" + String(d.getFullYear()).slice(2); };
-export const hojeIso = () => { const d = new Date(); return `${mesDe(d)}-${String(d.getDate()).padStart(2, "0")}`; };
-export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export function totais(d: Mes) {
   const areas = Object.fromEntries(AREAS.map(a => [a.id, 0])) as Record<string, number>;

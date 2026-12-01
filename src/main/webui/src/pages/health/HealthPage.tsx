@@ -5,7 +5,6 @@ import { apiFetch, getJson, textoDoErro } from "../../lib/api";
 import { CRYPTO_ERROR, useCryptoPrices } from "../../lib/useCryptoPrices";
 import { usePortfolio } from "../../lib/carteira";
 import { useExchangeRates } from "../../lib/cambio";
-import { hojeISO } from "../../lib/dados";
 import { usePortfolioPreference } from "../../lib/usePreference";
 import { montarComposicao, type ItemAtivo, type Posicao } from "../../lib/composicao";
 import { calcularSaude, mesDaData, PREF_SAUDE, type ItemFund, type Saude } from "../../lib/saude";
@@ -19,12 +18,13 @@ import { Rebalance } from "./Rebalance";
 import { HealthHistory } from "./HealthHistory";
 import type { TaxasBCB } from "../../motor";
 import { HealthSkeleton } from "../../components/Skeletons";
+import { todayIso } from "../../lib/todayIso";
 
 type ResumoMes = { month: string; expenses: number; areas?: Record<string, number> };
 
 // Custo fixo mensal: média dos até 3 últimos meses fechados com gasto em Custos fixos
 async function custoFixoMedio(): Promise<number | null> {
-  const mes = hojeISO().slice(0, 7);
+  const mes = todayIso().slice(0, 7);
   const r = await apiFetch(`/api/budget/summary?to=${mes}&months=4`);
   if (!r.ok) throw new Error(await textoDoErro(r));
   const v = ((await r.json()) as ResumoMes[]).filter(m => m.month < mes && (m.areas?.fixedCosts ?? 0) > 0).slice(-3);
@@ -63,7 +63,7 @@ export function HealthPage() {
   const itens = useMemo(() => Object.fromEntries((dados.data?.items ?? []).map(it => [it.ticker, it])), [dados.data]);
   const pronto = !!doc && !!prefs && !(tickers.length && dados.isPending) && !cripto.loading && !(precisaFx && cambio.isPending)
     && !(desde && taxas.isPending && !taxas.isError) && !orc.isPending;
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const saude: Saude | null = useMemo(() => {
     if (!pronto || !doc || !prefs) return null;
     const comp = montarComposicao({ doc, ativos: itens as Record<string, ItemAtivo>, cripto: cripto.prices ?? {}, fx: cambio.data, rates: taxas.data ?? null, hoje, valorBem: () => null });

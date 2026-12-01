@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "../../lib/usePageTitle";
-import { store } from "../../lib/store";
+import { useStoredState } from "../../lib/useStoredState";
 import { Input } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Segmented } from "../../components/ui/Segmented";
@@ -39,16 +39,13 @@ export function GlossaryPage() {
 }
 
 function GlossaryContent({ g, termos }: { g: Glossario; termos: TermoIndexado[] }) {
-  const [cat, setCatState] = useState(() => {
-    const c = store.get("gCat", "");
-    return g.categorias.some(x => x.id === c) ? c : "";
-  });
+  const [storedCat, setCat] = useStoredState("gCat", "");
+  const cat = g.categorias.some(x => x.id === storedCat) ? storedCat : "";
   const [busca, setBusca] = useState("");
   const [alvo, setAlvo] = useState<string | null>(null);
   const buscaRef = useRef<HTMLInputElement>(null);
   const { hash } = useLocation();
   const navigate = useNavigate();
-  const setCat = (c: string) => { setCatState(c); store.set("gCat", c); };
 
   const nomeCat = useMemo(() => Object.fromEntries(g.categorias.map(c => [c.id, c.nome])), [g]);
   const porId = useMemo(() => Object.fromEntries(termos.map(t => [t.id, t])), [termos]);
@@ -59,7 +56,7 @@ function GlossaryContent({ g, termos }: { g: Glossario; termos: TermoIndexado[] 
   useEffect(() => {
     const id = decodeURIComponent(hash.slice(1));
     if (!id || !porId[id]) return;
-    if (!document.getElementById("g-" + id)) { setCatState(""); setBusca(""); }
+    if (!document.getElementById("g-" + id)) { setCat(""); setBusca(""); }
     setAlvo(id);
     const t = setTimeout(() => setAlvo(null), 2500);
     return () => clearTimeout(t);

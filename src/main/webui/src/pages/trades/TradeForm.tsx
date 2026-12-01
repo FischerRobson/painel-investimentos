@@ -1,12 +1,12 @@
 // Operação lançada não se edita: para corrigir, estorne no histórico; o formulário volta preenchido (inicialDe).
 import { useEffect, useRef, useState } from "react";
-import { hojeISO } from "../../lib/dados";
 import { brl, parseTickers } from "../../lib/formato";
-import { novoIdOp } from "../../lib/operacoes";
 import { NOME_CLASSE, NOME_TIPO, processar, type Classe, type Operacao, type TaxasBCB, type TipoOperacao, type TituloRF } from "../../motor";
 import { InvestmentForm, RedemptionForm, deAplicacao, type CamposRF } from "./FixedIncomeForms";
 import { Input, Select } from "../../components/Fields";
 import { Segmented } from "../../components/ui/Segmented";
+import { newId } from "../../lib/newId";
+import { todayIso } from "../../lib/todayIso";
 
 export const COINS = ["BTC", "ETH", "SOL", "USDT", "USDC", "XRP", "BNB", "ADA", "DOGE", "LINK"];
 const CLASSES_RV: Classe[] = ["acao", "fii", "etf", "bdr", "exterior"];
@@ -82,7 +82,7 @@ function AssetTradeForm({ grupo, mov, inicial, operacoes, pendentes, classeDe, c
   const posicoes = Object.values(processar(operacoes).posicoes).filter(x => x.qtd > 0 && (x.classe === "cripto") === cripto).sort((a, b) => a.ativo.localeCompare(b.ativo));
   const semHistorico = pendentes.filter(x => x.cripto === cripto);
   const vazio: Campos = {
-    tipo: tipoInicial, data: hojeISO(), classe: cripto ? "cripto" : "acao", ativo: mov === "entrada" ? (cripto ? COINS[0] : "") : posicoes[0]?.ativo ?? "",
+    tipo: tipoInicial, data: todayIso(), classe: cripto ? "cripto" : "acao", ativo: mov === "entrada" ? (cripto ? COINS[0] : "") : posicoes[0]?.ativo ?? "",
     qtd: "", preco: "", taxas: "", cambio: "", fator: "", obs: "",
   };
   const [f, setF] = useState<Campos>(() => {
@@ -121,7 +121,7 @@ function AssetTradeForm({ grupo, mov, inicial, operacoes, pendentes, classeDe, c
     const num = (s: string) => s === "" ? undefined : Number(s);
     const cambio = f.classe === "exterior" && !evento ? num(f.cambio) ?? cambioDe(ativo) : undefined;
     onSalvar({
-      id: novoIdOp(), data: f.data, tipo: f.tipo, classe: f.classe, ativo,
+      id: newId(), data: f.data, tipo: f.tipo, classe: f.classe, ativo,
       ...(evento ? { fator: num(f.fator) } : { qtd: num(f.qtd), preco: num(f.preco) }),
       ...(f.tipo === "compra" || f.tipo === "venda" ? { taxas: num(f.taxas) } : {}),
       ...(cambio ? { cambio } : {}),
@@ -154,7 +154,7 @@ function AssetTradeForm({ grupo, mov, inicial, operacoes, pendentes, classeDe, c
         <label>Classe<Select name="classe" value={f.classe} onChange={e => mudaClasse(e.target.value as Classe)}>
           {CLASSES_RV.map(c => <option key={c} value={c}>{NOME_CLASSE[c]}</option>)}</Select></label>
       </>}
-      <label>Data<Input name="data" type="date" required max={hojeISO()} value={f.data} onChange={e => muda({ data: e.target.value })} /></label>
+      <label>Data<Input name="data" type="date" required max={todayIso()} value={f.data} onChange={e => muda({ data: e.target.value })} /></label>
       {evento
         ? <label>Fator ({f.tipo === "desdobramento" ? "1 vira quantas" : "quantas viram 1"})<Input name="fator" type="number" step="any" min="0" required placeholder="Ex.: 2" value={f.fator} onChange={e => muda({ fator: e.target.value })} /></label>
         : <>

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { hojeISO, isoBR } from "../../lib/dados";
+import { isoBR } from "../../lib/dados";
 import { money } from "../../lib/formato";
-import { novoIdOp } from "../../lib/operacoes";
 import { rfCalc, type Indexador, type Operacao, type TaxasBCB, type TituloRF } from "../../motor";
 import { Input, Select } from "../../components/Fields";
+import { newId } from "../../lib/newId";
+import { todayIso } from "../../lib/todayIso";
 
 const RF_TIPOS = ["CDB", "LCI", "LCA", "CRI", "CRA", "Tesouro Selic", "Tesouro Prefixado", "Tesouro IPCA+", "Debênture", "Poupança/Outro"];
 const RF_ISENTOS = ["LCI", "LCA", "CRI", "CRA"];
@@ -18,7 +19,7 @@ export const deAplicacao = (o: Operacao): Partial<CamposRF> => o.titulo ? {
 } : {};
 
 export function InvestmentForm({ inicial, onSalvar, botoes }: { inicial?: Partial<CamposRF>; onSalvar: (o: Operacao) => void; botoes?: React.ReactNode }) {
-  const [f, setF] = useState<CamposRF>(() => ({ ...VAZIO, data: hojeISO(), ...inicial }));
+  const [f, setF] = useState<CamposRF>(() => ({ ...VAZIO, data: todayIso(), ...inicial }));
   const muda = (p: Partial<CamposRF>) => setF(x => ({ ...x, ...p }));
 
   // O tipo sugere a isenção e o indexador (Tesouro Selic = 100% do CDI)
@@ -34,7 +35,7 @@ export function InvestmentForm({ inicial, onSalvar, botoes }: { inicial?: Partia
     const aplicado = Number(f.aplicado);
     if (!(aplicado > 0)) return;
     onSalvar({
-      id: novoIdOp(), data: f.data, tipo: "aplicacao", classe: "rf", ativo: novoIdOp(), qtd: aplicado, valor: aplicado, valorPresente: 0,
+      id: newId(), data: f.data, tipo: "aplicacao", classe: "rf", ativo: newId(), qtd: aplicado, valor: aplicado, valorPresente: 0,
       titulo: {
         nome: f.nome.trim(), tipo: f.tipo, idx: f.idx, taxa: Number(f.taxa), venc: f.venc || null, isento: f.isento,
         instituicao: f.instituicao.trim() || null, liquidezDiaria: f.liquidez,
@@ -54,7 +55,7 @@ export function InvestmentForm({ inicial, onSalvar, botoes }: { inicial?: Partia
         <Input name="taxa" type="number" step="any" min="0" placeholder="Ex.: 110" required value={f.taxa} onChange={e => muda({ taxa: e.target.value })} aria-label="Taxa" />
       </span></label>
       <label>Valor aplicado (R$) — quanto saiu da sua conta<Input name="aplicado" type="number" step="0.01" min="0.01" required value={f.aplicado} onChange={e => muda({ aplicado: e.target.value })} /></label>
-      <label>Data da aplicação<Input name="data" type="date" max={hojeISO()} required value={f.data} onChange={e => muda({ data: e.target.value })} /></label>
+      <label>Data da aplicação<Input name="data" type="date" max={todayIso()} required value={f.data} onChange={e => muda({ data: e.target.value })} /></label>
       <label>Vencimento<Input name="venc" type="date" value={f.venc} onChange={e => muda({ venc: e.target.value })} /></label>
       <label>Banco ou corretora (para o limite do FGC)<Input name="instituicao" placeholder="Ex.: Banco Inter" value={f.instituicao} onChange={e => muda({ instituicao: e.target.value })} /></label>
       <label className="chk"><Input name="isento" type="checkbox" checked={f.isento} onChange={e => muda({ isento: e.target.checked })} /> Isento de IR</label>
@@ -72,7 +73,7 @@ export function RedemptionForm({ titulos, rates, inicial, onSalvar, botoes }: {
   onSalvar: (o: Operacao) => void; botoes?: React.ReactNode;
 }) {
   const [id, setId] = useState(() => titulos.some(t => t.id === inicial?.ativo) ? inicial!.ativo! : titulos[0]?.id ?? "");
-  const [data, setData] = useState(inicial?.data ?? hojeISO());
+  const [data, setData] = useState(inicial?.data ?? todayIso());
   const [total, setTotal] = useState(true);
   const [presente, setPresente] = useState(""), [valor, setValor] = useState("");
   const titulo = titulos.find(t => t.id === id) ?? titulos[0]; // o escolhido pode ter saído (resgate total)
@@ -88,14 +89,14 @@ export function RedemptionForm({ titulos, rates, inicial, onSalvar, botoes }: {
     if (!(recebido > 0) || data < titulo.data) return;
     const fracao = total || !(vp > 0) ? 1 : Math.min(1, recebido / vp);
     const qtd = fracao >= 0.999 ? titulo.aplicado : Math.round(titulo.aplicado * fracao * 100) / 100;
-    onSalvar({ id: novoIdOp(), data, tipo: "resgate", classe: "rf", ativo: titulo.id, qtd, valor: recebido, valorPresente: vp });
+    onSalvar({ id: newId(), data, tipo: "resgate", classe: "rf", ativo: titulo.id, qtd, valor: recebido, valorPresente: vp });
   };
 
   return <>
     <form className="w-add rf-form" onSubmit={salvar} aria-label="Resgate de renda fixa">
       <label style={{ gridColumn: "1 / -1" }}>Título<Select name="titulo" value={titulo.id} onChange={e => trocaTitulo(e.target.value)}>
         {titulos.map(t => <option key={t.id} value={t.id}>{t.nome} — aplicado {money(t.aplicado)} em {isoBR(t.data)}</option>)}</Select></label>
-      <label>Data do resgate<Input name="data" type="date" min={titulo.data} max={hojeISO()} required value={data} onChange={e => setData(e.target.value)} /></label>
+      <label>Data do resgate<Input name="data" type="date" min={titulo.data} max={todayIso()} required value={data} onChange={e => setData(e.target.value)} /></label>
       <label className="chk"><Input name="total" type="checkbox" checked={total} onChange={e => setTotal(e.target.checked)} /> Resgate total (o título sai da carteira)</label>
       <label>Valor presente (R$) — o título líquido no dia, antes do resgate
         <Input name="valorPresente" type="number" step="0.01" min="0" required placeholder="do extrato"

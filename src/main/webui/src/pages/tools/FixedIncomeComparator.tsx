@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cenarioDoTermometro, hojeISO, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
+import { cenarioDoTermometro, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
 import { usePreference } from "../../lib/usePreference";
 import { brl, money } from "../../lib/formato";
 import { cdiDaSelic, comparaRF, daquiAnos, FGC, LIQUIDEZ_TXT, liquidezRF, ordenarRF, RISCO_TXT, riscoRF, tesouroMaisProximo, valorAtualRF, type ModoCenario, type OrdemRF } from "../../motor";
@@ -7,6 +7,7 @@ import { NumberInput, TextInput, NumberField, Input, Select } from "../../compon
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { todayIso } from "../../lib/todayIso";
 
 // Tipos e a forma como cada um rende: cdi = % do CDI (CDI = Selic meta − 0,10 p.p.), pre = % a.a., ipca = IPCA + % a.a.
 export const TIPOS_RF: Record<string, { idx: "cdi" | "pre" | "ipca"; padrao: number; isento: boolean; selic?: boolean }> = {
@@ -52,7 +53,7 @@ export function FixedIncomeComparator() {
   const t = termo.data;
   const valor = cmpCfg.valor ?? 0, anos = cmpCfg.anos ?? 0;
   const cen = cenarioDoTermometro(t, anos, cmpCfg.modo);
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const vivos = rf.titulos.filter(x => x.venc && x.venc > hoje);
 
   const produtos = cmpCfg.produtos.map(p => {

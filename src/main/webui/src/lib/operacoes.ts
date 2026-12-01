@@ -7,7 +7,8 @@ import {
   estorno, governados, moedasDaCarteira, quantidadesDaCarteira, titulosDaCarteira, valorDaOperacao, valorPresenteAntes,
   type Operacao, type Provento, type TituloRF,
 } from "../motor";
-import { hojeISO } from "./dados";
+import { newId } from "./newId";
+import { todayIso } from "./todayIso";
 
 type Pos = { t: string; q: number };
 
@@ -36,7 +37,6 @@ export function comOperacoes(doc: DocCarteira, operacoes: Operacao[]): DocCartei
   };
 }
 
-export const novoIdOp = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const arred2 = (v: number) => Math.round(v * 100) / 100;
 
 // Compra e venda guardam o valor em reais e o valor presente da posição (logo antes) se a página não informou
@@ -56,7 +56,7 @@ export const operacoesStore = {
     });
   },
   estornar(o: Operacao, motivo?: string): void {
-    carteiraStore.atualizar(d => comOperacoes(d, [...(d.operacoes ?? []), { ...estorno(o, { id: novoIdOp(), data: hojeISO(), motivo }), registrado: new Date().toISOString() }]));
+    carteiraStore.atualizar(d => comOperacoes(d, [...(d.operacoes ?? []), { ...estorno(o, { id: newId(), data: todayIso(), motivo }), registrado: new Date().toISOString() }]));
   },
   // Converte os títulos antigos (idempotente: olha o documento do momento)
   migrarTitulos(): void {

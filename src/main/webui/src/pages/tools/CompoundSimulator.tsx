@@ -62,7 +62,7 @@ export function CompoundSimulator() {
         <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? fmtPrazo(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${mesAno(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].saldo)}` : "não atinge em 50 anos"} />
         <Tile label={<>Em 10 anos{unit}</>} value={money(sim.rows[120].saldo)} detail={<>aportado {money(sim.rows[120].aportado)} · rendimentos {money(sim.rows[120].saldo - sim.rows[120].aportado)}</>} />
       </Tiles>
-      <Legend itens={[["Patrimônio" + unit, css("--s1")], ["Total aportado", css("--s2"), true]]} />
+      <Legend itens={[["Patrimônio" + unit, "var(--s1)"], ["Total aportado", "var(--s2)", true]]} />
       <ChartBox rotulo="Evolução simulada do patrimônio" deps={[JSON.stringify(c), horizon]} config={canvas => configLinha(canvas, [
           { label: "Patrimônio", color: css("--s1"), data: rows.map(r => ({ x: tx(r.m), y: r.saldo })) },
           { label: "Total aportado", color: css("--s2"), dash: [5, 4], data: rows.map(r => ({ x: tx(r.m), y: r.aportado })) },

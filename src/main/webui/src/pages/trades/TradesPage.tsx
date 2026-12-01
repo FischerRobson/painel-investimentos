@@ -7,7 +7,7 @@ import { CRYPTO_ERROR, useCryptoPrices } from "../../lib/useCryptoPrices";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { getJson } from "../../lib/api";
 import { useExchangeRates } from "../../lib/cambio";
-import { hojeISO, isoBR, useFixedIncome } from "../../lib/dados";
+import { isoBR, useFixedIncome } from "../../lib/dados";
 import { brl, money, pct, signCls } from "../../lib/formato";
 import { operacoesStore, useTrades } from "../../lib/operacoes";
 import { NOME_CLASSE, NOME_CLASSE_OP, NOME_TIPO, ehRV, estornadas, processar, valorDaOperacao, type Classe, type Operacao, type TituloRF } from "../../motor";
@@ -18,10 +18,12 @@ import { Taxes } from "./Taxes";
 import { Dividends } from "./Dividends";
 import { TaxReturn } from "./TaxReturn";
 import { PanelSkeleton } from "../../components/Skeletons";
-import { Input, Select, Field } from "../../components/Fields";
+import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { YearSelect } from "../../components/ui/YearSelect";
+import { todayIso } from "../../lib/todayIso";
 
 type Pos = { t: string; q: number };
 type ItemComProventos = ItemAtivo & { dividends?: { date: number; amount: number }[] };
@@ -148,8 +150,9 @@ export function TradesPage() {
     {operacoes.length > 0 && <div className="panel">
       <div className="w-head">
         <h2>Histórico de operações</h2>
-        <Field inline rotulo="Ano"><Select value={String(anoLista)} onChange={e => setAnoLista(e.target.value === "todos" ? "todos" : +e.target.value)} aria-label="Ano das operações">
-          <option value="todos">todos</option>{anos.map(a => <option key={a}>{a}</option>)}</Select></Field>
+        <YearSelect label="Ano das operações" years={anos} value={anoLista} onChange={v => setAnoLista(v === "todos" ? "todos" : +v)}>
+          <option value="todos">todos</option>
+        </YearSelect>
       </div>
       <div className="hint">Tudo o que mudou a carteira: ações, FIIs, cripto, renda fixa e moedas. Operação não se edita nem se apaga; o estorno desfaz e as duas ficam aqui.</div>
       <Table>
@@ -201,7 +204,7 @@ const qtd = (q: number) => brl(q, q % 1 ? Math.min(8, String(q).split(".")[1]?.l
 // Ativos que já estavam na carteira: um "saldo inicial" com a data e o preço médio de hoje em diante
 function OpeningBalances({ pendentes, classeDe }: { pendentes: (Pos & { cripto: boolean })[]; classeDe: (a: string) => Classe | undefined }) {
   const [campos, setCampos] = useState<Record<string, { data: string; pm: string; classe: Classe }>>({});
-  const de = (p: Pos & { cripto: boolean }) => campos[p.t] ?? { data: hojeISO(), pm: "", classe: p.cripto ? "cripto" : classeDe(p.t) ?? "acao" };
+  const de = (p: Pos & { cripto: boolean }) => campos[p.t] ?? { data: todayIso(), pm: "", classe: p.cripto ? "cripto" : classeDe(p.t) ?? "acao" };
   const muda = (t: string, v: Partial<{ data: string; pm: string; classe: Classe }>, p: Pos & { cripto: boolean }) => setCampos(c => ({ ...c, [t]: { ...de(p), ...v } }));
   const salvar = (p: Pos & { cripto: boolean }) => {
     const c = de(p), pm = Number(c.pm);
@@ -220,7 +223,7 @@ function OpeningBalances({ pendentes, classeDe }: { pendentes: (Pos & { cripto: 
             <td><span className="tk">{p.t}</span></td><td>{qtd(p.q)}</td>
             <td>{p.cripto ? "Cripto" : <Select aria-label={`Classe de ${p.t}`} value={c.classe} onChange={e => muda(p.t, { classe: e.target.value as Classe }, p)}>
               {(["acao", "fii", "etf", "bdr", "exterior"] as Classe[]).map(k => <option key={k} value={k}>{NOME_CLASSE[k]}</option>)}</Select>}</td>
-            <td><Input type="date" aria-label={`Data do saldo inicial de ${p.t}`} max={hojeISO()} value={c.data} onChange={e => muda(p.t, { data: e.target.value }, p)} /></td>
+            <td><Input type="date" aria-label={`Data do saldo inicial de ${p.t}`} max={todayIso()} value={c.data} onChange={e => muda(p.t, { data: e.target.value }, p)} /></td>
             <td><Input type="number" step="any" min="0" aria-label={`Preço médio de ${p.t}`} value={c.pm} onChange={e => muda(p.t, { pm: e.target.value }, p)} /></td>
             <td><button type="button" className="primary" disabled={!(Number(c.pm) > 0)} onClick={() => salvar(p)}>Salvar</button></td>
           </tr>

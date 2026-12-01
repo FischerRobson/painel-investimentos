@@ -2,12 +2,13 @@
 // lançamento apagado não volta. Mudar uma regra vale para os meses que ainda não foram criados.
 import { useState } from "react";
 import { money } from "../../lib/formato";
-import { MEIOS, AREAS, AREAS_MANUAIS, mesDe, novoId, type AreaId, type RegraRecorrente, type Tipo } from "../../lib/orcamento";
+import { MEIOS, AREAS, AREAS_MANUAIS, mesDe, type AreaId, type RegraRecorrente, type Tipo } from "../../lib/orcamento";
 import { useFocusRequest } from "./BudgetPage";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
 import { Accordion } from "../../components/ui/Accordion";
+import { newId } from "../../lib/newId";
 
 export type RascunhoRecorrente = { id: string | null; kind: Tipo; description: string; amount: string; area: AreaId; method: string; day: string; start: string; end: string };
 
@@ -41,7 +42,7 @@ export function RecurringEntries({ regras, aberto, setAberto, rascunho, setRascu
     if (d.end && d.end < d.start) { setValido("O fim precisa ser depois do começo."); return; }
     setValido(null);
     const regra: RegraRecorrente = {
-      id: d.id ?? novoId().replace(/[^A-Za-z0-9]/g, ""), kind: d.kind, description: d.description.trim(), amount, day, start: d.start,
+      id: d.id ?? newId().replace(/[^A-Za-z0-9]/g, ""), kind: d.kind, description: d.description.trim(), amount, day, start: d.start,
       ...(d.kind === "expense" ? { area: d.area } : {}), ...(d.method ? { method: d.method } : {}), ...(d.end ? { end: d.end } : {}),
     };
     const nova = regras.some(r => r.id === regra.id) ? regras.map(r => r.id === regra.id ? regra : r) : [...regras, regra];

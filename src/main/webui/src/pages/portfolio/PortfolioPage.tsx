@@ -10,7 +10,7 @@ import { aplicacoesDosTitulosAntigos, operacoesStore } from "../../lib/operacoes
 import { moneyC } from "../../lib/cambio";
 import { bemNome } from "../../lib/bens";
 import { isoBR, useHistory } from "../../lib/dados";
-import { arrow, brl, money, pct, signCls } from "../../lib/formato";
+import { arrow, brl, money, pct, signCls, signedMoney } from "../../lib/formato";
 import type { Composicao } from "../../lib/composicao";
 
 // Composição vazia para chamar o useComparativo antes de a carteira chegar (regras dos hooks); ele fica desligado
@@ -19,15 +19,13 @@ const VAZIA: Composicao = { rv: [], cr: [], rf: [], mo: [], bens: [], vAcoes: 0,
 import { rfTaxa } from "../tools/FixedIncomeProjection";
 import { PortfolioError } from "../../components/PortfolioError";
 import { Allocation, type Categoria } from "./Allocation";
-import { useExpanded } from "../../lib/useExpanded";
+import { useStoredFlag } from "../../lib/useStoredFlag";
 import { RecentDays } from "./RecentDays";
 import { exportarBackup, importarBackup } from "./backup";
 import { Input } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Accordion } from "../../components/ui/Accordion";
-
-export const signedMoney = (v: number | null) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v));
 
 export function PortfolioPage() {
   usePageTitle("Carteira");
@@ -231,6 +229,6 @@ function PortfolioDashboard({ c, comOps, erros, semTaxas, ratesErr, historico }:
 // Seção recolhível, fechada por padrão; o que você abrir fica guardado (acc2_rv, acc2_rf, acc2_fx, acc2_bens). As chaves
 // antigas (acc_*) são ignoradas: o navegador as gravava como "aberto" mesmo sem clique, quando esse era o padrão.
 function PortfolioSection({ storageKey, summary, children }: { storageKey: string; summary: React.ReactNode; children: React.ReactNode }) {
-  const [open, setOpen] = useExpanded("acc2_" + storageKey, "0");
+  const [open, setOpen] = useStoredFlag("acc2_" + storageKey, "0");
   return <Accordion open={open} onOpenChange={setOpen} summary={summary}>{children}</Accordion>;
 }

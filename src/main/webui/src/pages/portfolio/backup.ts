@@ -4,8 +4,8 @@
 import { apiFetch, textoDoErro } from "../../lib/api";
 import { carteiraStore } from "../../lib/carteira";
 import { DEMO, store } from "../../lib/store";
-import { hojeISO } from "../../lib/dados";
 import { LISTA_PADRAO } from "../assets/AssetsPage";
+import { todayIso } from "../../lib/todayIso";
 
 // Preferências das ferramentas que ficam só neste navegador (usePreferencia)
 export const PREFS_NAVEGADOR = ["ipcaPre", "comparador", "marcacao", "analisador", "planejador"];
@@ -57,7 +57,7 @@ export async function exportarBackup(historico: Record<string, unknown>): Promis
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `carteira-backup-${hojeISO()}.json`;
+  a.download = `carteira-backup-${todayIso()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

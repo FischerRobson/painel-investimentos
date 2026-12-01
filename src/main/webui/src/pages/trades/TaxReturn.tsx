@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { money } from "../../lib/formato";
 import { bensEDireitos, rendimentosDoAno, type Operacao, type Provento, type Realizado } from "../../motor";
-import { Select, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { YearSelect } from "../../components/ui/YearSelect";
 
 type IncomeListProps = { titulo: string; itens: { ativo: string; valor: number; irRetido?: number }[]; extra?: string };
 
@@ -30,7 +30,7 @@ export function TaxReturn({ operacoes, proventos, realizados }: { operacoes: Ope
     <div className="panel">
       <div className="w-head">
         <div><h2>Declaração do imposto de renda</h2><div className="hint" style={{ margin: 0 }}>Para preencher o IRPF. Os CNPJs e a corretora vêm do informe de rendimentos; confira os códigos no programa da Receita.</div></div>
-        <Field inline rotulo="Ano-calendário"><Select value={ano} onChange={e => setAno(+e.target.value)} aria-label="Ano-calendário">{anos.map(a => <option key={a}>{a}</option>)}</Select></Field>
+        <YearSelect caption="Ano-calendário" label="Ano-calendário" years={anos} value={ano} onChange={v => setAno(+v)} />
       </div>
 
       <h3>Bens e direitos</h3>

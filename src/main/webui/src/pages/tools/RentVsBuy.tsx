@@ -69,7 +69,7 @@ export function RentVsBuy() {
           <Tile label="CET do financiamento" value={s.cet != null ? brl(s.cet, 2) + "% a.a." : "—"} detail={<>juros, seguros e tarifas ({brl(c.juros, 2)}% só de juros)</>} />
           <Tile label="Primeira prestação" value={s.tabela.length ? money(s.tabela[0].prestacao + c.seguros) : "—"} detail={s.tabela.length ? `última ${money(s.tabela[s.tabela.length - 1].prestacao + c.seguros)} · juros no total ${money(s.totalJuros)}` : "sem financiamento"} />
         </Tiles>
-        <Legend itens={[["Comprar: imóvel − dívida + investimentos", css("--s1")], ["Alugar e investir", css("--s2")]]} />
+        <Legend itens={[["Comprar: imóvel − dívida + investimentos", "var(--s1)"], ["Alugar e investir", "var(--s2)"]]} />
         <ChartBox rotulo="Patrimônio comprando e alugando" deps={[JSON.stringify(c)]} config={canvas => configLinha(canvas, [
             { label: "Comprar", color: css("--s1"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.comprar })) },
             { label: "Alugar", color: css("--s2"), data: s.pontos.map(p => ({ x: tx(p.m), y: p.alugar })) },

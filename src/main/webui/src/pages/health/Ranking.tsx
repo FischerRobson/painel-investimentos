@@ -1,11 +1,10 @@
-import { brl, money, pct, signCls } from "../../lib/formato";
+import { brl, money, pct, signCls, signedMoney } from "../../lib/formato";
 import type { Veredicto } from "../../motor";
 import type { LinhaAtivo, Saude } from "../../lib/saude";
 import { Table } from "../../components/ui/Table";
 
 const TEXTO: Record<Veredicto, string> = { compensando: "Compensando", "no-cdi": "No ritmo do CDI", abaixo: "Abaixo do CDI", cedo: "Pouco tempo (< 6 meses)", "sem-dados": "Sem dados" };
 const COR: Record<Veredicto, string> = { compensando: "up", "no-cdi": "", abaixo: "down", cedo: "muted", "sem-dados": "muted" };
-const sm = (v: number) => (v < 0 ? "−" : v > 0 ? "+" : "") + money(Math.abs(v));
 const KIND: Record<LinhaAtivo["kind"], string> = { acao: "Ação", fii: "FII", cripto: "Cripto", exterior: "Exterior", rf: "Renda fixa" };
 
 export function Ranking({ saude: s }: { saude: Saude }) {
@@ -24,7 +23,7 @@ export function Ranking({ saude: s }: { saude: Saude }) {
             <td>{av?.anual != null ? brl(av.anual, 1) + "%" : "—"}</td>
             <td>{av?.cdiAnual != null ? brl(av.cdiAnual, 1) + "%" : "—"}</td>
             <td className={av?.spread != null ? signCls(av.spread) : ""}>{av?.spread != null ? pct(av.spread, 1).replace("%", " p.p.") : "—"}</td>
-            <td className={av?.vsCdi != null ? signCls(av.vsCdi) : ""}>{av?.vsCdi != null ? sm(av.vsCdi) : "—"}</td>
+            <td className={av?.vsCdi != null ? signCls(av.vsCdi) : ""}>{av?.vsCdi != null ? signedMoney(av.vsCdi) : "—"}</td>
             <td>{a.nota ?? "—"}{a.cobertura != null && a.cobertura < 0.7 && <div className="muted">cobertura {Math.round(a.cobertura * 100)}%</div>}</td>
             <td className={"txt-sm " + (av ? COR[av.veredicto] : "muted")}>{av ? TEXTO[av.veredicto] : a.semOperacoes ? "Sem operações lançadas" : "—"}
               {a.incompleto && <div className="muted">saldo inicial: data e preço aproximados</div>}</td>

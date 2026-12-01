@@ -87,7 +87,7 @@ export function MonteCarlo() {
         {" "}Nos sorteios, a inflação média do período ficou entre {brl(r.inflacao.p10, 1)}% e {brl(r.inflacao.p90, 1)}% ao ano, e o CDI entre {brl(r.cdi.p10, 1)}% e {brl(r.cdi.p90, 1)}% (8 em cada 10 casos).</div>
       <Segmented label="Investimento no gráfico" style={{ marginTop: 12 }} value={vista} onChange={setVista}
         options={ESTRATEGIAS.map(e => [e, NOMES[e]] as const)} />
-      <Legend itens={[["Do meio", css("--s1")], ["Bom (90%)", css("--s2"), true], ["Ruim (10%)", css("--s3"), true]]} />
+      <Legend itens={[["Do meio", "var(--s1)"], ["Bom (90%)", "var(--s2)", true], ["Ruim (10%)", "var(--s3)", true]]} />
       <ChartBox rotulo="Faixa de resultados ao longo dos anos" deps={[chave, vista]} config={canvas => configLinha(canvas, [
           { label: "Do meio", color: css("--s1"), data: serie("p50") },
           { label: "Bom", color: css("--s2"), dash: [5, 4], data: serie("p90") },

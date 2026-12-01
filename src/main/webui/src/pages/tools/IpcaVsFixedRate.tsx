@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { hojeISO, isoBR, useFixedIncome, useTreasury } from "../../lib/dados";
+import { isoBR, useFixedIncome, useTreasury } from "../../lib/dados";
 import { usePreference } from "../../lib/usePreference";
 import { big, brl, money, pct, signCls } from "../../lib/formato";
 import { aliqIR, daquiAnos, fatorIpca, fatorPre, ipcaEquilibrio, ipcaVsPre, tesouroMaisProximo } from "../../motor";
@@ -8,6 +8,7 @@ import { Legend, NumberField, Input } from "../../components/Fields";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { todayIso } from "../../lib/todayIso";
 
 type Cfg = { valor?: number; anos?: number; pre?: number; real?: number; ipca?: number };
 
@@ -20,7 +21,7 @@ export function IpcaVsFixedRate() {
   // campo vazio sai da preferência (volta ao padrão)
   const campo = (n: keyof Cfg) => (v: number | null) => setIpCfg(c => { const x = { ...c }; if (v == null) delete x[n]; else x[n] = v; return x; });
   const setIpca = (v: number) => setIpCfg({ ipca: Math.round(v * 1e4) / 1e4 });
-  const alvo = daquiAnos(hojeISO(), cfg.anos || 1);
+  const alvo = daquiAnos(todayIso(), cfg.anos || 1);
   const tdPre = tesouroMaisProximo(tesouro, "Tesouro Prefixado", alvo), tdIpca = tesouroMaisProximo(tesouro, "Tesouro IPCA+", alvo);
   const usaTesouro = tdPre && tdIpca && cfg.pre === tdPre.taxaCompra && cfg.real === tdIpca.taxaCompra;
 
@@ -81,7 +82,7 @@ function ComparisonResult({ cfg }: { cfg: Required<Cfg> }) {
       <Tile label={<>{nomeIpca} com IPCA de {brl(cfg.ipca)}%</>} value={money(r.ipca.liquido)} detail={<>líquido de IR · {money(r.ipca.real)} em reais de hoje</>} />
       <Tile label={<>Com IPCA de {brl(cfg.ipca)}%, quem ganha</>} value={ganha} tone={vencedor === "empate" ? "" : "up"} detail={vencedor === "empate" ? "os dois rendem o mesmo" : `+${money(Math.abs(r.dif))} líquido (${pct(Math.abs(r.dif) / base * 100)})`} />
     </Tiles>
-    <Legend itens={[[nomePre, css("--s1")], [`${nomeIpca} com IPCA de ${brl(cfg.ipca)}%`, css("--s2")], ["Valor investido", css("--text-3"), true]]} />
+    <Legend itens={[[nomePre, "var(--s1)"], [`${nomeIpca} com IPCA de ${brl(cfg.ipca)}%`, "var(--s2)"], ["Valor investido", "var(--text-3)", true]]} />
     <ChartBox rotulo="Valor bruto acumulado do Prefixado e do IPCA+ até o vencimento" deps={[cfg.valor, cfg.anos, cfg.pre, cfg.real, cfg.ipca]} config={canvas => configLinha(canvas, [
         { label: nomePre, color: css("--s1"), data: pts(a => fatorPre(cfg.pre, a)) },
         { label: `${nomeIpca} (IPCA ${brl(cfg.ipca)}%)`, color: css("--s2"), data: pts(a => fatorIpca(cfg.real, cfg.ipca, a)) },

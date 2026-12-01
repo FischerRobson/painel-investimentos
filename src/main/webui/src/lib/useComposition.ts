@@ -5,8 +5,9 @@ import { CRYPTO_ERROR, useCryptoPrices } from "./useCryptoPrices";
 import { usePortfolio } from "./carteira";
 import { useExchangeRates } from "./cambio";
 import { useBelongingPrices } from "./bens";
-import { hojeISO, useFixedIncome } from "./dados";
+import { useFixedIncome } from "./dados";
 import { montarComposicao, type Composicao, type ItemAtivo, type Posicao } from "./composicao";
+import { todayIso } from "./todayIso";
 
 export function useComposition() {
   const carteira = usePortfolio();
@@ -37,7 +38,7 @@ export function useComposition() {
   const bens = useBelongingPrices();
 
   const composicao: Composicao | null = doc ? montarComposicao({
-    doc, ativos, cripto: cripto.prices ?? {}, fx: cambio.data, rates: rf.rates, hoje: hojeISO(), valorBem: bens.valor,
+    doc, ativos, cripto: cripto.prices ?? {}, fx: cambio.data, rates: rf.rates, hoje: todayIso(), valorBem: bens.valor,
   }) : null;
   // Tudo o que entra no valor da carteira já chegou (ou falhou): só então os gráficos buscam os históricos
   const pronta = !(tickers.length && (!pedidos.length || dados.isPending)) && !cripto.loading

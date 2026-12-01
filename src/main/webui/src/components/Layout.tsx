@@ -1,10 +1,11 @@
+import { useStoredFlag } from "../lib/useStoredFlag";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PAGINAS } from "../rotas";
 import { ICONES } from "./icons";
-import { DEMO, alternarDemo, store } from "../lib/store";
+import { DEMO, alternarDemo } from "../lib/store";
 import { apiFetch, getJson, logout, offlineStore, type Sessao } from "../lib/api";
 import { carteiraStore } from "../lib/carteira";
 import { textoSalvar, useSaveStatus } from "../lib/salvar";
@@ -71,10 +72,9 @@ function AppVersion() {
 }
 
 function AutoRefresh() {
-  const [ligado, setLigado] = useState(() => store.get("auto", "0") === "1");
+  const [ligado, setLigado] = useStoredFlag("auto", "0");
   const qc = useQueryClient();
   useEffect(() => {
-    store.set("auto", ligado ? "1" : "0");
     if (!ligado) return;
     const t = setInterval(() => qc.invalidateQueries(), QUINZE_MIN);
     return () => clearInterval(t);

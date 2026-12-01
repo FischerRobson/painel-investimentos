@@ -3,7 +3,6 @@ import { apiFetch, getJson } from "./api";
 import { usePortfolio } from "./carteira";
 import { acumulado12, cenarioFocus, currentRates, type LinhaFocus, type ModoCenario, type TaxasBCB, type Tesouro, type TituloRF } from "../motor";
 
-export const hojeISO = (): string => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
 export const isoBR = (d?: string | null): string => d ? d.split("-").reverse().join("/") : "—";
 
 type RespostaTaxas = TaxasBCB & { stale?: string; error?: string };

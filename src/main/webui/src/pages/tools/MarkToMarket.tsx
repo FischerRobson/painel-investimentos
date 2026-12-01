@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { cenarioDoTermometro, hojeISO, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
+import { cenarioDoTermometro, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/dados";
 import { usePreference } from "../../lib/usePreference";
 import { brl, money, signCls } from "../../lib/formato";
 import { addDays, cdiDaSelic, diasCorridos, fatorIpcaPeriodo, marcacao, tesouroMaisProximo, type ModoCenario } from "../../motor";
@@ -9,6 +9,7 @@ import { CENARIOS_RF, TAXA_TXT } from "./FixedIncomeComparator";
 import { PanelSkeleton } from "../../components/Skeletons";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { todayIso } from "../../lib/todayIso";
 
 type Cfg = {
   tipo: "Tesouro IPCA+" | "Tesouro Prefixado"; qtd: number | null; pu: number | null; taxa: number | null;
@@ -27,7 +28,7 @@ export function MarkToMarket() {
   if (termo.isPending) return <PanelSkeleton campos={4} tiles={3} grafico texto="Carregando as taxas do Banco Central…" />;
 
   const t = termo.data;
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const ipca = mkCfg.tipo === "Tesouro IPCA+";
   const qtd = mkCfg.qtd ?? 0, pu = mkCfg.pu ?? 0, taxa = mkCfg.taxa ?? 0, reinv = mkCfg.reinv ?? 0;
   const dataAnal = mkCfg.dataAnal && mkCfg.dataAnal > mkCfg.dataCompra ? mkCfg.dataAnal : hoje;
@@ -60,7 +61,7 @@ export function MarkToMarket() {
     const doTesouro = /tesouro/i.test(item.tipo) ? tesouroMaisProximo(tesouro, tipo, item.venc, "venda") : null;
     // O título inteiro entra como 1 unidade de preço igual ao valor aplicado; as contas são lineares, então o resultado vale para o total
     setMkCfg({ tipo, qtd: 1, pu: item.aplicado, taxa: item.taxa,
-      dataCompra: item.data, dataVenc: item.venc, dataAnal: hojeISO(), taxaMerc: doTesouro?.taxaVenda ?? null, carteiraId: item.id });
+      dataCompra: item.data, dataVenc: item.venc, dataAnal: todayIso(), taxaMerc: doTesouro?.taxaVenda ?? null, carteiraId: item.id });
     setMsg(`${item.nome}: tratado como 1 título de ${money(item.aplicado)} comprado em ${isoBR(item.data)}. ` + (doTesouro
       ? `A taxa de mercado é a de resgate do ${doTesouro.tipo} ${doTesouro.vencimento.slice(0, 4)} em ${isoBR(tesouro!.data)} (${brl(doTesouro.taxaVenda!)}%).`
       : "A taxa de mercado começa igual à contratada; ajuste para ver o efeito da taxa de hoje."));

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { money, signCls } from "../../lib/formato";
-import { hojeISO, isoBR } from "../../lib/dados";
+import { isoBR } from "../../lib/dados";
 import { LIMITE_ACOES, LIMITE_CRIPTO, apurarExterior, apurarIR, type Realizado } from "../../motor";
-import { Select, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { YearSelect } from "../../components/ui/YearSelect";
+import { todayIso } from "../../lib/todayIso";
 
 const nomeMes = (mes: string) => { const s = new Date(mes + "-15T12:00:00").toLocaleDateString("pt-BR", { month: "long" }); return s[0].toUpperCase() + s.slice(1); };
 const SignedValue = ({ v }: { v: number }) => <span className={signCls(v)}>{v < 0 ? "−" : ""}{money(Math.abs(v))}</span>;
@@ -15,7 +16,7 @@ export function Taxes({ realizados }: { realizados: Realizado[] }) {
   const [ano, setAno] = useState(anos[0]);
   const meses = todos.filter(m => m.mes.startsWith(String(ano)));
   const exterior = apurarExterior(realizados).find(a => a.ano === ano);
-  const hoje = hojeISO();
+  const hoje = todayIso();
   const darfs = meses.flatMap(m => [
     ...(m.darfRV ? [{ mes: m.mes, codigo: "6015", valor: m.darfRV, vencimento: m.vencimento }] : []),
     ...(m.darfCripto ? [{ mes: m.mes, codigo: "4600", valor: m.darfCripto, vencimento: m.vencimento }] : []),
@@ -27,7 +28,7 @@ export function Taxes({ realizados }: { realizados: Realizado[] }) {
     <div className="panel">
       <div className="w-head">
         <div><h2>Imposto de renda</h2><div className="hint" style={{ margin: 0 }}>Apuração mensal das vendas (renda variável e cripto). Confira com o informe da corretora antes de pagar.</div></div>
-        <Field inline rotulo="Ano"><Select value={ano} onChange={e => setAno(+e.target.value)} aria-label="Ano do imposto">{anos.map(a => <option key={a}>{a}</option>)}</Select></Field>
+        <YearSelect label="Ano do imposto" years={anos} value={ano} onChange={v => setAno(+v)} />
       </div>
       <Tiles>
         <Tile label={<>DARFs de {ano}</>} value={money(darfs.reduce((s, d) => s + d.valor, 0))} detail={<>{darfs.length} {darfs.length === 1 ? "guia" : "guias"}</>} />

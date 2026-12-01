@@ -65,10 +65,10 @@ function ThermometerContent({ termo }: { termo: Dados }) {
       <div className="tm-chart"><h3>IPCA em 12 meses</h3>
         {grafico("IPCA acumulado em 12 meses", [{ label: "IPCA em 12 meses", color: css("--s2"), data: xy(ipca12Pares) }])}</div>
       <div className="tm-chart"><h3>Juros: Selic meta e CDI anualizado</h3>
-        <Legend itens={[["Selic meta", css("--s1")], ["CDI anualizado (média mensal)", css("--s3")]]} />
+        <Legend itens={[["Selic meta", "var(--s1)"], ["CDI anualizado (média mensal)", "var(--s3)"]]} />
         {grafico("Selic meta e CDI anualizado", [{ label: "Selic meta", color: css("--s1"), data: xy(selic) }, { label: "CDI anualizado", color: css("--s3"), data: xy(cdiMensal) }])}</div>
       <div className="tm-chart"><h3>Juros × inflação</h3>
-        <Legend itens={[["Selic meta", css("--s1")], ["IPCA em 12 meses", css("--s2")]]} />
+        <Legend itens={[["Selic meta", "var(--s1)"], ["IPCA em 12 meses", "var(--s2)"]]} />
         {grafico("Selic meta contra IPCA em 12 meses", [{ label: "Selic meta", color: css("--s1"), data: xy(selic) }, { label: "IPCA em 12 meses", color: css("--s2"), data: xy(ipca12Pares) }])}</div>
 
       <div className="focus-box">

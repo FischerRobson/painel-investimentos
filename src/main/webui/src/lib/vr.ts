@@ -82,4 +82,3 @@ export function useMealVoucher(): Estado {
   return useSyncExternalStore(vrStore.subscribe, vrStore.get);
 }
 
-export const novoIdVR = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

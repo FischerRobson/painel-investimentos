@@ -7,7 +7,7 @@ import { addDays, fatorCdi, fluxosDasOperacoes, governados, processar, rentabili
 import { agrupaPosicoes } from "../../lib/gruposPosicoes";
 import { getJson } from "../../lib/api";
 import { usePortfolio } from "../../lib/carteira";
-import { hojeISO, isoBR, usePositionDates, usePositions, type DiaPosicoes, type LinhaPosicao } from "../../lib/dados";
+import { isoBR, usePositionDates, usePositions, type DiaPosicoes, type LinhaPosicao } from "../../lib/dados";
 import { big, brl, money, pct, signCls } from "../../lib/formato";
 import { FX_SYM } from "../../lib/cambio";
 import { configLinha, css } from "../../lib/graficos";
@@ -16,6 +16,8 @@ import { RowsSkeleton } from "../../components/Skeletons";
 import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { SignedMoney } from "../../components/ui/SignedMoney";
+import { todayIso } from "../../lib/todayIso";
 
 type Foto = { t: number; i: number; stale?: { asset: string; since?: string }[]; missing?: string[] };
 
@@ -28,11 +30,9 @@ export function notaDaFoto(f: Foto): string {
     .filter(Boolean).join("; ");
 }
 
-const sinal = (v: number) => v > 0 ? "+" : v < 0 ? "−" : "";
-
 function Delta({ a, b }: { a: number; b: number }) {
   const d = b - a;
-  return <><span className={signCls(d)}>{sinal(d)}{money(Math.abs(d))}</span> <span className="muted">{a ? pct((b / a - 1) * 100) : ""}</span></>;
+  return <><SignedMoney value={d} /> <span className="muted">{a ? pct((b / a - 1) * 100) : ""}</span></>;
 }
 
 // tipos: o tipo de hoje de cada ticker (FII, Exterior...), para separar as posições
@@ -58,7 +58,7 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
     </div>
   );
   const first = hist[days[0]], last = hist[days[days.length - 1]];
-  const d30 = days.filter(d => d <= addDays(hojeISO(), -30)).pop();
+  const d30 = days.filter(d => d <= addDays(todayIso(), -30)).pop();
   const flagged = days.filter(d => notaDaFoto(hist[d])).slice(-5).reverse();
   const x = (d: string) => new Date(d + "T12:00:00").getTime();
   const marked = new Set(days.flatMap((d, i) => notaDaFoto(hist[d]) ? [i] : []));
@@ -74,7 +74,7 @@ export function PortfolioHistory({ hist: bruto, tipos }: { hist: Record<string, 
         {twr.total != null && <Tile label="Rentabilidade sem aportes" value={pct(twr.total)} tone={signCls(twr.total)} valueStyle={{ fontSize: 16 }} detail={<>desde {isoBR(days[0])}{cdi.data != null ? ` · CDI ${pct(cdi.data)}${cdi.data > 0 ? ` (${brl(twr.total / cdi.data * 100, 0)}% do CDI)` : ""}` : ""}</>} />}
         <Tile label="Última foto" value={isoBR(days[days.length - 1])} valueStyle={{ fontSize: 16 }} detail={<>{days.length} dias salvos</>} />
       </Tiles>
-      <Legend itens={[["Investimentos", css("--s1")], ...(flagged.length ? [["Usou valor anterior", css("--s4")] as [string, string]] : [])]} />
+      <Legend itens={[["Investimentos", "var(--s1)"], ...(flagged.length ? [["Usou valor anterior", "var(--s4)"] as [string, string]] : [])]} />
       <ChartBox rotulo="Evolução dos investimentos; clique num dia para ver as posições" deps={[JSON.stringify(hist)]}
           config={canvas => configLinha(canvas, [
             { label: "Investimentos", color: css("--s1"), data: days.map(d => ({ x: x(d), y: hist[d].i })), marked, markColor: css("--s4") },
@@ -122,8 +122,6 @@ function DayPositions({ dia, tipos, primeiraComPosicoes, onFechar }: { dia: stri
   return <>{cabecalho}<PositionsTable d={q.data} anterior={anterior.data} tipos={tipos} /></>;
 }
 
-const Pnl = ({ v }: { v: number | null }) => v == null ? <span className="muted">—</span> : <span className={signCls(v)}>{sinal(v)}{money(Math.abs(v))}</span>;
-
 // Renda fixa: "valor bruto (valor líquido)"
 const brutoLiquido = (bruto: number | undefined, liquido: number) => bruto != null ? `${money(bruto)} (${money(liquido)})` : money(liquido);
 
@@ -147,7 +145,7 @@ function PositionsTable({ d, anterior, tipos }: { d: DiaPosicoes; anterior?: Dia
               <th scope="rowgroup" colSpan={3}>{g.nome}</th>
               <th>{rf ? brutoLiquido(soma(l => l.gross), g.pv) : money(g.pv)}</th>
               <th>{rf ? brutoLiquido(soma(brutoAntes), g.ppv) : money(g.ppv)}</th>
-              <th><Pnl v={g.pnl} /></th>
+              <th><SignedMoney value={g.pnl} /></th>
             </tr>
             {g.linhas.map(l => {
               const mudouIr = rf && l.taxRate != null && faixaAntes.get(l.key) != null && faixaAntes.get(l.key) !== l.taxRate;
@@ -158,14 +156,14 @@ function PositionsTable({ d, anterior, tipos }: { d: DiaPosicoes; anterior?: Dia
                   <td>{preco(l)}{l.missing ? <> <span className="muted">sem preço</span></> : l.staleSince != null && <> <span className="muted" title="A cotação falhou na hora da foto: valor anterior">(de {l.staleSince ? isoBR(l.staleSince) : "antes"})</span></>}</td>
                   <td>{rf ? brutoLiquido(l.gross, l.pv) : money(l.pv)}</td>
                   <td>{rf ? brutoLiquido(brutoAntes(l), l.ppv) : money(l.ppv)}</td>
-                  <td><Pnl v={l.pnl} />{mudouIr && <> <span className="muted" title={`IR passou de ${brl(faixaAntes.get(l.key)! * 100, 1)}% para ${brl(l.taxRate! * 100, 1)}%`}>mudou a faixa de IR</span></>}</td>
+                  <td><SignedMoney value={l.pnl} />{mudouIr && <> <span className="muted" title={`IR passou de ${brl(faixaAntes.get(l.key)! * 100, 1)}% para ${brl(l.taxRate! * 100, 1)}%`}>mudou a faixa de IR</span></>}</td>
                 </tr>
               );
             })}
           </tbody>
         );
       })}
-      <tfoot><tr><th>Total</th><th></th><th></th><th>{money(d.totals.pv)}</th><th>{money(d.totals.ppv)}</th><th><Pnl v={d.totals.pnl} /></th></tr></tfoot>
+      <tfoot><tr><th>Total</th><th></th><th></th><th>{money(d.totals.pv)}</th><th>{money(d.totals.ppv)}</th><th><SignedMoney value={d.totals.pnl} /></th></tr></tfoot>
     </Table>
     <div className="status">PV = preço × quantidade · PPV = PV do dia anterior · PnL = quantidade do dia anterior × variação do preço (compras e vendas não contam como lucro).
       Renda fixa: PV e PPV aparecem como valor bruto (valor líquido), o total geral usa o líquido, quantidade = valor aplicado e preço = valor líquido na curva por real aplicado.</div>

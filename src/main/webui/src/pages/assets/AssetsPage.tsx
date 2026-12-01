@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { getJson } from "../../lib/api";
-import { DEMO, store } from "../../lib/store";
+import { DEMO } from "../../lib/store";
 import { carteiraStore, usePortfolio } from "../../lib/carteira";
 import { moneyC } from "../../lib/cambio";
 import { arrow, big, brl, fmtDate, nz, pct, signCls } from "../../lib/formato";
@@ -17,6 +17,8 @@ import { Input } from "../../components/Fields";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { IconButton } from "../../components/ui/IconButton";
 import { Segmented } from "../../components/ui/Segmented";
+import { useStoredState } from "../../lib/useStoredState";
+import { pressable } from "../../lib/pressable";
 
 export const LISTA_PADRAO = "BBDC4, EGIE3, ALUP11, SBSP3, VIVT3, KNRI11, VISC11, XPML11";
 const RANGES: [string, string][] = [["1mo", "1M"], ["3mo", "3M"], ["6mo", "6M"], ["1y", "1A"], ["5y", "5A"], ["max", "Máx"]];
@@ -46,11 +48,11 @@ export function AssetsPage() {
   const carteira = usePortfolio();
   const [texto, setTexto] = useState<string | null>(null); // o que está no campo
   const [lista, setLista] = useState<string | null>(null);  // a lista carregada
-  const [range, setRangeState] = useState(() => store.get("range", "1y"));
+  const [range, setRange] = useStoredState("range", "1y");
 
   const carregar = (l: string, r = range) => {
     setLista(l);
-    if (r !== range) { setRangeState(r); store.set("range", r); }
+    if (r !== range) setRange(r);
     const doc = carteiraStore.get().doc;
     if (doc && l !== listaDe(doc)) {
       carteiraStore.atualizar(d => ({ ...d, preferencias: { ...(d.preferencias ?? {}), listaPainel: l } }));
@@ -111,7 +113,8 @@ function AssetsDashboard({ data, range, onRemover }: { data: Linha[]; range: str
       <div className="hint">Variação do preço em {RANGE_LABEL[range]}, todos partindo de 0% (não inclui proventos). Clique na legenda para esconder/mostrar.</div>
       <div className="legend">
         {ok.map(it => (
-          <span key={it.symbol} className={hidden.has(it.symbol) ? "off" : undefined} onClick={() => alternar(it.symbol)}>
+          <span key={it.symbol} className={hidden.has(it.symbol) ? "off" : undefined} role="button" tabIndex={0} aria-pressed={!hidden.has(it.symbol)}
+            onClick={() => alternar(it.symbol)} onKeyDown={pressable(() => alternar(it.symbol))}>
             <i style={{ background: cor(it.idx) }} />{it.ticker} <b className={signCls(it.ret ?? 0)}>{pct(it.ret, 1)}</b>
           </span>
         ))}
@@ -201,7 +204,8 @@ function AssetSummaryTable({ ok }: { ok: Linha[] }) {
   return (
     <div className="table-wrap"><table>
       <thead><tr>{COLS.map(c => (
-        <th key={c.k} className={c.k === sortKey ? "sorted" + (sortAsc ? " asc" : "") : undefined} onClick={() => ordenar(c.k)}>{c.l}</th>
+        <th key={c.k} className={c.k === sortKey ? "sorted" + (sortAsc ? " asc" : "") : undefined} tabIndex={0} aria-sort={c.k === sortKey ? (sortAsc ? "ascending" : "descending") : undefined}
+          onClick={() => ordenar(c.k)} onKeyDown={pressable(() => ordenar(c.k))}>{c.l}</th>
       ))}</tr></thead>
       <tbody>{rows.map(it => <tr key={it.symbol}>{COLS.map(c => <td key={c.k}>{c.f(it)}</td>)}</tr>)}</tbody>
     </table></div>
