@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { money } from "../../lib/format";
 import { PAYMENT_METHODS, AREAS, MANUAL_AREAS, monthOf, type AreaId, type RecurringRule, type Kind } from "../../lib/budget";
-import { useFocusRequest } from "./BudgetPage";
+import { useFocusRequest } from "../../lib/useFocusRequest";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";

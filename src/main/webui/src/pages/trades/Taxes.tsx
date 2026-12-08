@@ -6,6 +6,7 @@ import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { YearSelect } from "../../components/ui/YearSelect";
 import { todayIso } from "../../lib/todayIso";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const monthName = (month: string) => { const s = new Date(month + "-15T12:00:00").toLocaleDateString("pt-BR", { month: "long" }); return s[0].toUpperCase() + s.slice(1); };
 const SignedValue = ({ v }: { v: number }) => <span className={signCls(v)}>{v < 0 ? "−" : ""}{money(Math.abs(v))}</span>;
@@ -26,10 +27,9 @@ export function Taxes({ realized: realizedItems }: { realized: Realized[] }) {
 
   return (
     <div className="panel">
-      <div className="w-head">
-        <div><h2>Imposto de renda</h2><div className="hint" style={{ margin: 0 }}>Apuração mensal das vendas (renda variável e cripto). Confira com o informe da corretora antes de pagar.</div></div>
+      <PanelHeader title="Imposto de renda" description="Apuração mensal das vendas (renda variável e cripto). Confira com o informe da corretora antes de pagar.">
         <YearSelect label="Ano do imposto" years={years} value={year} onChange={v => setYear(+v)} />
-      </div>
+      </PanelHeader>
       <Tiles>
         <Tile label={<>DARFs de {year}</>} value={money(darfs.reduce((s, d) => s + d.amount, 0))} detail={<>{darfs.length} {darfs.length === 1 ? "guia" : "guias"}</>} />
         <Tile label="A vencer" value={money(dueSoon.reduce((s, d) => s + d.amount, 0))} tone={dueSoon.length ? "down" : ""} detail={dueSoon.length ? `próximo em ${isoBR(dueSoon[0].dueDate)} (código ${dueSoon[0].code})` : "nada a pagar"} />

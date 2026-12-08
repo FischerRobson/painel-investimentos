@@ -10,6 +10,7 @@ import { PortfolioError } from "../../components/PortfolioError";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const FIPE_TYPES: Record<string, string> = { cars: "Carro", motorcycles: "Moto", trucks: "Caminhão" };
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -50,10 +51,7 @@ export function BelongingsPage() {
   return <>
     <FipeLookup belongings={belongings} canSave={!!portfolio.doc} onSave={save} />
     <div className="panel">
-      <div className="w-head"><div>
-        <h2>Meus bens</h2>
-        <div className="hint" style={{ margin: 0 }}>Entram no patrimônio total da Carteira, separados dos investimentos. O painel guarda o valor FIPE de cada mês, então o gráfico de desvalorização cresce com o tempo.</div>
-      </div></div>
+      <PanelHeader title="Meus bens" description="Entram no patrimônio total da Carteira, separados dos investimentos. O painel guarda o valor FIPE de cada mês, então o gráfico de desvalorização cresce com o tempo." />
       {belongingsError && <div className="err" style={{ marginTop: 8 }}>{belongingsError}</div>}
       {belongings.length
         ? <Tiles><Tile label="Total em bens" value={money(total)} detail={<>{belongings.length} {belongings.length === 1 ? "veículo" : "veículos"}</>} /></Tiles>

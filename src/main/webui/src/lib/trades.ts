@@ -89,3 +89,9 @@ export function useTrades() {
   const c = usePortfolio();
   return { ...c, trades: c.doc?.operacoes ?? [], dividends: c.doc?.proventos ?? [] };
 }
+
+// Display name of a trade's asset: fixed income shows the bond name, everything else the ticker
+export function assetNamer(trades: Trade[]): (o: Trade) => string {
+  const bonds = new Map<string, string>(trades.filter(o => o.titulo).map(o => [o.ativo, o.titulo!.nome]));
+  return o => o.classe === "rf" ? bonds.get(o.ativo) ?? "título" : o.ativo;
+}

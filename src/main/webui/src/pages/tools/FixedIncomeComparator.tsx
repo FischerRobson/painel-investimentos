@@ -2,23 +2,24 @@ import { useState } from "react";
 import { thermometerScenario, isoBR, useFixedIncome, useThermometer, useTreasury } from "../../lib/marketData";
 import { usePreference } from "../../lib/usePreference";
 import { brl, money } from "../../lib/format";
-import { cdiFromSelic, compareFixedIncome, yearsFromNow, FGC, LIQUIDITY_TEXT, fixedIncomeLiquidity, sortFixedIncome, RISK_TEXT, fixedIncomeRisk, closestTreasury, fixedIncomeCurrentValue, type ScenarioMode, type FixedIncomeOrder } from "../../engine";
-import { NumberInput, TextInput, NumberField, Input, Select } from "../../components/Fields";
+import { cdiFromSelic, compareFixedIncome, yearsFromNow, FGC, sortFixedIncome, closestTreasury, fixedIncomeCurrentValue, type ScenarioMode, type FixedIncomeOrder } from "../../engine";
+import { NumberField, Select } from "../../components/Fields";
 import { PanelSkeleton } from "../../components/Skeletons";
-import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { todayIso } from "../../lib/todayIso";
+import { ProductsTable } from "./ComparatorProducts";
+import { ComparisonResults } from "./ComparatorResults";
 
 // Types and how each one earns: cdi = % of CDI (CDI = Selic target − 0.10 p.p.), pre = % p.a., ipca = IPCA + % p.a.
-export const FIXED_INCOME_KINDS: Record<string, { idx: "cdi" | "pre" | "ipca"; padrao: number; isento: boolean; selic?: boolean }> = {
-  "CDB": { idx: "cdi", padrao: 110, isento: false },
-  "LCI": { idx: "cdi", padrao: 90, isento: true },
-  "LCA": { idx: "cdi", padrao: 90, isento: true },
-  "Tesouro Selic": { idx: "cdi", padrao: 100, isento: false, selic: true }, // earns the full Selic, not the CDI
-  "Tesouro Prefixado": { idx: "pre", padrao: 12, isento: false },
-  "Tesouro IPCA+": { idx: "ipca", padrao: 6, isento: false },
-  "Prefixado (outro)": { idx: "pre", padrao: 13, isento: false },
-  "IPCA+ (outro)": { idx: "ipca", padrao: 7, isento: false },
+export const FIXED_INCOME_KINDS: Record<string, { idx: "cdi" | "pre" | "ipca"; defaultRate: number; isento: boolean; selic?: boolean }> = {
+  "CDB": { idx: "cdi", defaultRate: 110, isento: false },
+  "LCI": { idx: "cdi", defaultRate: 90, isento: true },
+  "LCA": { idx: "cdi", defaultRate: 90, isento: true },
+  "Tesouro Selic": { idx: "cdi", defaultRate: 100, isento: false, selic: true }, // earns the full Selic, not the CDI
+  "Tesouro Prefixado": { idx: "pre", defaultRate: 12, isento: false },
+  "Tesouro IPCA+": { idx: "ipca", defaultRate: 6, isento: false },
+  "Prefixado (outro)": { idx: "pre", defaultRate: 13, isento: false },
+  "IPCA+ (outro)": { idx: "ipca", defaultRate: 7, isento: false },
 };
 export const FIXED_INCOME_SCENARIOS: Record<ScenarioMode, string> = {
   base: "Focus: medianas",
@@ -28,7 +29,7 @@ export const FIXED_INCOME_SCENARIOS: Record<ScenarioMode, string> = {
 };
 export const RATE_TEXT = (p: { idx: string; taxa: number }) => p.idx === "cdi" ? `${brl(p.taxa)}% do CDI` : p.idx === "pre" ? `${brl(p.taxa)}% a.a.` : `IPCA + ${brl(p.taxa)}%`;
 
-type Product = { id: number; nome: string; tipo: string; taxa: number | null; anosVenc: number | null; minha?: boolean; carteiraId?: string; isento?: boolean; irBase?: number; irDias?: number; liquidezDiaria?: boolean };
+export type Product = { id: number; nome: string; tipo: string; taxa: number | null; anosVenc: number | null; minha?: boolean; carteiraId?: string; isento?: boolean; irBase?: number; irDias?: number; liquidezDiaria?: boolean };
 type Config = { valor: number | null; anos: number | null; modo: ScenarioMode; ordem: FixedIncomeOrder; produtos: Product[] };
 let seq = 1;
 const newItemId = () => Date.now() + seq++;
@@ -67,7 +68,6 @@ export function FixedIncomeComparator() {
   const sortedItems = sortFixedIncome(ok, compareConfig.ordem ?? "liquido", amount);
   const after = res.filter(r => r.status === "depois");
   const best = sortedItems[0];
-  const yearsText = (a: number) => brl(a, Number.isInteger(a) ? 0 : 2);
 
   const changeProduct = (id: number, m: Partial<Product>) => setCompareConfig(c => ({ ...c, produtos: c.produtos.map(p => p.id === id ? { ...p, ...m } : p) }));
   const compareMine = () => {
@@ -152,29 +152,10 @@ export function FixedIncomeComparator() {
       {msg && <div className="status">{msg}</div>}
 
       <h3>Produtos</h3>
-      <Table className="cards-m">
-        <thead><tr><th>Produto</th><th>Tipo</th><th>Taxa</th><th>Vencimento (anos)</th><th>Liquidez diária</th><th></th></tr></thead>
-        <tbody>{compareConfig.produtos.map(p => {
-          const tp = FIXED_INCOME_KINDS[p.tipo] || FIXED_INCOME_KINDS["CDB"];
-          return (
-            <tr key={p.id}>
-              <td data-label="Produto"><TextInput value={p.nome} placeholder={p.tipo} style={{ width: 150 }} aria-label="Nome do produto" onValue={v => changeProduct(p.id, { nome: v })} /></td>
-              <td data-label="Tipo"><Select value={p.tipo} aria-label="Tipo" onChange={e => changeProduct(p.id, { tipo: e.target.value, taxa: FIXED_INCOME_KINDS[e.target.value].padrao })}>
-                {Object.keys(FIXED_INCOME_KINDS).map(k => <option key={k}>{k}</option>)}
-              </Select></td>
-              <td data-label="Taxa"><NumberInput step="0.01" min="0" style={{ width: 90 }} aria-label="Taxa" value={p.taxa ?? tp.padrao} onValue={v => changeProduct(p.id, { taxa: v })} />{" "}
-                <span className="muted">{tp.idx === "cdi" ? "% CDI" : tp.idx === "pre" ? "% a.a." : "IPCA +"}</span></td>
-              <td data-label="Vencimento (anos)"><NumberInput step="0.5" min="0.5" max="40" style={{ width: 80 }} aria-label="Vencimento (anos)" value={p.anosVenc ?? compareConfig.anos} onValue={v => changeProduct(p.id, { anosVenc: v })} /></td>
-              <td data-label="Liquidez diária">{FGC(p.tipo)
-                ? <Input type="checkbox" checked={!!p.liquidezDiaria} aria-label="Liquidez diária" onChange={e => changeProduct(p.id, { liquidezDiaria: e.target.checked })} />
-                : <span className="muted">{LIQUIDITY_TEXT[fixedIncomeLiquidity(p)]}</span>}</td>
-              <td className="acao"><button type="button" onClick={() => setCompareConfig(c => ({ ...c, produtos: c.produtos.filter(x => x.id !== p.id) }))}>remover</button></td>
-            </tr>
-          );
-        })}</tbody>
-      </Table>
+      <ProductsTable products={compareConfig.produtos} defaultYears={compareConfig.anos} onChange={changeProduct}
+        onRemove={id => setCompareConfig(c => ({ ...c, produtos: c.produtos.filter(x => x.id !== id) }))} />
       <div className="quick" style={{ marginTop: 8 }}>
-        <button type="button" onClick={() => setCompareConfig(c => ({ ...c, produtos: [...c.produtos, { id: newItemId(), nome: "", tipo: "CDB", taxa: FIXED_INCOME_KINDS.CDB.padrao, anosVenc: c.anos }] }))}>+ Adicionar produto</button>{" "}
+        <button type="button" onClick={() => setCompareConfig(c => ({ ...c, produtos: [...c.produtos, { id: newItemId(), nome: "", tipo: "CDB", taxa: FIXED_INCOME_KINDS.CDB.defaultRate, anosVenc: c.anos }] }))}>+ Adicionar produto</button>{" "}
         <button type="button" onClick={example}>Carregar exemplo</button>{" "}
         {treasury && <button type="button" title="Preenche a taxa dos produtos Tesouro Prefixado e IPCA+ com a do Tesouro Direto, pelo vencimento mais próximo"
           onClick={applyTreasury}>Taxas do Tesouro ({isoBR(treasury.data)})</button>}
@@ -185,33 +166,13 @@ export function FixedIncomeComparator() {
         <Tile label="Melhor no cenário" value={best ? best.nome : "—"} tone={best ? "up" : ""} detail={best ? `líquido ${money(best.net)} · real ${money(best.real)}` : "adicione produtos com vencimento"} />
         <Tile label="Valor investido" value={money(compareConfig.valor)} detail={<>{compareConfig.anos} ano{years > 1 ? "s" : ""} · {FIXED_INCOME_SCENARIOS[compareConfig.modo]}</>} />
       </Tiles>
-      {products.length && valid ? <>
-        <h3>Resultado no vencimento</h3>
-        <Table className="cards-m">
-          <thead><tr><th>Produto</th><th>Taxa</th><th>Vencimento</th><th>Bruto</th><th>IR</th><th>Líquido</th><th>Real</th><th>Liquidez</th><th>Risco</th><th>Observação</th></tr></thead>
-          <tbody>
-            {sortedItems.map(r => (
-              <tr key={r.id}>
-                <td className="titulo"><b>{r.nome}</b>{r.nome !== r.tipo && <> <span className="muted">{r.tipo}</span></>}{r.minha && <> <span className="tool-tag">da carteira</span></>}</td>
-                <td data-label="Taxa">{RATE_TEXT(r)}</td><td data-label="Vencimento">{yearsText(r.anosVenc)} ano{r.anosVenc > 1 ? "s" : ""}</td>
-                <td data-label="Bruto">{money(r.gross)}</td><td data-label="IR">{r.isento ? <span className="muted">isento</span> : money(r.tax)}</td>
-                <td data-label="Líquido"><b>{money(r.net)}</b></td><td data-label="Real">{money(r.real)}</td>
-                <td data-label="Liquidez">{LIQUIDITY_TEXT[fixedIncomeLiquidity(r)]}</td><td data-label="Risco">{RISK_TEXT[fixedIncomeRisk(r, amount)]}</td>
-                <td data-label="Observação" className="muted">{[r.status === "antes" ? `vence antes: reaplicado a 100% do CDI até ${yearsText(years)} anos` : "",
-                  /^LC[IA]$/.test(r.tipo) && r.anosVenc < 0.5 ? "LCI e LCA têm carência mínima de 6 meses" : ""].filter(Boolean).join(" · ")}</td>
-              </tr>
-            ))}
-            {after.map(r => (
-              <tr key={r.id}><td className="titulo"><b>{r.nome}</b> <span className="muted">{r.tipo}</span></td><td data-label="Taxa">{RATE_TEXT(r)}</td><td data-label="Vencimento">{r.anosVenc} anos</td>
-                <td colSpan={7} className="muted">vence depois do prazo: seria preciso vender antes do vencimento (marcação a mercado, ainda não disponível aqui)</td></tr>
-            ))}
-          </tbody>
-        </Table>
-      </> : <div className="hint" style={{ marginTop: 10 }}>{products.length ? "" : "Adicione produtos para comparar."}</div>}
+      {products.length && valid
+        ? <ComparisonResults sorted={sortedItems} after={after} amount={amount} years={years} />
+        : <div className="hint" style={{ marginTop: 10 }}>{products.length ? "" : "Adicione produtos para comparar."}</div>}
       {amount > 250000 && products.some(p => FGC(p.tipo)) && (
         <div className="status down">Acima de R$ 250 mil numa mesma instituição, o FGC não cobre o excedente de CDB, LCI e LCA (o limite total é de R$ 1 milhão por CPF a cada 4 anos). Divida entre bancos. Tesouro Direto não depende do FGC.</div>
       )}
-      <div className="status">{scenario.semFocus ? "Sem as expectativas do Focus agora: usando o último dado realizado do Banco Central. " : ""}Estimativa: CDI = Selic − 0,10 p.p. e Tesouro Selic = Selic (regras do AUVP), taxas médias constantes no prazo, capitalização anual, IR pela tabela regressiva com o prazo total (inclusive para o que é reaplicado), sem custódia da B3 nem taxas de corretora. "Real" = líquido corrigido pelo IPCA do cenário. Liquidez: Tesouro Selic e CDB, LCI e LCA marcados com liquidez diária resgatam sem perda; os outros Tesouros, a preço de mercado. Risco: Tesouro é soberano; CDB, LCI e LCA têm o FGC até R$ 250 mil; o resto é crédito privado.</div>
+      <div className="status">{scenario.withoutFocus ? "Sem as expectativas do Focus agora: usando o último dado realizado do Banco Central. " : ""}Estimativa: CDI = Selic − 0,10 p.p. e Tesouro Selic = Selic (regras do AUVP), taxas médias constantes no prazo, capitalização anual, IR pela tabela regressiva com o prazo total (inclusive para o que é reaplicado), sem custódia da B3 nem taxas de corretora. "Real" = líquido corrigido pelo IPCA do cenário. Liquidez: Tesouro Selic e CDB, LCI e LCA marcados com liquidez diária resgatam sem perda; os outros Tesouros, a preço de mercado. Risco: Tesouro é soberano; CDB, LCI e LCA têm o FGC até R$ 250 mil; o resto é crédito privado.</div>
     </div>
   );
 }

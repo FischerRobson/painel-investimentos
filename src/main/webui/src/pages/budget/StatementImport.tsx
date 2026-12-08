@@ -7,11 +7,12 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch, getJson, errorText } from "../../lib/api";
 import { monthWriter, shortMonth, monthTitle, type AreaId } from "../../lib/budget";
 import { AreaSelect, PaymentMethodBadge } from "./Entries";
-import { useFocusRequest } from "./BudgetPage";
+import { useFocusRequest } from "../../lib/useFocusRequest";
 import type { RuleDraft } from "./BudgetSettings";
 import { Input } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";
 import { Table } from "../../components/ui/Table";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -117,9 +118,7 @@ export function StatementImport({ importState, setImportState, focus, onRule, on
 
   return (
     <div className="panel" ref={ref}>
-      <div className="w-head">
-        <div><h2>Revisar importação</h2><div className="hint" style={{ margin: 0 }}>{preview.source} · {importState.fileName}{preview.billingMonth ? ` · gastos entram em ${monthTitle(preview.billingMonth)}` : ""}</div></div>
-      </div>
+      <PanelHeader title="Revisar importação" description={<>{preview.source} · {importState.fileName}{preview.billingMonth ? ` · gastos entram em ${monthTitle(preview.billingMonth)}` : ""}</>} />
       <div className="b-import-bar">
         <span>{chosen.length} de {items.length} selecionados · saídas {money(out)}{inc ? ` · entradas ${money(inc)}` : ""}</span>
         <span className="pair">

@@ -4,7 +4,8 @@ import { isoBR } from "../../lib/marketData";
 import {
   MANUAL_AREAS, DEFAULT_FILTER, PAYMENT_METHODS, keyOf, isRecurring, filterEntries, isFilterActive, monthOf, type AreaId, type Filter, type ListItem, type Entry, type Month, type Kind
 } from "../../lib/budget";
-import { useFocusRequest, type Editing } from "./BudgetPage";
+import { useFocusRequest } from "../../lib/useFocusRequest";
+import type { Editing } from "./BudgetPage";
 import type { RuleDraft } from "./BudgetSettings";
 import { Input, Select } from "../../components/Fields";
 import { IconButton } from "../../components/ui/IconButton";

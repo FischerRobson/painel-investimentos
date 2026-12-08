@@ -2,6 +2,7 @@ import { money } from "../../lib/format";
 import type { Health } from "../../lib/health";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const color = (n: number | null) => n == null ? "" : n >= 70 ? "up" : n >= 50 ? "" : "down";
 const band = (n: number | null) => n == null ? "sem dados" : n >= 70 ? "boa" : n >= 50 ? "regular" : "pede atenção";
@@ -14,9 +15,7 @@ export function HealthSummary({ health: s, warnings }: { health: Health; warning
   ].slice(0, 5);
   return (
     <div className="panel">
-      <div className="w-head">
-        <div><h2>Saúde da carteira</h2><div className="hint" style={{ margin: 0 }}>Sinais com o número e a regra de cada um, não ordens de compra ou venda. Queda de preço, sozinha, nunca vira alerta.</div></div>
-      </div>
+      <PanelHeader title="Saúde da carteira" description="Sinais com o número e a regra de cada um, não ordens de compra ou venda. Queda de preço, sozinha, nunca vira alerta." />
       {warnings.map(a => <div key={a} className="status" role="status">{a}</div>)}
       <Tiles>
         <Tile label="Nota geral" value={<>{s.overall ?? "—"}<span className="muted" style={{ fontSize: 13 }}> / 100</span></>} tone={color(s.overall)} detail={band(s.overall)} />

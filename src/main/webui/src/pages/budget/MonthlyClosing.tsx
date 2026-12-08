@@ -22,6 +22,7 @@ import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { Legend } from "../../components/Fields";
 import { todayIso } from "../../lib/todayIso";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const areaName = (id: string) => AREAS.find(a => a.id === id)?.name ?? id;
 // share of a sum: always signed, zero included
@@ -84,10 +85,8 @@ export function MonthlyClosing() {
 
   return <>
     <div className="panel">
-      <div className="w-head">
-        <div><h2>Fechamento de {monthTitle(month)}</h2>
-          <div className="hint" style={{ margin: 0 }}>O que aconteceu com o seu dinheiro: o que veio de aporte, o que veio dos investimentos e para onde foi a renda.{partial && " Este mês ainda não terminou: os números são parciais."} <Link to={`/orcamento#${month}`}>Voltar ao Orçamento</Link></div></div>
-      </div>
+      <PanelHeader title={<>Fechamento de {monthTitle(month)}</>}
+        description={<>O que aconteceu com o seu dinheiro: o que veio de aporte, o que veio dos investimentos e para onde foi a renda.{partial && " Este mês ainda não terminou: os números são parciais."} <Link to={`/orcamento#${month}`}>Voltar ao Orçamento</Link></>} />
       <div className="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
         <span>Lançou operações com data deste mês? Reprocesse as posições para o fechamento e os dias seguintes refletirem elas.</span>
         <button type="button" onClick={() => void reprocess()} disabled={recalculating || DEMO}

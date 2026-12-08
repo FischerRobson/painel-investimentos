@@ -139,7 +139,7 @@ export function MarkToMarket() {
         </Table>
       </> : <div className="hint" style={{ marginTop: 10 }}>{!qty || !unitPrice ? "Informe quantidade e preço de compra." : "Confira as datas: a análise tem que ficar entre a compra e o vencimento."}</div>}
 
-      <div className="status">Estimativa: o preço é calculado aqui, não é o PU do Tesouro Direto (a taxa do Tesouro, quando usada, é a do último dia publicado, com alguns dias de atraso). {scenario.semFocus ? "Sem as expectativas do Focus agora: cenário com o último dado realizado. " : ""}Não considera os cupons semestrais do IPCA+ (NTN-B) nem os do prefixado com juros (NTN-F); a custódia da B3 fica de fora; o IR segue a tabela regressiva pelo tempo de cada operação; na reaplicação, o CDI é a Selic meta menos 0,10 ponto; a correção do IPCA é mensal. Conheça o conceito em <Link to="/glossario#marcacao-a-mercado">marcação a mercado</Link>.</div>
+      <div className="status">Estimativa: o preço é calculado aqui, não é o PU do Tesouro Direto (a taxa do Tesouro, quando usada, é a do último dia publicado, com alguns dias de atraso). {scenario.withoutFocus ? "Sem as expectativas do Focus agora: cenário com o último dado realizado. " : ""}Não considera os cupons semestrais do IPCA+ (NTN-B) nem os do prefixado com juros (NTN-F); a custódia da B3 fica de fora; o IR segue a tabela regressiva pelo tempo de cada operação; na reaplicação, o CDI é a Selic meta menos 0,10 ponto; a correção do IPCA é mensal. Conheça o conceito em <Link to="/glossario#marcacao-a-mercado">marcação a mercado</Link>.</div>
     </div>
   );
 }

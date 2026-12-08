@@ -17,6 +17,7 @@ import { Segmented } from "../../components/ui/Segmented";
 import { newId } from "../../lib/newId";
 import { useStoredState } from "../../lib/useStoredState";
 import { todayIso } from "../../lib/todayIso";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const PERIODS: [number, string][] = [[30, "30 dias"], [180, "6 meses"], [360, "1 ano"]];
 
@@ -40,14 +41,10 @@ export function CurrenciesPage() {
 
   return <>
     <div className="panel">
-      <div className="w-head">
-        <div>
-          <h2>Moedas</h2>
-          <div className="hint" style={{ margin: 0 }}>Cotação de compra em reais (AwesomeAPI). Lance as compras e vendas de cada moeda e o valor entra no patrimônio da Carteira.</div>
-          {fxWarning(fx) && <div className="status" style={{ marginTop: 6 }}>{fxWarning(fx)}</div>}
-        </div>
+      <PanelHeader title="Moedas" description="Cotação de compra em reais (AwesomeAPI). Lance as compras e vendas de cada moeda e o valor entra no patrimônio da Carteira."
+        below={fxWarning(fx) && <div className="status" style={{ marginTop: 6 }}>{fxWarning(fx)}</div>}>
         <Segmented label="Período" options={PERIODS} value={days} onChange={setDays} />
-      </div>
+      </PanelHeader>
       <Tiles>
         <Tile label="Você tem em moedas estrangeiras" value={money(total)} detail={currencies.filter(m => m.q).map(m => moneyC(m.q, m.c)).join(" · ") || "nenhum valor informado ainda"} />
       </Tiles>

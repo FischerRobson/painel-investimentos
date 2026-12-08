@@ -4,6 +4,7 @@ import { taxAssets, yearIncomeOf, type Trade, type Dividend, type Realized } fro
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { YearSelect } from "../../components/ui/YearSelect";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 type IncomeListProps = { title: string; items: { asset: string; amount: number; withheldTax?: number }[]; extra?: string };
 
@@ -28,10 +29,9 @@ export function TaxReturn({ trades, dividends, realized: realizedItems }: { trad
 
   return (
     <div className="panel">
-      <div className="w-head">
-        <div><h2>Declaração do imposto de renda</h2><div className="hint" style={{ margin: 0 }}>Para preencher o IRPF. Os CNPJs e a corretora vêm do informe de rendimentos; confira os códigos no programa da Receita.</div></div>
+      <PanelHeader title="Declaração do imposto de renda" description="Para preencher o IRPF. Os CNPJs e a corretora vêm do informe de rendimentos; confira os códigos no programa da Receita.">
         <YearSelect caption="Ano-calendário" label="Ano-calendário" years={years} value={year} onChange={v => setYear(+v)} />
-      </div>
+      </PanelHeader>
 
       <h3>Bens e direitos</h3>
       {belongings.length ? <Table>

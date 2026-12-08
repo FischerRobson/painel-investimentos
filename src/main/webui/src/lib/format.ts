@@ -31,3 +31,5 @@ export const parseTickers = (s: string) =>
 
 export const signSymbol = (v: number): string => v >= 0.005 ? "+" : v <= -0.005 ? "−" : "";
 export const signedMoney = (v: number | null | undefined): string => v == null ? "—" : signSymbol(v) + money(Math.abs(v));
+// Quantity with as many decimals as it has (up to 8): 10, 0,5, 0,00012345
+export const quantity = (q: number): string => brl(q, q % 1 ? Math.min(8, String(q).split(".")[1]?.length ?? 2) : 0);

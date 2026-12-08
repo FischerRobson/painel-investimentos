@@ -10,6 +10,7 @@ import { Tile, Tiles } from "../../components/ui/Tiles";
 import { newId } from "../../lib/newId";
 import { YearSelect } from "../../components/ui/YearSelect";
 import { todayIso } from "../../lib/todayIso";
+import { PanelHeader } from "../../components/ui/PanelHeader";
 
 const NAME: Record<DividendType, string> = { dividendo: "Dividendo", jcp: "JCP", rendimento: "Rendimento (FII)", outro: "Outro" };
 
@@ -35,10 +36,9 @@ export function Dividends({ trades, dividends, history }: {
 
   return (
     <div className="panel">
-      <div className="w-head">
-        <div><h2>Proventos recebidos</h2><div className="hint" style={{ margin: 0 }}>O que caiu na conta: entra na declaração e na rentabilidade. Confira os valores com o extrato da corretora.</div></div>
+      <PanelHeader title="Proventos recebidos" description="O que caiu na conta: entra na declaração e na rentabilidade. Confira os valores com o extrato da corretora.">
         <YearSelect label="Ano dos proventos" years={years} value={year} onChange={v => setYear(+v)} />
-      </div>
+      </PanelHeader>
       <Tiles>
         <Tile label={<>Total em {year}</>} value={money(total())} detail={<>{ofYear.length} pagamentos</>} />
         <Tile label="Dividendos e FIIs" value={money(total("dividendo") + total("rendimento"))} detail="isentos" />

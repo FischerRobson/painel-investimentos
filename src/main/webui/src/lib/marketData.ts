@@ -70,11 +70,11 @@ export function useTreasury() {
 
 // Average Selic and IPCA scenario: Focus when available, otherwise the last actual data
 export function thermometerScenario(t: ThermometerData | undefined, years: number, mode: ScenarioMode) {
-  if (t?.focus?.length) return { ...focusScenario(t.focus, new Date().getFullYear(), years, mode), semFocus: false };
+  if (t?.focus?.length) return { ...focusScenario(t.focus, new Date().getFullYear(), years, mode), withoutFocus: false };
   return {
     selic: t?.selic?.at(-1)?.[1] ?? null,
     ipca: t?.ipca ? trailing12(t.ipca.map(([date, value]) => ({ date, value }))).at(-1)?.value ?? null : null,
-    semFocus: true,
+    withoutFocus: true,
   };
 }
 
