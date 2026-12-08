@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+
+const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
+// Input types that skip the text box styling (checkbox, radio, file and range have their own look)
+const NO_CASH = new Set(["checkbox", "radio", "file", "range", "hidden"]);
+
+export function Input({ className, type, ...remainder }: InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) {
+  return <input {...remainder} type={type} className={cls(!NO_CASH.has(type ?? "text") && "campo", className)} />;
+}
+
+export function Select({ className, ...remainder }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...remainder} className={cls("campo", className)} />;
+}
+
+export function TextArea({ className, ...remainder }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...remainder} className={cls("campo", className)} />;
+}
+
+export function Field({ label, hint, inline, className, children, style }:
+  { label: ReactNode; hint?: ReactNode; inline?: boolean; className?: string; children: ReactNode; style?: React.CSSProperties }) {
+  return (
+    <label className={cls("campo-l", inline && "inline", className)} style={style}>
+      <span className="campo-r">{label}</span>
+      {children}
+      {hint && <small className="campo-d">{hint}</small>}
+    </label>
+  );
+}
+
+export function Checkbox({ label, className, style, ...remainder }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: ReactNode }) {
+  return <label className={cls("marcar", className)} style={style}><input type="checkbox" {...remainder} />{label}</label>;
+}
+
+type BaseInput = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "defaultValue" | "onChange" | "type">;
+
+const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+};
+
+function useDraft(amount: string) {
+  const [draft, setDraft] = useState(amount);
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setDraft(amount); }, [amount]);
+  return { draft, setDraft, focused };
+}
+
+// The value commits on blur or Enter; empty becomes null (the tool falls back to its default). With onTyping it commits on every key.
+export type NumberProps = BaseInput & { value: number | null | undefined; onValue: (v: number | null) => void; onTyping?: boolean };
+
+export function NumberInput({ value: amount, onValue, onTyping: handleType = false, className, ...remainder }: NumberProps) {
+  const text = amount == null || !isFinite(amount) ? "" : String(amount);
+  const { draft, setDraft, focused } = useDraft(text);
+  const apply = (t: string) => {
+    const v = t === "" ? null : Number(t);
+    onValue(v != null && isFinite(v) ? v : null);
+  };
+  return (
+    <input {...remainder} className={cls("campo", className)} type="number" value={draft}
+      onFocus={() => { focused.current = true; }}
+      onChange={e => { setDraft(e.target.value); if (handleType) apply(e.target.value); }}
+      onBlur={e => { focused.current = false; if (!handleType) apply(e.target.value); else setDraft(text); }}
+      onKeyDown={blurOnEnter} />
+  );
+}
+
+export function NumberField({ label, ...remainder }: NumberProps & { label: ReactNode }) {
+  return <label>{label}<NumberInput {...remainder} /></label>;
+}
+
+export type TextProps = BaseInput & { value: string; onValue: (v: string) => void; type?: "text" | "date" };
+
+// Text or date: commits on blur (a date also commits when picked in the calendar)
+export function TextInput({ value: amount, onValue, type = "text", className, ...remainder }: TextProps) {
+  const { draft, setDraft, focused } = useDraft(amount);
+  return (
+    <input {...remainder} className={cls("campo", className)} type={type} value={draft}
+      onFocus={() => { focused.current = true; }}
+      onChange={e => { setDraft(e.target.value); if (type === "date" && e.target.value) onValue(e.target.value); }}
+      onBlur={e => { focused.current = false; if (e.target.value !== amount) onValue(e.target.value); }}
+      onKeyDown={blurOnEnter} />
+  );
+}
+
+export function TextField({ label, ...remainder }: TextProps & { label: ReactNode }) {
+  return <label>{label}<TextInput {...remainder} /></label>;
+}
+
+// Chart legend: [name, color, dashed?]
+export function Legend({ items }: { items: [string, string, boolean?][] }) {
+  return (
+    <div className="legend">
+      {items.map(([n, c, dash]) => (
+        <span key={n}><i style={{ background: dash ? `repeating-linear-gradient(90deg, ${c} 0 4px, transparent 4px 7px)` : c }} />{n}</span>
+      ))}
+    </div>
+  );
+}

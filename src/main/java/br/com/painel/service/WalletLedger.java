@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 // The wallet as the result of its operations: quantities of stocks and crypto, fixed income bonds and foreign currencies.
 // Reversed operations ("estorno") and the reversals themselves are ignored. Same rules as quantidadesDaCarteira,
-// titulosDaCarteira and moedasDaCarteira in src/main/webui/src/motor/operacoes.ts (the page shows the same numbers).
+// portfolioBonds and portfolioCurrencies in src/main/webui/src/engine/trades.ts (the page shows the same numbers).
 public final class WalletLedger {
 
     static final Set<String> STOCK_CLASSES = Set.of("acao", "fii", "etf", "bdr", "exterior");

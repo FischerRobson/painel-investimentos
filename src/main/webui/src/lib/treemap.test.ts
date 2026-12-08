@@ -4,8 +4,8 @@ import { treemap } from "./treemap";
 const area = (r: { w: number; h: number }) => r.w * r.h;
 
 describe("treemap", () => {
-  const valores = [60, 25, 10, 4, 0.5, 0.5];
-  const r = treemap(valores, v => v, 800, 400);
+  const values = [60, 25, 10, 4, 0.5, 0.5];
+  const r = treemap(values, v => v, 800, 400);
   it("área proporcional ao valor e o mapa inteiro preenchido", () => {
     expect(r).toHaveLength(6);
     for (const x of r) expect(area(x)).toBeCloseTo(x.item / 100 * 320_000, 4);

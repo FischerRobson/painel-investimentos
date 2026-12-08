@@ -82,6 +82,8 @@ jobs:
       - run: npm ci
       - name: Tipos (TypeScript strict)
         run: npm run typecheck
+      - name: Lint (regras dos hooks)
+        run: npm run lint
       - name: Testes (Vitest; inclui o motor financeiro)
         run: npm test
       - name: Arquivos estáticos (service worker, manifest da PWA e glossário)

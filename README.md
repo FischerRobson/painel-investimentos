@@ -142,7 +142,7 @@ não passa). Na Carteira, a quantidade de um ativo e o "Resgatar" de um título 
 Tudo fica no próprio `carteira.json` (`operacoes` e `proventos`), então a foto diária e a Carteira continuam lendo as
 listas de sempre. Ativos que já estavam na carteira pedem um saldo inicial (data e preço médio).
 
-As contas ficam em `src/main/webui/src/motor/operacoes.ts`, com testes no Vitest:
+As contas ficam em `src/main/webui/src/engine/trades.ts`, com testes no Vitest:
 - **Preço médio**: inclui as taxas; venda não muda o preço médio. Day trade (compra e venda no mesmo dia) é apurado à parte.
 - **IR mensal**: ações com isenção até R$ 20 mil de vendas no mês e 15%; ETF e BDR com 15% sem isenção; day trade 20%;
   FII 20%; prejuízo compensado por categoria; IRRF abatido. Cripto com isenção até R$ 35 mil e 15%. DARF 6015 e 4600
@@ -157,21 +157,21 @@ Aba do Orçamento (`/orcamento/vr`) que controla o vale-refeição, o vale-alime
 conta: saldo inicial, crédito de cada mês, gastos, estornos e ajustes (para bater com o app do cartão). Mostra o saldo
 acumulado, o extrato do mês com o saldo depois de cada lançamento, quanto do crédito do mês ainda dá para gastar por
 dia até o próximo crédito e o histórico mês a mês. Fica em `users/{sub}/budget/vr.json` (`GET`/`PUT /api/budget/vr`,
-com ETag) e entra no backup. Contas em `src/main/webui/src/motor/vr.ts`.
+com ETag) e entra no backup. Contas em `src/main/webui/src/engine/mealVoucher.ts`.
 
 ### Alugar × Financiar, Monte Carlo e rebalanceamento
 
-- **Alugar × Financiar** (`motor/moradia.ts`): SAC ou Price, CET e aluguel de equilíbrio. Os dois lados gastam o mesmo por
+- **Alugar × Financiar** (`engine/housing.ts`): SAC ou Price, CET e aluguel de equilíbrio. Os dois lados gastam o mesmo por
   mês e quem paga menos investe a diferença. Não trata TR/IPCA no saldo, FGTS nem os custos de vender o imóvel.
-- **Monte Carlo** (`motor/montecarlo.ts`): 2.000 sorteios com semente fixa de inflação e juro real (reversão à média), com
+- **Monte Carlo** (`engine/monteCarlo.ts`): 2.000 sorteios com semente fixa de inflação e juro real (reversão à média), com
   pós-fixado, IPCA+ e prefixado nos mesmos cenários. As médias e variações são premissas editáveis, não previsões.
-- **Rebalancear vendendo** (página Saúde, `motor/rebalancear.ts`): vende o que passa da meta além da tolerância. O IR é a
+- **Rebalancear vendendo** (página Saúde, `engine/rebalance.ts`): vende o que passa da meta além da tolerância. O IR é a
   diferença entre as apurações da página Operações com e sem as vendas. Não vende a reserva de emergência nem título sem
   liquidez diária, e fica suspenso se algum ativo estiver sem cotação.
 
 ### Fechamento do mês
 
-Página dentro do Orçamento, em `/orcamento/AAAA-MM/fechamento` (`motor/fechamento.ts`); `/fechamento` leva ao último mês
+Página dentro do Orçamento, em `/orcamento/AAAA-MM/fechamento` (`engine/monthlyClosing.ts`); `/fechamento` leva ao último mês
 fechado. A variação do patrimônio investido vai da última foto antes do mês até a última do mês e se divide em aportes líquidos
 (pelas operações) e valorização (o que sobra da conta). Proventos aparecem à parte, porque as fotos não têm o caixa. Também mostra
 a rentabilidade sem aportes contra o CDI, os ativos que mais puxaram (soma do PnL das posições diárias), a taxa de poupança, os
@@ -262,7 +262,7 @@ as mesmas URLs e as mesmas chaves do localStorage (quem estava logado continua l
 - O **Quinoa** roda o build do Vite no `mvn package` com um Node próprio (baixado em `.quinoa/`), então o build não
   depende do Node da máquina. No `./run.sh dev` ele sobe o Vite com hot reload. Rotas sem arquivo (`/carteira`,
   `/orcamento`...) devolvem o `index.html` do React; `/api`, `/internal` e `/q` continuam com o Quarkus.
-- **Motor financeiro**: as contas puras ficam em `src/main/webui/src/motor/motor.ts`, com testes no Vitest.
+- **Motor financeiro**: as contas puras ficam em `src/main/webui/src/engine/core.ts`, com testes no Vitest.
 - **Offline**: `public/sw.js` guarda o app (index.html e assets do build) e as últimas respostas da API.
 - Arquivos estáticos (`sw.js`, `manifest.json`, ícones e `glossario.json`) ficam em `src/main/webui/public`.
 

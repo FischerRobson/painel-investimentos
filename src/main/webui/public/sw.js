@@ -1,14 +1,14 @@
-// Service worker do painel: abre sem internet mostrando os últimos dados carregados.
-//  - Páginas (o index.html do React) e glossario.json: rede primeiro (mudanças aparecem na hora), cópia salva sem internet.
-//  - /assets/* (JS e CSS do build, com hash no nome): cache primeiro. Os do index.html atual são baixados na instalação, e
-//    os de versões antigas saem do cache ao ativar a versão nova.
-//  - GET /api/*: rede primeiro; se falhar, devolve a última resposta salva com o header X-Painel-Offline.
-//  - PUT/POST nunca passam pelo cache.
+// Opens offline showing the last loaded data.
+//  - Pages (the React index.html) and glossario.json: network first (changes show at once), saved copy when offline.
+//  - /assets/* (hashed build JS and CSS): cache first. The current index.html's assets are fetched on install, and
+//    older versions' assets leave the cache when the new version activates.
+//  - GET /api/*: network first; on failure, the last saved answer with the X-Painel-Offline header.
+//  - PUT/POST never go through the cache.
 const VERSION = "painel-v7";
 const DATA = "painel-dados";
 const SHELL = ["/", "/glossario.json", "/manifest.json", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/icon.svg"];
 
-// JS e CSS que o index.html carrega (/assets/index-AbC123.js...)
+// JS and CSS that index.html loads (/assets/index-AbC123.js...)
 const assetsDe = html => [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m => m[1]))];
 
 self.addEventListener("install", e => {
@@ -24,7 +24,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     await Promise.all((await caches.keys()).filter(k => k !== VERSION && k !== DATA).map(k => caches.delete(k)));
-    // assets de builds antigos: fica só o que o index.html atual usa
+    // assets from old builds: keep only what the current index.html uses
     const cache = await caches.open(VERSION);
     const pagina = await cache.match("/");
     if (pagina) {
@@ -54,7 +54,7 @@ self.addEventListener("fetch", e => {
   else if (SHELL.includes(url.pathname)) e.respondWith(arquivoRedePrimeiro(req));
 });
 
-// Todas as rotas (/carteira, /orcamento#2026-01...) são o mesmo index.html: a cópia salva é a de "/"
+// Every route (/carteira, /orcamento#2026-01...) is the same index.html: the saved copy is the one for "/"
 async function paginaRedePrimeiro(req) {
   try {
     const r = await fetch(req);
@@ -73,7 +73,7 @@ async function cachePrimeiro(req) {
   return r;
 }
 
-// Conteúdo estático que muda com o deploy: busca sempre a versão nova e usa a guardada só sem internet.
+// Static content that changes with each deploy: always fetch the new version, use the saved one only offline.
 async function arquivoRedePrimeiro(req) {
   try {
     const r = await fetch(req);
