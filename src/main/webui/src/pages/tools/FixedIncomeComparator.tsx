@@ -62,7 +62,7 @@ export function FixedIncomeComparator() {
       minha: !!p.minha, irBase: p.irBase, irDias: p.irDias, carteiraId: p.carteiraId, selic: !!tp.selic, liquidezDiaria: !!p.liquidezDiaria };
   }).filter(p => p.anosVenc > 0 && p.taxa >= 0);
   const valid = amount > 0 && years > 0 && scenario.selic != null && scenario.ipca != null;
-  const res = valid && products.length ? compareFixedIncome({ valor: amount, anos: years, selic: scenario.selic!, ipca: scenario.ipca!, produtos: products }) : [];
+  const res = valid && products.length ? compareFixedIncome({ amount, years, selic: scenario.selic!, ipca: scenario.ipca!, products }) : [];
   const ok = res.filter(r => r.status !== "depois");
   const sortedItems = sortFixedIncome(ok, compareConfig.ordem ?? "liquido", amount);
   const after = res.filter(r => r.status === "depois");
@@ -77,7 +77,7 @@ export function FixedIncomeComparator() {
     const monthlyIpca = (t?.ipca || []).map(([date, value]) => ({ date, value }));
     const yearsLeft = (new Date(item.venc + "T12:00:00").getTime() - new Date(today + "T12:00:00").getTime()) / 86400000 / 365;
     const taxDays = Math.round((new Date(item.venc + "T12:00:00").getTime() - new Date(item.data + "T12:00:00").getTime()) / 86400000);
-    const v = fixedIncomeCurrentValue({ aplicado: item.aplicado, idx: item.idx, taxa: item.taxa, data: item.data, hoje: today, cdiSerie: cdiSeries, ipcaMensal: monthlyIpca, ipcaProj: scenario.ipca ?? 0 });
+    const v = fixedIncomeCurrentValue({ invested: item.aplicado, idx: item.idx, rate: item.taxa, date: item.data, today, cdiSeries, monthlyIpca, projectedIpca: scenario.ipca ?? 0 });
     if (v.value == null) { setMsg("Sem a série do CDI agora para estimar o valor de hoje. Tente de novo mais tarde."); return; }
     // tipo de comparação: o primeiro tipo com o mesmo indexador (e isenção), ou o próprio tipo do título se ele existir
     const sameOnes = Object.keys(FIXED_INCOME_KINDS).filter(k => FIXED_INCOME_KINDS[k].idx === item.idx);
@@ -182,7 +182,7 @@ export function FixedIncomeComparator() {
 
       <Tiles style={{ marginTop: 14 }}>
         <Tile label="Cenário: CDI médio" value={scenario.selic != null ? brl(cdiFromSelic(scenario.selic)) + "%" : "—"} detail={<>Selic {scenario.selic != null ? brl(scenario.selic) + "%" : "—"} · IPCA {scenario.ipca != null ? brl(scenario.ipca) + "%" : "—"} a.a.</>} />
-        <Tile label="Melhor no cenário" value={best ? best.nome : "—"} tone={best ? "up" : ""} detail={best ? `líquido ${money(best.liquido)} · real ${money(best.real)}` : "adicione produtos com vencimento"} />
+        <Tile label="Melhor no cenário" value={best ? best.nome : "—"} tone={best ? "up" : ""} detail={best ? `líquido ${money(best.net)} · real ${money(best.real)}` : "adicione produtos com vencimento"} />
         <Tile label="Valor investido" value={money(compareConfig.valor)} detail={<>{compareConfig.anos} ano{years > 1 ? "s" : ""} · {FIXED_INCOME_SCENARIOS[compareConfig.modo]}</>} />
       </Tiles>
       {products.length && valid ? <>
@@ -194,8 +194,8 @@ export function FixedIncomeComparator() {
               <tr key={r.id}>
                 <td className="titulo"><b>{r.nome}</b>{r.nome !== r.tipo && <> <span className="muted">{r.tipo}</span></>}{r.minha && <> <span className="tool-tag">da carteira</span></>}</td>
                 <td data-label="Taxa">{RATE_TEXT(r)}</td><td data-label="Vencimento">{yearsText(r.anosVenc)} ano{r.anosVenc > 1 ? "s" : ""}</td>
-                <td data-label="Bruto">{money(r.bruto)}</td><td data-label="IR">{r.isento ? <span className="muted">isento</span> : money(r.ir)}</td>
-                <td data-label="Líquido"><b>{money(r.liquido)}</b></td><td data-label="Real">{money(r.real)}</td>
+                <td data-label="Bruto">{money(r.gross)}</td><td data-label="IR">{r.isento ? <span className="muted">isento</span> : money(r.tax)}</td>
+                <td data-label="Líquido"><b>{money(r.net)}</b></td><td data-label="Real">{money(r.real)}</td>
                 <td data-label="Liquidez">{LIQUIDITY_TEXT[fixedIncomeLiquidity(r)]}</td><td data-label="Risco">{RISK_TEXT[fixedIncomeRisk(r, amount)]}</td>
                 <td data-label="Observação" className="muted">{[r.status === "antes" ? `vence antes: reaplicado a 100% do CDI até ${yearsText(years)} anos` : "",
                   /^LC[IA]$/.test(r.tipo) && r.anosVenc < 0.5 ? "LCI e LCA têm carência mínima de 6 meses" : ""].filter(Boolean).join(" · ")}</td>

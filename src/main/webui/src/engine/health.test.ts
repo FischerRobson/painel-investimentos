@@ -175,7 +175,7 @@ describe("saúde: reserva, FGC, vencimentos e nota geral", () => {
   });
   it("vencimentos por ano", () => {
     const v = maturities([{ venc: "2027-05-01", valor: 300 }, { venc: "2027-08-01", valor: 100 }, { venc: "2030-01-01", valor: 100 }, { valor: 50 }]);
-    expect(v.maior).toBeCloseTo(0.8); expect(v.semVenc).toBe(1);
+    expect(v.largest).toBeCloseTo(0.8); expect(v.withoutMaturity).toBe(1);
   });
   it("nota geral ignora o que não tem dado", () => {
     expect(overallScore([{ id: "a", name: "a", score: 100, weight: 1, summary: "", action: null }, { id: "b", name: "b", score: null, weight: 9, summary: "", action: null }])).toBe(100);

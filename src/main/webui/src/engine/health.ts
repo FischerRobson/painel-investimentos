@@ -200,7 +200,7 @@ export function assetSignals(e: SignalInput): Signal[] {
   }
   if (e.kind === "acao" && e.price && (f.pl ?? 0) > 0 && (f.pvp ?? 0) > 0) {
     const g = grahamPrice(e.price, f.pl!, f.pvp!);
-    if (g && g.margem <= -0.3 && (e.score ?? 100) < 70) add("graham", "info", `Preço ${Math.round(-g.margem * 100)}% acima do justo de Graham`, `Justo de Graham: R$ ${num2(g.justo)}. Graham é conservador, então vale só como referência, junto da nota.`);
+    if (g && g.upside <= -0.3 && (e.score ?? 100) < 70) add("graham", "info", `Preço ${Math.round(-g.upside * 100)}% acima do justo de Graham`, `Justo de Graham: R$ ${num2(g.fairPrice)}. Graham é conservador, então vale só como referência, junto da nota.`);
   }
   if (e.weight > ASSET_LIMIT && e.kind !== "outro") add("peso", "media", `Pesa ${pct1(e.weight)} da carteira (limite: ${pct1(ASSET_LIMIT)})`, "Concentração em um ativo só: os próximos aportes devem ir para outros, e reduzir só se o peso continuar alto.");
   const av = e.evaluation;
@@ -311,7 +311,7 @@ export function maturities(bonds: { venc?: string | null; valor: number }[]) {
   const lookup = new Map<number, number>();
   for (const t of withValue) lookup.set(+t.venc!.slice(0, 4), (lookup.get(+t.venc!.slice(0, 4)) ?? 0) + t.valor);
   const byYear = [...lookup.entries()].sort((a, b) => a[0] - b[0]).map(([year, amount]) => ({ ano: year, valor: amount, pct: total ? amount / total : 0 }));
-  return { porAno: byYear, total, maior: Math.max(0, ...byYear.map(a => a.pct)), titulos: withValue.length, semVenc: bonds.length - withValue.length };
+  return { byYear, total, largest: Math.max(0, ...byYear.map(a => a.pct)), bonds: withValue.length, withoutMaturity: bonds.length - withValue.length };
 }
 
 export const concentrationScore = (largestAsset: number, largestSector: number): number =>

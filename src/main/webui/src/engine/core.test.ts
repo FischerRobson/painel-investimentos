@@ -20,42 +20,42 @@ test("inflação de equilíbrio: 12% pré × IPCA + 6,5% ≈ 5,16%", () => {
 
 test("no equilíbrio os dois títulos empatam, inclusive depois do IR", () => {
   const eq = Motor.breakEvenIpca(12, 6.5);
-  const r = Motor.ipcaVsFixed({ valor: 10000, anos: 5, pre: 12, real: 6.5, ipca: eq });
+  const r = Motor.ipcaVsFixed({ amount: 10000, years: 5, pre: 12, real: 6.5, ipca: eq });
   near(r.pre.gross, r.ipca.gross);
   near(r.pre.net, r.ipca.net);
-  assert.equal(r.vencedor, "empate");
+  assert.equal(r.winner, "empate");
 });
 
 test("prefixado 12% por 5 anos: R$ 10.000 viram R$ 17.623 brutos, IR de 15%", () => {
-  const r = Motor.ipcaVsFixed({ valor: 10000, anos: 5, pre: 12, real: 6.5, ipca: 3 });
+  const r = Motor.ipcaVsFixed({ amount: 10000, years: 5, pre: 12, real: 6.5, ipca: 3 });
   near(r.pre.gross, 17623.42);
   near(r.pre.tax, 7623.42 * 0.15);
-  assert.equal(r.vencedor, "pre");
+  assert.equal(r.winner, "pre");
 });
 
 test("inflação acima do equilíbrio favorece o IPCA+", () => {
-  const r = Motor.ipcaVsFixed({ valor: 10000, anos: 5, pre: 12, real: 6.5, ipca: 6 });
+  const r = Motor.ipcaVsFixed({ amount: 10000, years: 5, pre: 12, real: 6.5, ipca: 6 });
   near(r.ipca.gross, 10000 * (1.06 * 1.065) ** 5);
-  assert.equal(r.vencedor, "ipca");
-  assert.ok(r.dif > 0);
+  assert.equal(r.winner, "ipca");
+  assert.ok(r.difference > 0);
 });
 
 test("valor real desconta a inflação do período", () => {
-  const r = Motor.ipcaVsFixed({ valor: 10000, anos: 2, pre: 10, real: 5, ipca: 4 });
+  const r = Motor.ipcaVsFixed({ amount: 10000, years: 2, pre: 10, real: 5, ipca: 4 });
   near(r.pre.real, r.pre.net / 1.04 ** 2);
 });
 
 test("simulador de aportes: sem rentabilidade, o saldo é a soma dos aportes", () => {
-  const s = Motor.simulate({ inicial: 1000, aporte: 100, taxa: 0, inflacao: 0, real: false, meta: 2200, renda: 0 });
+  const s = Motor.simulate({ initial: 1000, contribution: 100, rate: 0, inflation: 0, real: false, target: 2200, income: 0 });
   assert.equal(s.rows[12].balance, 2200);
-  assert.equal(s.mMeta, 12);
-  assert.equal(s.mRenda, null);
+  assert.equal(s.targetMonth, 12);
+  assert.equal(s.incomeMonth, null);
 });
 
 test("simulador de aportes: juros compostos mensais equivalentes à taxa anual", () => {
-  const s = Motor.simulate({ inicial: 1000, aporte: 0, taxa: 12, inflacao: 4, real: false, meta: 0, renda: 0 });
+  const s = Motor.simulate({ initial: 1000, contribution: 0, rate: 12, inflation: 4, real: false, target: 0, income: 0 });
   near(s.rows[12].balance, 1120);
-  const real = Motor.simulate({ inicial: 1000, aporte: 0, taxa: 12, inflacao: 4, real: true, meta: 0, renda: 0 });
+  const real = Motor.simulate({ initial: 1000, contribution: 0, rate: 12, inflation: 4, real: true, target: 0, income: 0 });
   near(real.rows[12].balance, 1000 * 1.12 / 1.04);
 });
 
@@ -89,41 +89,41 @@ const products = [
 ];
 
 test("comparador: prefixado bate com a conta direta e IR de 15% em 5 anos", () => {
-  const [pre] = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 4, produtos: [products[0]] });
-  near(pre.bruto, 10000 * 1.12 ** 5, 0.01);
-  near(pre.ir, (pre.bruto - 10000) * 0.15, 0.01);
-  near(pre.liquido, pre.bruto - pre.ir, 0.01);
+  const [pre] = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 4, products: [products[0]] });
+  near(pre.gross, 10000 * 1.12 ** 5, 0.01);
+  near(pre.tax, (pre.gross - 10000) * 0.15, 0.01);
+  near(pre.net, pre.gross - pre.tax, 0.01);
   assert.equal(pre.status, "ok");
 });
 
 test("comparador: CDB a 110% do CDI usa CDI = Selic − 0,10 p.p.", () => {
-  const [cdb] = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 4, produtos: [products[2]] });
-  near(cdb.bruto, 10000 * (1 + 0.099 * 1.10) ** 5, 0.01);
+  const [cdb] = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 4, products: [products[2]] });
+  near(cdb.gross, 10000 * (1 + 0.099 * 1.10) ** 5, 0.01);
 });
 
 test("comparador: LCI é isenta de IR", () => {
-  const [lci] = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 4, produtos: [products[3]] });
-  assert.equal(lci.ir, 0);
-  assert.equal(lci.liquido, lci.bruto);
+  const [lci] = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 4, products: [products[3]] });
+  assert.equal(lci.tax, 0);
+  assert.equal(lci.net, lci.gross);
 });
 
 test("comparador: IPCA+ depende da inflação do cenário, o prefixado não", () => {
-  const a = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 3, produtos: products })[1];
-  const b = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 8, produtos: products })[1];
-  assert.ok(b.bruto > a.bruto);
-  const pa = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 3, produtos: products })[0];
-  const pb = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 8, produtos: products })[0];
-  assert.equal(pa.bruto, pb.bruto);
+  const a = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 3, products })[1];
+  const b = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 8, products })[1];
+  assert.ok(b.gross > a.gross);
+  const pa = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 3, products })[0];
+  const pb = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 8, products })[0];
+  assert.equal(pa.gross, pb.gross);
 });
 
 test("comparador: vencimento depois do prazo não é comparável; antes reaplica no CDI", () => {
   const long = { ...products[0], anosVenc: 10 };
   const short = { ...products[0], anosVenc: 2 };
-  const [l, c] = Motor.compareFixedIncome({ valor: 10000, anos: 5, selic: 10, ipca: 4, produtos: [long, short] });
+  const [l, c] = Motor.compareFixedIncome({ amount: 10000, years: 5, selic: 10, ipca: 4, products: [long, short] });
   assert.equal(l.status, "depois");
-  assert.equal(l.liquido, null);
+  assert.equal(l.net, null);
   assert.equal(c.status, "antes");
-  near(c.bruto, 10000 * 1.12 ** 2 * 1.099 ** 3, 0.01); // reaplica a 100% do CDI (Selic − 0,10)
+  near(c.gross, 10000 * 1.12 ** 2 * 1.099 ** 3, 0.01); // reaplica a 100% do CDI (Selic − 0,10)
 });
 
 test("cenário Focus: média do prazo e o último ano vale para os seguintes", () => {
@@ -144,7 +144,7 @@ test("cenário Focus: média do prazo e o último ano vale para os seguintes", (
 });
 
 // ---------- Marcação a mercado ----------
-const base = { qtd: 1, dataCompra: "2025-01-02", dataAnalise: "2026-01-02", dataVenc: "2030-01-01", cdiTaxa: 12, reinvestPct: 100 };
+const base = { quantity: 1, purchaseDate: "2025-01-02", analysisDate: "2026-01-02", maturityDate: "2030-01-01", cdiRate: 12, reinvestPct: 100 };
 
 test("dias úteis e corridos", () => {
   assert.equal(Motor.businessDays("2026-11-13", "2026-11-20"), 5); // sex 13 (excl.) a sex 20
@@ -152,45 +152,45 @@ test("dias úteis e corridos", () => {
 });
 
 test("prefixado: sem mudança de taxa, o preço de mercado é o valor na curva", () => {
-  const r = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 12 });
-  near(r.puMercado, r.puTeorico, 1e-9);
-  near(r.puTeorico, 900 * 1.12 ** (Motor.businessDays(base.dataCompra, base.dataAnalise) / 252), 1e-6);
+  const r = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 12 });
+  near(r.marketUnitPrice, r.theoreticalUnitPrice, 1e-9);
+  near(r.theoreticalUnitPrice, 900 * 1.12 ** (Motor.businessDays(base.purchaseDate, base.analysisDate) / 252), 1e-6);
 });
 
 test("prefixado: taxa de mercado sobe, preço cai; desce, preço sobe", () => {
-  const rises = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 13 });
-  const falls = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 11 });
-  assert.ok(rises.puMercado < rises.puTeorico);
-  assert.ok(falls.puMercado > falls.puTeorico);
+  const rises = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 13 });
+  const falls = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 11 });
+  assert.ok(rises.marketUnitPrice < rises.theoreticalUnitPrice);
+  assert.ok(falls.marketUnitPrice > falls.theoreticalUnitPrice);
 });
 
 test("prefixado comprado a PU de vencimento: valor de vencimento é o face de 1.000", () => {
   const du = Motor.businessDays("2025-01-02", "2030-01-01");
   const buyUnitPrice = 1000 / 1.12 ** (du / 252);
-  const r = Motor.markToMarket({ ...base, dataVenc: "2030-01-01", puCompra: buyUnitPrice, taxaCont: 12, taxaMerc: 12 });
-  near(r.puVenc, 1000, 1e-6);
+  const r = Motor.markToMarket({ ...base, maturityDate: "2030-01-01", buyUnitPrice, contractRate: 12, marketRate: 12 });
+  near(r.maturityUnitPrice, 1000, 1e-6);
 });
 
 test("IPCA+: correção pelo IPCA entra no valor na curva e no vencimento", () => {
-  const r = Motor.markToMarket({ ...base, puCompra: 1000, taxaCont: 6, taxaMerc: 6, accrHoje: 1.05, accrVenc: 1.20 });
-  near(r.puTeorico, 1000 * 1.05 * 1.06 ** (Motor.businessDays(base.dataCompra, base.dataAnalise) / 252), 1e-6);
-  near(r.puVenc, 1000 * 1.06 ** (Motor.businessDays(base.dataCompra, base.dataVenc) / 252) * 1.20, 1e-6);
+  const r = Motor.markToMarket({ ...base, buyUnitPrice: 1000, contractRate: 6, marketRate: 6, accrualToday: 1.05, accrualAtMaturity: 1.20 });
+  near(r.theoreticalUnitPrice, 1000 * 1.05 * 1.06 ** (Motor.businessDays(base.purchaseDate, base.analysisDate) / 252), 1e-6);
+  near(r.maturityUnitPrice, 1000 * 1.06 ** (Motor.businessDays(base.purchaseDate, base.maturityDate) / 252) * 1.20, 1e-6);
 });
 
 test("IR da venda: lucro tributado pela alíquota do tempo de compra até hoje", () => {
-  const r = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 12 });
-  const profit = r.valorMercado - 900;
-  near(r.irVenda, profit * 0.175, 1e-6); // 365 dias corridos: faixa de 17,5% (361 a 720 dias)
-  near(r.liqVenda, r.valorMercado - r.irVenda, 1e-9);
+  const r = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 12 });
+  const profit = r.marketValue - 900;
+  near(r.saleTax, profit * 0.175, 1e-6); // 365 dias corridos: faixa de 17,5% (361 a 720 dias)
+  near(r.netSale, r.marketValue - r.saleTax, 1e-9);
 });
 
 test("sem prejuízo fiscal: prejuízo na venda não gera IR", () => {
-  const r = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 20 });
-  assert.equal(r.irVenda, 0);
+  const r = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 20 });
+  assert.equal(r.saleTax, 0);
 });
 
 test("data de análise depois do vencimento não é calculada", () => {
-  assert.equal(Motor.markToMarket({ ...base, dataAnalise: "2031-01-01", puCompra: 900, taxaCont: 12, taxaMerc: 12 }), null);
+  assert.equal(Motor.markToMarket({ ...base, analysisDate: "2031-01-01", buyUnitPrice: 900, contractRate: 12, marketRate: 12 }), null);
 });
 
 test("fator de IPCA: meses realizados e projeção para os demais", () => {
@@ -284,12 +284,12 @@ test("FII com vacância alta e dividendo acima do FFO gera alertas", () => {
 });
 
 test("aporte mensal: sem juro, o aporte é alvo ÷ meses", () => {
-  near(Motor.monthlyContribution({ alvo: 12000, meses: 12, taxaAa: 0 }), 1000, 1e-9);
-  near(Motor.monthlyContribution({ alvo: 12000, atual: 2000, meses: 10, taxaAa: 0 }), 1000, 1e-9);
+  near(Motor.monthlyContribution({ target: 12000, months: 12, annualRate: 0 }), 1000, 1e-9);
+  near(Motor.monthlyContribution({ target: 12000, current: 2000, months: 10, annualRate: 0 }), 1000, 1e-9);
 });
 
 test("aporte mensal: com juro, o aporte acumulado chega no alvo", () => {
-  const contribution = Motor.monthlyContribution({ alvo: 100000, atual: 5000, meses: 60, taxaAa: 12 });
+  const contribution = Motor.monthlyContribution({ target: 100000, current: 5000, months: 60, annualRate: 12 });
   // conferência por simulação mês a mês
   const r = Math.pow(1.12, 1 / 12) - 1;
   let balance = 5000;
@@ -298,30 +298,30 @@ test("aporte mensal: com juro, o aporte acumulado chega no alvo", () => {
 });
 
 test("aporte mensal: patrimônio atual que já basta dá zero; prazo inválido dá null", () => {
-  assert.equal(Motor.monthlyContribution({ alvo: 10000, atual: 20000, meses: 12, taxaAa: 10 }), 0);
-  assert.equal(Motor.monthlyContribution({ alvo: 10000, meses: 0, taxaAa: 10 }), null);
+  assert.equal(Motor.monthlyContribution({ target: 10000, current: 20000, months: 12, annualRate: 10 }), 0);
+  assert.equal(Motor.monthlyContribution({ target: 10000, months: 0, annualRate: 10 }), null);
 });
 
 test("meses até a meta: inverso do aporte mensal", () => {
-  const contribution = Motor.monthlyContribution({ alvo: 100000, atual: 5000, meses: 60, taxaAa: 12 });
-  near(Motor.monthsToTarget({ alvo: 100000, atual: 5000, aporte: contribution, taxaAa: 12 }), 60, 1e-6);
-  near(Motor.monthsToTarget({ alvo: 12000, aporte: 1000, taxaAa: 0 }), 12, 1e-9);
+  const contribution = Motor.monthlyContribution({ target: 100000, current: 5000, months: 60, annualRate: 12 });
+  near(Motor.monthsToTarget({ target: 100000, current: 5000, contribution, annualRate: 12 }), 60, 1e-6);
+  near(Motor.monthsToTarget({ target: 12000, contribution: 1000, annualRate: 0 }), 12, 1e-9);
 });
 
 test("meses até a meta: sem aporte e sem patrimônio nunca chega; já atingido dá zero", () => {
-  assert.equal(Motor.monthsToTarget({ alvo: 1000, atual: 0, aporte: 0, taxaAa: 10 }), null);
-  assert.equal(Motor.monthsToTarget({ alvo: 1000, atual: 2000, aporte: 0, taxaAa: 10 }), 0);
+  assert.equal(Motor.monthsToTarget({ target: 1000, current: 0, contribution: 0, annualRate: 10 }), null);
+  assert.equal(Motor.monthsToTarget({ target: 1000, current: 2000, contribution: 0, annualRate: 10 }), 0);
 });
 
 // ---------- Investimento que você já tem ----------
 test("valor atual de prefixado: aplicado × (1 + taxa)^(dias ÷ 365)", () => {
-  const r = Motor.fixedIncomeCurrentValue({ aplicado: 10000, idx: "pre", taxa: 12, data: "2025-01-01", hoje: "2026-01-01" });
+  const r = Motor.fixedIncomeCurrentValue({ invested: 10000, idx: "pre", rate: 12, date: "2025-01-01", today: "2026-01-01" });
   near(r.value, 11200, 1e-6);
 });
 
 test("valor atual de CDI: rende o % do CDI de cada dia da série", () => {
   const series = [["2025-01-02", 0.04], ["2025-01-03", 0.04], ["2025-01-06", 0.04], ["2025-01-10", 0.5]];
-  const r = Motor.fixedIncomeCurrentValue({ aplicado: 1000, idx: "cdi", taxa: 100, data: "2025-01-02", hoje: "2025-01-07", cdiSerie: series });
+  const r = Motor.fixedIncomeCurrentValue({ invested: 1000, idx: "cdi", rate: 100, date: "2025-01-02", today: "2025-01-07", cdiSeries: series });
   // três dias com 0,04% (o de 10/01 é depois de hoje e fica de fora)
   near(r.value, 1000 * Math.pow(1.0004, 3), 1e-6);
   assert.equal(r.coverage, true);
@@ -329,43 +329,43 @@ test("valor atual de CDI: rende o % do CDI de cada dia da série", () => {
 
 test("valor atual de CDI sem a série desde a aplicação: sinaliza cobertura incompleta", () => {
   const series = [["2025-03-03", 0.04]];
-  const r = Motor.fixedIncomeCurrentValue({ aplicado: 1000, idx: "cdi", taxa: 100, data: "2025-01-02", hoje: "2025-04-01", cdiSerie: series });
+  const r = Motor.fixedIncomeCurrentValue({ invested: 1000, idx: "cdi", rate: 100, date: "2025-01-02", today: "2025-04-01", cdiSeries: series });
   assert.equal(r.coverage, false);
 });
 
 test("valor atual de IPCA+: IPCA dos meses realizados × juro real", () => {
   const monthly = [];
   for (let m = 1; m <= 12; m++) monthly.push({ date: `2025-${String(m).padStart(2, "0")}-01`, value: 1 });
-  const r = Motor.fixedIncomeCurrentValue({ aplicado: 10000, idx: "ipca", taxa: 6, data: "2025-01-01", hoje: "2026-01-01", ipcaMensal: monthly });
+  const r = Motor.fixedIncomeCurrentValue({ invested: 10000, idx: "ipca", rate: 6, date: "2025-01-01", today: "2026-01-01", monthlyIpca: monthly });
   near(r.value, 10000 * Math.pow(1.01, 12) * 1.06, 1e-6);
 });
 
 test("comparador: investimento que já existe paga IR pelo prazo total desde a aplicação", () => {
   // valor atual 11.200 (aplicado 10.000), 1 ano restante; prazo total de 1.000 dias → alíquota de 15%
-  const [r] = Motor.compareFixedIncome({ valor: 11200, anos: 1, selic: 10, ipca: 4, produtos: [
+  const [r] = Motor.compareFixedIncome({ amount: 11200, years: 1, selic: 10, ipca: 4, products: [
     { id: 1, idx: "pre", taxa: 12, anosVenc: 1, isento: false, irBase: 10000, irDias: 1000 }] });
-  near(r.bruto, 12544, 1e-6);
-  near(r.ir, (12544 - 10000) * 0.15, 1e-6);
-  near(r.liquido, 12544 - (12544 - 10000) * 0.15, 1e-6);
+  near(r.gross, 12544, 1e-6);
+  near(r.tax, (12544 - 10000) * 0.15, 1e-6);
+  near(r.net, 12544 - (12544 - 10000) * 0.15, 1e-6);
 });
 
 // ---------- Regras do AUVP (material da AUVP Escola) ----------
 test("AUVP M7: R$ 200 mil + R$ 1.250/mês por 28 anos a 8% real chegam a R$ 3.207.211,51", () => {
-  const s = Motor.simulate({ inicial: 200000, aporte: 1250, taxa: 8, inflacao: 0, real: false });
+  const s = Motor.simulate({ initial: 200000, contribution: 1250, rate: 8, inflation: 0, real: false });
   near(s.rows[28 * 12].balance, 3207211.51, 0.01);
 });
 
 test("AUVP M2: R$ 1 milhão a 8% ao ano rende R$ 6.434 no primeiro mês", () => {
-  const s = Motor.simulate({ inicial: 1000000, aporte: 0, taxa: 8, inflacao: 0, real: false });
+  const s = Motor.simulate({ initial: 1000000, contribution: 0, rate: 8, inflation: 0, real: false });
   near(s.rows[1].balance - 1000000, 6434, 0.5);
 });
 
 test("simulador: renda possível desconta a margem de 25% dos juros do mês", () => {
   const r = Math.pow(1.12, 1 / 12) - 1;
-  const base = { inicial: 100000, aporte: 0, taxa: 12, inflacao: 0, real: false };
-  assert.equal(Motor.simulate({ ...base, renda: 100000 * r * 0.75 }).mRenda, 1);
-  assert.ok(Motor.simulate({ ...base, renda: 100000 * r }).mRenda > 1);
-  assert.equal(Motor.simulate({ ...base, renda: 100000 * r, margemRenda: 0 }).mRenda, 1);
+  const base = { initial: 100000, contribution: 0, rate: 12, inflation: 0, real: false };
+  assert.equal(Motor.simulate({ ...base, income: 100000 * r * 0.75 }).incomeMonth, 1);
+  assert.ok(Motor.simulate({ ...base, income: 100000 * r }).incomeMonth > 1);
+  assert.equal(Motor.simulate({ ...base, income: 100000 * r, incomeMargin: 0 }).incomeMonth, 1);
 });
 
 test("premissa de 8% reais: taxa nominal pela equação de Fisher", () => {
@@ -374,22 +374,22 @@ test("premissa de 8% reais: taxa nominal pela equação de Fisher", () => {
 });
 
 test("AUVP M3: Selic 13% e CDB de 108% do CDI rendem 13,932% ao ano", () => {
-  const [cdb] = Motor.compareFixedIncome({ valor: 10000, anos: 1, selic: 13, ipca: 4, produtos: [{ ...products[2], taxa: 108, anosVenc: 1 }] });
-  near(cdb.bruto, 11393.2, 0.01);
+  const [cdb] = Motor.compareFixedIncome({ amount: 10000, years: 1, selic: 13, ipca: 4, products: [{ ...products[2], taxa: 108, anosVenc: 1 }] });
+  near(cdb.gross, 11393.2, 0.01);
   near(Motor.cdiFromSelic(13), 12.9, 1e-9);
 });
 
 test("comparador: Tesouro Selic rende a Selic cheia, não o CDI", () => {
   const ts = { nome: "TS", tipo: "Tesouro Selic", idx: "cdi", taxa: 100, isento: false, anosVenc: 1, selic: true };
-  const [r] = Motor.compareFixedIncome({ valor: 10000, anos: 1, selic: 10, ipca: 4, produtos: [ts] });
-  near(r.bruto, 11000, 0.01);
+  const [r] = Motor.compareFixedIncome({ amount: 10000, years: 1, selic: 10, ipca: 4, products: [ts] });
+  near(r.gross, 11000, 0.01);
 });
 
 test("marcação: parte do ganho até o vencimento que a venda de hoje já entrega", () => {
-  const na = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 12 });
-  assert.ok(na.ganhoAntecipado > 0 && na.ganhoAntecipado < 1);
-  const fell = Motor.markToMarket({ ...base, puCompra: 900, taxaCont: 12, taxaMerc: 6 });
-  assert.ok(fell.ganhoAntecipado > na.ganhoAntecipado); // taxa de mercado cai, preço sobe, antecipa mais
+  const na = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 12 });
+  assert.ok(na.earnedShare > 0 && na.earnedShare < 1);
+  const fell = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 6 });
+  assert.ok(fell.earnedShare > na.earnedShare); // taxa de mercado cai, preço sobe, antecipa mais
 });
 
 test("nota por faixa: zero fora, sobe até a faixa ideal, cai depois dela", () => {
@@ -418,10 +418,10 @@ test("FII sólido (perfil do KNRI11): híbrido com imóveis é tijolo e tem nota
 });
 
 test("FII de papel reconhecido pelo nome ou por não ter imóveis, mesmo com segmento genérico", () => {
-  assert.equal(Motor.fiiType("Multicategoria", { imoveis: 0 }), "papel");
-  assert.equal(Motor.fiiType("Outros", { nome: "Capitania Securities II" }), "papel");
-  assert.equal(Motor.fiiType("Multicategoria", { nome: "Merito Recebiveis Imobiliarios", imoveis: 3 }), "papel");
-  assert.equal(Motor.fiiType("Logística", { imoveis: 18 }), "tijolo");
+  assert.equal(Motor.fiiType("Multicategoria", { properties: 0 }), "papel");
+  assert.equal(Motor.fiiType("Outros", { name: "Capitania Securities II" }), "papel");
+  assert.equal(Motor.fiiType("Multicategoria", { name: "Merito Recebiveis Imobiliarios", properties: 3 }), "papel");
+  assert.equal(Motor.fiiType("Logística", { properties: 18 }), "tijolo");
 });
 
 test("FII monoativo gera alerta", () => {
@@ -431,22 +431,22 @@ test("FII monoativo gera alerta", () => {
 
 test("AUVP M4.2: número mágico do KNRI11 (cota de R$ 144 pagando R$ 1/mês) é 144 cotas", () => {
   const m = Motor.magicNumber(12 / 144, 144);
-  assert.equal(m.cotas, 144);
-  near(m.investimento, 144 * 144, 1e-6);
+  assert.equal(m.shares, 144);
+  near(m.investment, 144 * 144, 1e-6);
   assert.equal(Motor.magicNumber(0, 100), null);
 });
 
 test("preço justo de Graham: √(22,5 × LPA × VPA)", () => {
   const g = Motor.grahamPrice(10, 5, 1); // LPA 2, VPA 10
-  near(g.justo, Math.sqrt(22.5 * 2 * 10), 1e-9);
-  near(g.margem, Math.sqrt(450) / 10 - 1, 1e-9);
+  near(g.fairPrice, Math.sqrt(22.5 * 2 * 10), 1e-9);
+  near(g.upside, Math.sqrt(450) / 10 - 1, 1e-9);
   assert.equal(Motor.grahamPrice(10, -3, 1), null);
 });
 
 test("preço-teto de Bazin: dividendos de 12 meses ÷ 6%", () => {
   const b = Motor.bazinPrice(10, 0.09);
-  near(b.teto, 15, 1e-9);
-  near(b.margem, 0.5, 1e-9);
+  near(b.ceilingPrice, 15, 1e-9);
+  near(b.upside, 0.5, 1e-9);
 });
 
 test("setor perene x cíclico, com a indústria separando elétricas de petróleo", () => {

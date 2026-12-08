@@ -84,7 +84,7 @@ function AnalysisResults({ results: res }: { results: Result[] }) {
         const a = x.analysis;
         return (
           <tr key={x.ticker}><td><b>{x.ticker}</b><div className="muted">{x.name || ""}</div></td>
-            <td>{a ? <>{a.typeLabel}{a.kind === "fii" && a.segmento && <div className="muted">{a.segmento}</div>}</> : "—"}</td>
+            <td>{a ? <>{a.typeLabel}{a.kind === "fii" && a.segment && <div className="muted">{a.segment}</div>}</> : "—"}</td>
             <td><b className={scoreColor(a?.score)}>{a?.score ?? "—"}</b></td>
             <td>{a ? a.band : x.error || "sem dados"}</td>
             <td>{a ? Math.round(a.coverage * 100) + "%" : "—"}</td></tr>
@@ -121,14 +121,14 @@ function AnalysisCard({ analyzed: x, single }: { analyzed: Result; single: boole
     const set = classifySector(x.sector, x.industry);
     if (set.text) extras.push({ cls: set.type === "perene" ? "up" : set.type === "ciclico" ? "down" : "", conteudo: set.text });
     const g = grahamPrice(price, fund.pl ?? 0, fund.pvp ?? 0);
-    if (g) extras.push({ conteudo: <>Preço justo de Graham, √(22,5 × LPA × VPA): <b>R$ {brl(g.justo)}</b>, {rel(g.margem)}.</> });
+    if (g) extras.push({ conteudo: <>Preço justo de Graham, √(22,5 × LPA × VPA): <b>R$ {brl(g.fairPrice)}</b>, {rel(g.upside)}.</> });
     const b = bazinPrice(price, fund.dy ?? 0);
-    if (b) extras.push({ conteudo: <>Preço-teto de Bazin (dividendo mínimo de 6%): <b>R$ {brl(b.teto)}</b>, {rel(b.margem)}.</> });
+    if (b) extras.push({ conteudo: <>Preço-teto de Bazin (dividendo mínimo de 6%): <b>R$ {brl(b.ceilingPrice)}</b>, {rel(b.upside)}.</> });
   } else {
     const m = magicNumber(fund.dy ?? 0, price);
-    if (m) extras.push({ conteudo: <>Número mágico: <b>{m.cotas} cotas</b> (cerca de {money(m.investimento)}) para que os dividendos de um mês comprem uma cota nova.</> });
+    if (m) extras.push({ conteudo: <>Número mágico: <b>{m.shares} cotas</b> (cerca de {money(m.investment)}) para que os dividendos de um mês comprem uma cota nova.</> });
   }
-  const segment = a.kind === "fii" ? a.segmento : null;
+  const segment = a.kind === "fii" ? a.segment : null;
   return (
     <details className="panel ana-card" open={single}>
       <summary><b>{x.ticker}</b> · {x.name || ""} <span className="muted">{x.price != null ? "R$ " + brl(x.price) : ""}</span>

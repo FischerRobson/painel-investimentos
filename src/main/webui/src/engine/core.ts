@@ -12,25 +12,25 @@ export const incomeTaxRate = (days: number): number => days <= 180 ? 0.225 : day
 // como na regra do AUVP (Módulo 2: "olhe os juros do último mês e subtraia 25%").
 export const INCOME_MARGIN = 0.25;
 export type SimulateCfg = {
-  inicial: number; aporte: number; taxa: number; inflacao: number; real?: boolean;
-  meta?: number | null; renda?: number | null; margemRenda?: number;
+  initial: number; contribution: number; rate: number; inflation: number; real?: boolean;
+  target?: number | null; income?: number | null; incomeMargin?: number;
 };
 export type SimulateRow = { m: number; balance: number; contributed: number };
 export function simulate(cfg: SimulateCfg) {
-  const margin = cfg.margemRenda ?? INCOME_MARGIN;
-  const nominal = Math.pow(1 + cfg.taxa / 100, 1 / 12) - 1;
-  const r = cfg.real ? Math.pow((1 + cfg.taxa / 100) / (1 + cfg.inflacao / 100), 1 / 12) - 1 : nominal;
-  let balance = cfg.inicial, contributed = cfg.inicial;
+  const margin = cfg.incomeMargin ?? INCOME_MARGIN;
+  const nominal = Math.pow(1 + cfg.rate / 100, 1 / 12) - 1;
+  const r = cfg.real ? Math.pow((1 + cfg.rate / 100) / (1 + cfg.inflation / 100), 1 / 12) - 1 : nominal;
+  let balance = cfg.initial, contributed = cfg.initial;
   let targetMonth: number | null = null, incomeMonth: number | null = null;
   const rows: SimulateRow[] = [{ m: 0, balance, contributed }];
   for (let m = 1; m <= 600; m++) {
-    balance = balance * (1 + r) + cfg.aporte;
-    contributed += cfg.aporte;
+    balance = balance * (1 + r) + cfg.contribution;
+    contributed += cfg.contribution;
     rows.push({ m, balance, contributed });
-    if (targetMonth == null && cfg.meta && balance >= cfg.meta) targetMonth = m;
-    if (incomeMonth == null && cfg.renda && balance * r * (1 - margin) >= cfg.renda) incomeMonth = m;
+    if (targetMonth == null && cfg.target && balance >= cfg.target) targetMonth = m;
+    if (incomeMonth == null && cfg.income && balance * r * (1 - margin) >= cfg.income) incomeMonth = m;
   }
-  return { rows, r, mMeta: targetMonth, mRenda: incomeMonth, margem: margin };
+  return { rows, r, targetMonth, incomeMonth, margin };
 }
 // Taxa nominal (% a.a.) que entrega `real` % acima da inflação (Fisher). Premissa do AUVP: 8% reais no longo prazo.
 export const REAL_RATE_ASSUMPTION = 8;
@@ -52,12 +52,12 @@ function redemption(amount: number, factor: number, years: number, ipca: number)
 }
 
 export type Winner = "empate" | "ipca" | "pre";
-export function ipcaVsFixed({ valor: amount, anos: years, pre, real, ipca }: { valor: number; anos: number; pre: number; real: number; ipca: number }) {
+export function ipcaVsFixed({ amount, years, pre, real, ipca }: { amount: number; years: number; pre: number; real: number; ipca: number }) {
   const p = redemption(amount, fixedRateFactor(pre, years), years, ipca);
   const i = redemption(amount, ipcaFactor(real, ipca, years), years, ipca);
   const diff = i.net - p.net;
   const winner: Winner = Math.abs(diff) < 0.005 ? "empate" : diff > 0 ? "ipca" : "pre";
-  return { pre: p, ipca: i, dif: diff, vencedor: winner, equilibrio: breakEvenIpca(pre, real) };
+  return { pre: p, ipca: i, difference: diff, winner, breakEven: breakEvenIpca(pre, real) };
 }
 
 export function trailing12(monthly: Point[]): Point[] {
@@ -88,10 +88,10 @@ export type FixedIncomeProduct = {
 };
 export type StatusRF = "ok" | "antes" | "depois";
 export type FixedIncomeResult<P extends FixedIncomeProduct> = P & {
-  status: StatusRF; bruto: number | null; ir: number | null; liquido: number | null; real: number | null;
+  status: StatusRF; gross: number | null; tax: number | null; net: number | null; real: number | null;
 };
-export function compareFixedIncome<P extends FixedIncomeProduct>({ valor: amount, anos: years, selic, ipca, produtos: products }:
-  { valor: number; anos: number; selic: number; ipca: number; produtos: P[] }): FixedIncomeResult<P>[] {
+export function compareFixedIncome<P extends FixedIncomeProduct>({ amount, years, selic, ipca, products }:
+  { amount: number; years: number; selic: number; ipca: number; products: P[] }): FixedIncomeResult<P>[] {
   const cdi = cdiFromSelic(selic);
   return products.map(p => {
     const m = Math.min(p.anosVenc, years);
@@ -102,12 +102,12 @@ export function compareFixedIncome<P extends FixedIncomeProduct>({ valor: amount
     let gross = amount * factor;
     if (p.anosVenc < years) gross *= Math.pow(1 + cdi / 100, years - p.anosVenc); // reaplica a 100% do CDI após o vencimento
     const status: StatusRF = p.anosVenc > years ? "depois" : p.anosVenc < years ? "antes" : "ok";
-    if (status === "depois") return { ...p, status, bruto: null, ir: null, liquido: null, real: null };
+    if (status === "depois") return { ...p, status, gross: null, tax: null, net: null, real: null };
     // Investimento que já existe: o IR incide sobre o ganho desde a aplicação, com a alíquota do prazo total (irDias).
     const taxAmount = p.isento ? 0 : p.irBase != null ? Math.max(0, gross - p.irBase) * incomeTaxRate(p.irDias ?? NaN) /* sem irDias o JS antigo caía em 15% */
       : Math.max(0, gross - amount) * incomeTaxRate(Math.round(years * 365));
     const netValue = gross - taxAmount;
-    return { ...p, status, bruto: gross, ir: taxAmount, liquido: netValue, real: netValue / Math.pow(1 + ipca / 100, years) };
+    return { ...p, status, gross, tax: taxAmount, net: netValue, real: netValue / Math.pow(1 + ipca / 100, years) };
   });
 }
 
@@ -162,14 +162,14 @@ export function ipcaPeriodFactor(monthly: Point[], start: string, end: string, p
   return f;
 }
 export type MarkToMarketConfig = {
-  qtd: number; puCompra: number; taxaCont: number; taxaMerc: number;
-  dataCompra: string; dataAnalise: string; dataVenc: string;
-  accrHoje?: number; accrVenc?: number; cdiTaxa: number; reinvestPct?: number;
+  quantity: number; buyUnitPrice: number; contractRate: number; marketRate: number;
+  purchaseDate: string; analysisDate: string; maturityDate: string;
+  accrualToday?: number; accrualAtMaturity?: number; cdiRate: number; reinvestPct?: number;
 };
 // Valor de um título comprado a PU puCompra e taxa contratada taxaCont (% a.a.; real no IPCA+).
 // accrHoje/accrVenc: fator de correção pelo IPCA (1 no prefixado). Mercado: taxaMerc (mesma convenção).
 // Vender agora: IR pelo tempo da compra até hoje. Manter: IR pelo prazo total. Reaplicar: taxa = reinvestPct% do CDI (cdiTaxa), IR pelo prazo restante.
-export function markToMarket({ qtd: qty, puCompra: buyUnitPrice, taxaCont: contractRate, taxaMerc: marketRate, dataCompra: purchaseDate, dataAnalise: analysisDate, dataVenc: maturityDate, accrHoje = 1, accrVenc = 1, cdiTaxa: cdiRate, reinvestPct = 100 }: MarkToMarketConfig) {
+export function markToMarket({ quantity: qty, buyUnitPrice, contractRate, marketRate, purchaseDate, analysisDate, maturityDate, accrualToday: accrHoje = 1, accrualAtMaturity: accrVenc = 1, cdiRate, reinvestPct = 100 }: MarkToMarketConfig) {
   if (analysisDate >= maturityDate) return null;
   const r = contractRate / 100, rm = marketRate / 100;
   const elapsedBusinessDays = businessDays(purchaseDate, analysisDate), remainingBusinessDays = businessDays(analysisDate, maturityDate), totalBusinessDays = businessDays(purchaseDate, maturityDate);
@@ -189,16 +189,16 @@ export function markToMarket({ qtd: qty, puCompra: buyUnitPrice, taxaCont: contr
   const maturityTax = Math.max(0, grossAtMaturity - cost) * incomeTaxRate(totalCalendarDays);
   const netAtMaturity = grossAtMaturity - maturityTax;
   return {
-    puTeorico: theoreticalUnitPrice, puMercado: marketUnitPrice, puVenc: maturityUnitPrice,
-    valorTeorico: qty * theoreticalUnitPrice, valorMercado: grossSale,
-    lucroBruto: grossSale - cost, irVenda: saleTax, liqVenda: netSale,
-    vendaReaplicada: netReinvested, taxaReinv: reinvestRate,
-    brutoVenc: grossAtMaturity, irVenc: maturityTax, liqVenc: netAtMaturity,
-    diferenca: netReinvested - netAtMaturity,
+    theoreticalUnitPrice, marketUnitPrice, maturityUnitPrice,
+    theoreticalValue: qty * theoreticalUnitPrice, marketValue: grossSale,
+    grossProfit: grossSale - cost, saleTax, netSale,
+    netReinvested, reinvestRate,
+    grossAtMaturity, maturityTax, netAtMaturity,
+    difference: netReinvested - netAtMaturity,
     // Fração do ganho até o vencimento que a venda de hoje já entrega (bruto, antes do IR).
     // AUVP, Módulo 3: "se o título, muito antecipadamente, entregou 90% ou até 80% da rentabilidade contratada, você já pode vender".
-    ganhoAntecipado: grossAtMaturity > cost ? (grossSale - cost) / (grossAtMaturity - cost) : null,
-    duRem: remainingBusinessDays, dcRem: remainingCalendarDays,
+    earnedShare: grossAtMaturity > cost ? (grossSale - cost) / (grossAtMaturity - cost) : null,
+    remainingBusinessDays, remainingCalendarDays,
   };
 }
 
@@ -206,9 +206,9 @@ export function markToMarket({ qtd: qty, puCompra: buyUnitPrice, taxaCont: contr
 // Valor de hoje de uma aplicação de renda fixa feita em `data`. Usa a série diária do CDI (BCB, % ao dia) e
 // o IPCA mensal; meses sem IPCA divulgado usam ipcaProj. Retorna valor null sem a série do CDI.
 // cobertura = false quando a série começa depois da aplicação (o valor fica subestimado).
-export function fixedIncomeCurrentValue({ aplicado: invested, idx, taxa: rate, data, hoje: today, cdiSerie: cdiSeries = [], ipcaMensal: monthlyIpca = [], ipcaProj: projectedIpca = 0 }: {
-  aplicado: number; idx: IndexType; taxa: number; data: string; hoje: string;
-  cdiSerie?: DailySeries; ipcaMensal?: Point[]; ipcaProj?: number;
+export function fixedIncomeCurrentValue({ invested, idx, rate, date: data, today, cdiSeries = [], monthlyIpca = [], projectedIpca = 0 }: {
+  invested: number; idx: IndexType; rate: number; date: string; today: string;
+  cdiSeries?: DailySeries; monthlyIpca?: Point[]; projectedIpca?: number;
 }): { value: number | null; coverage: boolean } {
   const years = calendarDaysBetween(data, today) / 365;
   if (idx === "pre") return { value: invested * Math.pow(1 + rate / 100, years), coverage: true };
@@ -230,7 +230,7 @@ const monthlyRate = (annualRate: number) => Math.pow(1 + annualRate / 100, 1 / 1
 
 // Aporte mensal (no fim de cada mês) para chegar em `alvo` em `meses`, partindo de `atual`.
 // Zero se o patrimônio atual já basta. Null se o prazo não for positivo.
-export function monthlyContribution({ alvo: target, atual: current = 0, meses: months, taxaAa: annualRate }: { alvo: number; atual?: number; meses: number; taxaAa: number }): number | null {
+export function monthlyContribution({ target, current = 0, months, annualRate }: { target: number; current?: number; months: number; annualRate: number }): number | null {
   if (!(months > 0)) return null;
   const r = monthlyRate(annualRate), n = months;
   const currentFuture = current * Math.pow(1 + r, n);
@@ -240,7 +240,7 @@ export function monthlyContribution({ alvo: target, atual: current = 0, meses: m
 }
 
 // Meses até chegar em `alvo` com aporte fixo mensal. Zero se já atingiu. Null se nunca chega (aporte e patrimônio zerados).
-export function monthsToTarget({ alvo: target, atual: current = 0, aporte: contribution, taxaAa: annualRate }: { alvo: number; atual?: number; aporte: number; taxaAa: number }): number | null {
+export function monthsToTarget({ target, current = 0, contribution, annualRate }: { target: number; current?: number; contribution: number; annualRate: number }): number | null {
   if (current >= target) return 0;
   const r = monthlyRate(annualRate);
   if (r === 0) return contribution > 0 ? (target - current) / contribution : null;
@@ -325,7 +325,7 @@ export type FiiType = "papel" | "tijolo";
 // Tipo de critério de um FII. O segmento do Fundamentus não basta: fundos de papel aparecem como "Multicategoria" ou "Outros"
 // (ex.: KNCR11, HCTR11). Por isso também conta como papel o fundo sem imóvel próprio (imoveis = 0) ou com nome de recebíveis.
 // Híbrido com imóveis (ex.: KNRI11, lajes e galpões) é tijolo: tem vacância e cap rate a medir.
-export function fiiType(segment: string | null | undefined, { imoveis: properties, nome: name }: { imoveis?: number | null; nome?: string | null } = {}): FiiType {
+export function fiiType(segment: string | null | undefined, { properties, name }: { properties?: number | null; name?: string | null } = {}): FiiType {
   const s = noAccent(segment), n = noAccent(name);
   if (/papel|\bcri\b|titulos|val\.? ?mob|fundo de fundos|fundos de fundos|\bfof\b/.test(s)) return "papel";
   if (properties === 0) return "papel";
@@ -365,7 +365,7 @@ export function analyzeStock(f: Fundamentals) {
 }
 
 export function analyzeFii(f: Fundamentals, { name }: { name?: string | null } = {}) {
-  const kind = fiiType(f.segmento, { imoveis: f.imoveis, nome: name });
+  const kind = fiiType(f.segmento, { properties: f.imoveis, name });
   const r = scoreOf(kind === "papel" ? PAPER_FII_CRITERIA : PROPERTY_FII_CRITERIA, f);
   const seg = noAccent(f.segmento);
   const alerts: string[] = [];
@@ -379,29 +379,29 @@ export function analyzeFii(f: Fundamentals, { name }: { name?: string | null } =
   if (/hotel|hospital|educ|escola/.test(seg)) alerts.push("Hotéis, hospitais e escolas costumam ter um único inquilino e receitas mais sensíveis a ciclos.");
   if (/fundo de fundos|fundos de fundos|\bfof\b/.test(seg)) alerts.push("Fundo de fundos: você paga a taxa do FOF e também a dos fundos que ele compra.");
   if (f.liquidez != null && f.liquidez > 0 && f.liquidez < 1000000) alerts.push("Liquidez baixa para um FII.");
-  return { kind: "fii" as const, typeLabel: kind === "papel" ? "Papel / fundo de fundos" : "Tijolo", segmento: f.segmento || null, ...r, band: scoreBand(r.score), alerts };
+  return { kind: "fii" as const, typeLabel: kind === "papel" ? "Papel / fundo de fundos" : "Tijolo", segment: f.segmento || null, ...r, band: scoreBand(r.score), alerts };
 }
 
 // Preço justo de Graham: √(22,5 × LPA × VPA), com LPA = preço ÷ P/L e VPA = preço ÷ P/VP (AUVP, Módulo 4.1).
 // Só faz sentido para empresa com lucro e patrimônio positivos. margem = quanto o preço justo está acima (+) ou abaixo (−) do preço.
-export function grahamPrice(price: number, pl: number, pvp: number): { justo: number; margem: number } | null {
+export function grahamPrice(price: number, pl: number, pvp: number): { fairPrice: number; upside: number } | null {
   if (!(price > 0 && pl > 0 && pvp > 0)) return null;
   const fair = Math.sqrt(22.5 * (price / pl) * (price / pvp));
-  return { justo: fair, margem: fair / price - 1 };
+  return { fairPrice: fair, upside: fair / price - 1 };
 }
 // Preço-teto de Bazin: dividendos dos últimos 12 meses ÷ 6% (dividendo mínimo que Bazin considera atrativo).
 const BAZIN_DY = 0.06;
-export function bazinPrice(price: number, dy: number): { teto: number; margem: number } | null {
+export function bazinPrice(price: number, dy: number): { ceilingPrice: number; upside: number } | null {
   if (!(price > 0 && dy > 0)) return null;
   const cap = price * dy / BAZIN_DY;
-  return { teto: cap, margem: cap / price - 1 };
+  return { ceilingPrice: cap, upside: cap / price - 1 };
 }
 // Número mágico de um FII: cotas necessárias para que os dividendos de um mês comprem uma cota nova (12 ÷ DY).
 // AUVP, Módulo 4.2: cota de R$ 144 pagando R$ 1 por mês pede 144 cotas.
-export function magicNumber(dy: number, price: number): { cotas: number; investimento: number } | null {
+export function magicNumber(dy: number, price: number): { shares: number; investment: number } | null {
   if (!(dy > 0 && price > 0)) return null;
   const shares = Math.ceil(12 / dy - 1e-9);
-  return { cotas: shares, investimento: shares * price };
+  return { shares, investment: shares * price };
 }
 
 export type SectorType = "ciclico" | "atencao" | "perene" | "neutro";

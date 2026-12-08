@@ -39,12 +39,12 @@ export function MarkToMarket() {
   const accrVenc = ipca ? ipcaPeriodFactor(monthly, mkCfg.dataCompra, mkCfg.dataVenc, scenario.ipca ?? 0) : 1;
   const marketRate = mkCfg.taxaMerc ?? rate;
   const calc = (tm: number) => (scenario.selic == null || scenario.ipca == null) ? null : markToMarket({
-    qtd: qty, puCompra: unitPrice, taxaCont: rate, taxaMerc: tm, dataCompra: mkCfg.dataCompra,
-    dataAnalise: analysisDate, dataVenc: mkCfg.dataVenc, accrHoje, accrVenc, cdiTaxa: cdiFromSelic(scenario.selic), reinvestPct: reinvest });
+    quantity: qty, buyUnitPrice: unitPrice, contractRate: rate, marketRate: tm, purchaseDate: mkCfg.dataCompra,
+    analysisDate, maturityDate: mkCfg.dataVenc, accrualToday: accrHoje, accrualAtMaturity: accrVenc, cdiRate: cdiFromSelic(scenario.selic), reinvestPct: reinvest });
   const r = calc(marketRate);
   const rateText = (x: number) => ipca ? `IPCA + ${brl(x)}%` : `${brl(x)}% a.a.`;
   const valid = r && qty > 0 && unitPrice > 0;
-  const best = r ? (r.diferenca > 0 ? "Vender e reaplicar" : "Manter até o vencimento") : "";
+  const best = r ? (r.difference > 0 ? "Vender e reaplicar" : "Manter até o vencimento") : "";
   const sensitivity = [-1, 0, 1, 2].map(d => { const tx = rate + d; return { t: tx, x: calc(tx) }; }).filter(o => o.x);
   // Prefixados e IPCA+ da carteira ainda vigentes: o formulário é preenchido a partir do título
   const aliveOnes = rf.titulos.filter(x => x.venc && x.venc > today && (x.idx === "pre" || x.idx === "ipca"));
@@ -108,22 +108,22 @@ export function MarkToMarket() {
 
       {valid ? <>
         <Tiles style={{ marginTop: 14 }}>
-          <Tile label="Valor na curva (teórico)" value={money(r.valorTeorico)} detail={<>PU {money(r.puTeorico)} à taxa contratada</>} />
-          <Tile label="Valor de mercado (bruto)" value={money(r.valorMercado)} detail={<>PU {money(r.puMercado)} com taxa de {rateText(marketRate)}</>} />
-          <Tile label="Lucro ou prejuízo bruto" value={<>{r.lucroBruto >= 0 ? "+" : ""}{money(r.lucroBruto)}</>} tone={r.lucroBruto >= 0 ? "up" : "down"} detail={<>em relação ao que você pagou ({money(qty * unitPrice)})</>} />
-          <Tile label="Líquido se vender hoje" value={money(r.liqVenda)} detail={<>IR estimado {money(r.irVenda)} · sem custódia</>} />
-          <Tile label="Ganho já antecipado" value={r.ganhoAntecipado != null ? brl(Math.max(0, r.ganhoAntecipado) * 100, 0) + "%" : "—"} tone={r.ganhoAntecipado != null && r.ganhoAntecipado >= 0.8 ? "up" : ""} detail={r.ganhoAntecipado != null && r.ganhoAntecipado >= 0.8 ? "do ganho até o vencimento: pela regra do AUVP (80% a 90%), já vale considerar vender" : "do ganho até o vencimento que a venda de hoje entrega (AUVP: venda a partir de 80% a 90%)"} />
+          <Tile label="Valor na curva (teórico)" value={money(r.theoreticalValue)} detail={<>PU {money(r.theoreticalUnitPrice)} à taxa contratada</>} />
+          <Tile label="Valor de mercado (bruto)" value={money(r.marketValue)} detail={<>PU {money(r.marketUnitPrice)} com taxa de {rateText(marketRate)}</>} />
+          <Tile label="Lucro ou prejuízo bruto" value={<>{r.grossProfit >= 0 ? "+" : ""}{money(r.grossProfit)}</>} tone={r.grossProfit >= 0 ? "up" : "down"} detail={<>em relação ao que você pagou ({money(qty * unitPrice)})</>} />
+          <Tile label="Líquido se vender hoje" value={money(r.netSale)} detail={<>IR estimado {money(r.saleTax)} · sem custódia</>} />
+          <Tile label="Ganho já antecipado" value={r.earnedShare != null ? brl(Math.max(0, r.earnedShare) * 100, 0) + "%" : "—"} tone={r.earnedShare != null && r.earnedShare >= 0.8 ? "up" : ""} detail={r.earnedShare != null && r.earnedShare >= 0.8 ? "do ganho até o vencimento: pela regra do AUVP (80% a 90%), já vale considerar vender" : "do ganho até o vencimento que a venda de hoje entrega (AUVP: venda a partir de 80% a 90%)"} />
         </Tiles>
 
         <h3>Vender agora ou manter até o vencimento</h3>
         <Table>
           <thead><tr><th>Caminho</th><th>Líquido no vencimento ({isoBR(mkCfg.dataVenc)})</th></tr></thead>
           <tbody>
-            <tr className={r.diferenca > 0 ? "on-row" : ""}><td><b>A.</b> Vender hoje e reaplicar a {brl(reinvest)}% do CDI</td><td>{money(r.vendaReaplicada)}</td></tr>
-            <tr className={r.diferenca <= 0 ? "on-row" : ""}><td><b>B.</b> Manter o título até o vencimento</td><td>{money(r.liqVenc)}</td></tr>
+            <tr className={r.difference > 0 ? "on-row" : ""}><td><b>A.</b> Vender hoje e reaplicar a {brl(reinvest)}% do CDI</td><td>{money(r.netReinvested)}</td></tr>
+            <tr className={r.difference <= 0 ? "on-row" : ""}><td><b>B.</b> Manter o título até o vencimento</td><td>{money(r.netAtMaturity)}</td></tr>
           </tbody>
         </Table>
-        <div className="hint" style={{ marginTop: 8 }}><b>{best}</b> rende {money(Math.abs(r.diferenca))} a mais neste cenário. Isso depende de a reaplicação render {brl(r.taxaReinv)}% a.a. e de {ipca ? "a inflação" : "os juros"} seguir o cenário escolhido.</div>
+        <div className="hint" style={{ marginTop: 8 }}><b>{best}</b> rende {money(Math.abs(r.difference))} a mais neste cenário. Isso depende de a reaplicação render {brl(r.reinvestRate)}% a.a. e de {ipca ? "a inflação" : "os juros"} seguir o cenário escolhido.</div>
 
         <h3>Se a taxa de mercado mudar</h3>
         <Table>
@@ -131,9 +131,9 @@ export function MarkToMarket() {
           <tbody>{sensitivity.map(({ t: tx, x }) => x && (
             <tr key={tx} className={Math.abs(tx - marketRate) < 1e-9 ? "on-row" : ""}>
               <td>{rateText(tx)}{tx === rate && <> <span className="muted">contratada</span></>}</td>
-              <td>{money(x.puMercado)} <span className="muted">{x.puMercado > x.puTeorico ? "sobe" : x.puMercado < x.puTeorico ? "cai" : "igual"}</span></td>
-              <td>{money(x.vendaReaplicada)}</td><td>{money(x.liqVenc)}</td>
-              <td className={signCls(x.diferenca)}>{x.diferenca >= 0 ? "+" : "−"}{money(Math.abs(x.diferenca))}</td>
+              <td>{money(x.marketUnitPrice)} <span className="muted">{x.marketUnitPrice > x.theoreticalUnitPrice ? "sobe" : x.marketUnitPrice < x.theoreticalUnitPrice ? "cai" : "igual"}</span></td>
+              <td>{money(x.netReinvested)}</td><td>{money(x.netAtMaturity)}</td>
+              <td className={signCls(x.difference)}>{x.difference >= 0 ? "+" : "−"}{money(Math.abs(x.difference))}</td>
             </tr>
           ))}</tbody>
         </Table>

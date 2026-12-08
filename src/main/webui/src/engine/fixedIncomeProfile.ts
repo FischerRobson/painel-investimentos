@@ -30,9 +30,9 @@ export const RISK_TEXT: Record<RiskLevel, string> = { 0: "Tesouro (soberano)", 1
 export type FixedIncomeOrder = "liquido" | "real" | "liquidez" | "risco";
 
 /** Ordena os resultados: pelo critério escolhido e, no empate, pelo maior líquido. */
-export function sortFixedIncome<R extends { tipo: string; liquidezDiaria?: boolean; liquido: number | null; real: number | null }>(
+export function sortFixedIncome<R extends { tipo: string; liquidezDiaria?: boolean; net: number | null; real: number | null }>(
   rs: R[], order: FixedIncomeOrder, amount: number): R[] {
-  const net = (r: R) => r.liquido ?? -Infinity;
+  const net = (r: R) => r.net ?? -Infinity;
   const key = (r: R) => order === "liquidez" ? fixedIncomeLiquidity(r) : order === "risco" ? fixedIncomeRisk(r, amount) : 0;
   return [...rs].sort((a, b) => order === "real" ? (b.real ?? -Infinity) - (a.real ?? -Infinity)
     : key(a) - key(b) || net(b) - net(a));

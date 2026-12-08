@@ -29,8 +29,8 @@ export function CompoundSimulator() {
   const cfg = { aporte: 1000, meta: 1000000, renda: 5000, real: true, ...simulatorConfig } as Config;
   for (const k of ["inicial", "taxa", "inflacao"] as const) if (cfg[k] == null) cfg[k] = def[k];
   const c = cfg as { inicial: number; aporte: number; taxa: number; inflacao: number; meta: number; renda: number; real: boolean };
-  const sim = simulate(c);
-  const horizon = Math.min(600, Math.max(120, Math.max(sim.mMeta || 0, sim.mRenda || 0) + 24));
+  const sim = simulate({ initial: c.inicial, contribution: c.aporte, rate: c.taxa, inflation: c.inflacao, target: c.meta, income: c.renda, real: c.real });
+  const horizon = Math.min(600, Math.max(120, Math.max(sim.targetMonth || 0, sim.incomeMonth || 0) + 24));
   const rows = sim.rows.slice(0, horizon + 1);
   const unit = c.real ? " (em reais de hoje)" : "";
   const milestones = [1, 5, 10, 15, 20, 25, 30, 40, 50].filter(a => a * 12 <= horizon);
@@ -58,8 +58,8 @@ export function CompoundSimulator() {
       </form>
       <div className="hint">Padrões: valor inicial = seus investimentos {lastSnap ? `(${isoBR(lastSnap)})` : "(abra a Carteira para preencher)"}, rentabilidade = CDI atual, inflação = IPCA dos últimos 12 meses. Rendimento mensal {c.real ? "real" : "nominal"} usado: {brl(sim.r * 100, 3)}%.</div>
       <Tiles>
-        <Tile label={<>Meta de {money(c.meta)}</>} value={sim.mMeta != null ? formatTerm(sim.mMeta) : "—"} detail={sim.mMeta != null ? "em " + monthYear(sim.mMeta) : "não atinge em 50 anos"} />
-        <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.mRenda != null ? formatTerm(sim.mRenda) : "—"} detail={sim.mRenda != null ? `em ${monthYear(sim.mRenda)}, com ${money(sim.rows[sim.mRenda].balance)}` : "não atinge em 50 anos"} />
+        <Tile label={<>Meta de {money(c.meta)}</>} value={sim.targetMonth != null ? formatTerm(sim.targetMonth) : "—"} detail={sim.targetMonth != null ? "em " + monthYear(sim.targetMonth) : "não atinge em 50 anos"} />
+        <Tile label={<>Renda de {money(c.renda)}/mês</>} value={sim.incomeMonth != null ? formatTerm(sim.incomeMonth) : "—"} detail={sim.incomeMonth != null ? `em ${monthYear(sim.incomeMonth)}, com ${money(sim.rows[sim.incomeMonth].balance)}` : "não atinge em 50 anos"} />
         <Tile label={<>Em 10 anos{unit}</>} value={money(sim.rows[120].balance)} detail={<>aportado {money(sim.rows[120].contributed)} · rendimentos {money(sim.rows[120].balance - sim.rows[120].contributed)}</>} />
       </Tiles>
       <Legend items={[["Patrimônio" + unit, "var(--s1)"], ["Total aportado", "var(--s2)", true]]} />
@@ -70,7 +70,7 @@ export function CompoundSimulator() {
       <Table>
         <thead><tr><th>Prazo</th><th>Quando</th><th>Patrimônio</th><th>Total aportado</th><th>Rendimentos</th><th>Renda mensal possível</th></tr></thead>
         <tbody>{milestones.map(a => { const x = sim.rows[a * 12]; return (
-          <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{monthYear(a * 12)}</td><td><b>{money(x.balance)}</b></td><td>{money(x.contributed)}</td><td>{money(x.balance - x.contributed)}</td><td>{money(x.balance * sim.r * (1 - sim.margem))}</td></tr>
+          <tr key={a}><td>{a} ano{a > 1 ? "s" : ""}</td><td>{monthYear(a * 12)}</td><td><b>{money(x.balance)}</b></td><td>{money(x.contributed)}</td><td>{money(x.balance - x.contributed)}</td><td>{money(x.balance * sim.r * (1 - sim.margin))}</td></tr>
         ); })}</tbody>
       </Table>
       <div className="status">Simulação com rentabilidade constante, aporte no fim de cada mês e sem IR. "Renda mensal possível" = juros do mês{c.real ? " acima da inflação" : ""} menos 25% de margem para impostos e reinvestimento (regra do AUVP). Para uma simulação séria de longo prazo, o AUVP usa 8% ao ano acima da inflação.</div>

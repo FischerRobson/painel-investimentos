@@ -146,9 +146,9 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
       action: fg.excessAmount > 0 ? "Divida o excedente em outra instituição ou use Tesouro Direto, que não depende do FGC." : fg.withoutInstitution ? "Informe o banco de cada título para checar o limite." : null,
     },
     {
-      id: "vencimentos", name: "Vencimentos", weight: 10, score: maturity.titulos >= 2 ? Math.round(linearScore(maturity.maior, 1, 0.4)) : null,
-      summary: maturity.titulos >= 2 ? `Maior ano de vencimento concentra ${P(maturity.maior)} da renda fixa` : "Menos de 2 títulos com vencimento",
-      action: maturity.maior > 0.6 && maturity.titulos >= 2 ? "Espalhe os próximos vencimentos (escada) para não reaplicar tudo numa taxa só." : null,
+      id: "vencimentos", name: "Vencimentos", weight: 10, score: maturity.bonds >= 2 ? Math.round(linearScore(maturity.largest, 1, 0.4)) : null,
+      summary: maturity.bonds >= 2 ? `Maior ano de vencimento concentra ${P(maturity.largest)} da renda fixa` : "Menos de 2 títulos com vencimento",
+      action: maturity.largest > 0.6 && maturity.bonds >= 2 ? "Espalhe os próximos vencimentos (escada) para não reaplicar tudo numa taxa só." : null,
     },
   ];
   const overall = overallScore(subs);
@@ -163,11 +163,11 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
     const position = positions[t];
     const signals = held?.signals ?? assetSignals({ ticker: t, kind, score: a?.score ?? null, weight: 0, fund: f, price: it.price });
     return [{
-      ticker: t, kind, sector: it.sector ?? null, fiiType: kind === "fii" ? fiiType(f.segmento, { imoveis: f.imoveis, nome: it.name }) : null,
+      ticker: t, kind, sector: it.sector ?? null, fiiType: kind === "fii" ? fiiType(f.segmento, { properties: f.imoveis, name: it.name }) : null,
       score: a?.score ?? null, dy: f.dy ?? 0, price: it.price ?? 0, value: held?.value ?? 0, cost: position?.cost ?? held?.value ?? 0,
       assetClass: classOf(t, kind), severe: signals.filter(s => SEVERE.some(g => s.id.endsWith("-" + g))).length, weight: held?.weight ?? 0,
       owned: !!held, verdict: held?.evaluation?.verdict, noCost: !!held && (held.withoutTrades || !position),
-      pvp: f.pvp ?? null, margemGraham: kind === "acao" && f.pl && f.pvp && it.price ? grahamPrice(it.price, f.pl, f.pvp)?.margem ?? null : null,
+      pvp: f.pvp ?? null, margemGraham: kind === "acao" && f.pl && f.pvp && it.price ? grahamPrice(it.price, f.pl, f.pvp)?.upside ?? null : null,
     }];
   });
   const swaps = suggestSwaps(analyzed, monthStockSales);

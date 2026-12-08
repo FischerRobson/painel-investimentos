@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { cet, simulateHousing, loanTable, type HousingConfig } from "./housing";
 
 const base: HousingConfig = {
-  valor: 500_000, entrada: 100_000, custosCompra: 5, juros: 11, prazo: 360, sistema: "sac", seguros: 100, tarifas: 0,
-  manutencao: 1, aluguel: 2500, reajuste: 4.5, valorizacao: 4.5, rendimento: 12, anos: 30,
+  propertyValue: 500_000, downPayment: 100_000, purchaseCosts: 5, interestRate: 11, termMonths: 360, amortizationSystem: "sac", insurance: 100, fees: 0,
+  maintenance: 1, rent: 2500, rentIncrease: 4.5, appreciation: 4.5, investmentReturn: 12, years: 30,
 };
 const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -41,28 +41,28 @@ describe("cet", () => {
 describe("simulaMoradia", () => {
   it("quem aluga começa com a entrada e os custos investidos", () => {
     const s = simulateHousing(base)!;
-    expect(s.inicial).toBe(125_000);
-    expect(s.pontos[0].rentAndInvest).toBe(125_000);
-    expect(s.pontos[0].buy).toBe(100_000);
-    expect(s.razaoAluguel).toBeCloseTo(0.005);
-    expect(s.pontos).toHaveLength(361);
+    expect(s.initial).toBe(125_000);
+    expect(s.points[0].rentAndInvest).toBe(125_000);
+    expect(s.points[0].buy).toBe(100_000);
+    expect(s.rentRatio).toBeCloseTo(0.005);
+    expect(s.points).toHaveLength(361);
   });
   it("sem juros, rendimento, valorização, custos nem aluguel, comprar à vista empata com guardar o dinheiro", () => {
-    const s = simulateHousing({ ...base, entrada: 500_000, custosCompra: 0, seguros: 0, manutencao: 0, aluguel: 0, valorizacao: 0, rendimento: 0, anos: 5 })!;
-    expect(s.fim.buy).toBeCloseTo(500_000);
-    expect(s.fim.rentAndInvest).toBeCloseTo(500_000);
-    expect(s.vencedor).toBe("empate");
+    const s = simulateHousing({ ...base, downPayment: 500_000, purchaseCosts: 0, insurance: 0, maintenance: 0, rent: 0, appreciation: 0, investmentReturn: 0, years: 5 })!;
+    expect(s.end.buy).toBeCloseTo(500_000);
+    expect(s.end.rentAndInvest).toBeCloseTo(500_000);
+    expect(s.winner).toBe("empate");
   });
   it("no aluguel de equilíbrio os dois terminam iguais; abaixo dele alugar ganha e acima, comprar", () => {
-    const e = simulateHousing(base)!.equilibrio!;
-    const at = (rent: number) => simulateHousing({ ...base, aluguel: rent })!;
-    expect(Math.abs(at(e).fim.rentAndInvest - at(e).fim.buy)).toBeLessThan(1);
-    expect(at(e * 0.8).vencedor).toBe("alugar");
-    expect(at(e * 1.2).vencedor).toBe("comprar");
+    const e = simulateHousing(base)!.breakEvenRent!;
+    const at = (rent: number) => simulateHousing({ ...base, rent })!;
+    expect(Math.abs(at(e).end.rentAndInvest - at(e).end.buy)).toBeLessThan(1);
+    expect(at(e * 0.8).winner).toBe("alugar");
+    expect(at(e * 1.2).winner).toBe("comprar");
   });
   it("horizonte menor que o prazo desconta o saldo devedor", () => {
-    const s = simulateHousing({ ...base, anos: 10 })!;
-    expect(s.fim.outstandingBalance).toBeCloseTo(400_000 * 2 / 3, 2);
+    const s = simulateHousing({ ...base, years: 10 })!;
+    expect(s.end.outstandingBalance).toBeCloseTo(400_000 * 2 / 3, 2);
   });
-  it("recusa entrada maior que o valor do imóvel", () => expect(simulateHousing({ ...base, entrada: 600_000 })).toBeNull());
+  it("recusa entrada maior que o valor do imóvel", () => expect(simulateHousing({ ...base, downPayment: 600_000 })).toBeNull());
 });

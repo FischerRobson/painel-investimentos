@@ -46,7 +46,7 @@ export function GoalPlanner() {
   for (const k of Object.keys(def) as (keyof typeof def)[]) if (plannerConfig[k] != null) (cfg as Record<string, unknown>)[k] = plannerConfig[k];
   const med = averages(budget.data.months, budget.data.settings);
   const hist = med.contributionHistory ?? 0;
-  const contribution = cfg.alvo > 0 ? monthlyContribution({ alvo: cfg.alvo, atual: cfg.atual, meses: cfg.meses, taxaAa: cfg.taxa }) : null;
+  const contribution = cfg.alvo > 0 ? monthlyContribution({ target: cfg.alvo, current: cfg.atual, months: cfg.meses, annualRate: cfg.taxa }) : null;
   const incomePct = med.income && contribution != null ? contribution / med.income * 100 : null;
   const targets = med.income != null ? med.income * TARGETS_SHARE : null;
 
@@ -60,7 +60,7 @@ export function GoalPlanner() {
   else if (contribution != null && med.leftover != null) { verdictText = `Não cabe no orçamento atual. Mesmo usando toda a sobra (${money(med.leftover)}/mês), faltam ${money(contribution - med.leftover)}/mês.`; assetClass = "down"; }
   else if (contribution != null) { verdictText = "Não há renda e despesas registradas no orçamento para comparar."; }
 
-  const terms = [6, 12, 24, 36, 60, 120].map(p => ({ p, a: monthlyContribution({ alvo: cfg.alvo, atual: cfg.atual, meses: p, taxaAa: cfg.taxa }) }));
+  const terms = [6, 12, 24, 36, 60, 120].map(p => ({ p, a: monthlyContribution({ target: cfg.alvo, current: cfg.atual, months: p, annualRate: cfg.taxa }) }));
   const movementItem = med.months
     ? `Médias dos últimos 12 meses com movimento (${med.months} ${med.months > 1 ? "meses" : "mês"}): renda ${money(med.income)}, despesas ${money(med.spending)}, sobra ${money(med.leftover)}, aporte em liberdade financeira ${money(hist)}.`
     : "Ainda não há lançamentos no orçamento dos últimos 12 meses. Lance renda e despesas no Orçamento para a comparação.";

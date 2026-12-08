@@ -17,10 +17,10 @@ describe("liquidez e risco da renda fixa", () => {
   });
   test("ordena pelo critério e desempata pelo maior líquido", () => {
     const rs = [
-      { nome: "a", tipo: "CDB", liquido: 150, real: 110 },
-      { nome: "b", tipo: "Tesouro IPCA+", liquido: 140, real: 120 },
-      { nome: "c", tipo: "Tesouro Prefixado", liquido: 145, real: 105 },
-      { nome: "d", tipo: "Prefixado (outro)", liquido: 160, real: 115 },
+      { nome: "a", tipo: "CDB", net: 150, real: 110 },
+      { nome: "b", tipo: "Tesouro IPCA+", net: 140, real: 120 },
+      { nome: "c", tipo: "Tesouro Prefixado", net: 145, real: 105 },
+      { nome: "d", tipo: "Prefixado (outro)", net: 160, real: 115 },
     ];
     expect(sortFixedIncome(rs, "liquido", 1000).map(r => r.nome)).toEqual(["d", "a", "c", "b"]);
     expect(sortFixedIncome(rs, "real", 1000).map(r => r.nome)).toEqual(["b", "d", "a", "c"]);
