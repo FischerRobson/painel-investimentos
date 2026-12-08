@@ -8,9 +8,9 @@ const band = (n: number | null) => n == null ? "sem dados" : n >= 70 ? "boa" : n
 
 export function HealthSummary({ health: s, warnings }: { health: Health; warnings: string[] }) {
   const priorities = [
-    ...s.signals.filter(x => x.severity === "alta"),
+    ...s.signals.filter(x => x.severity === "high"),
     ...s.subs.filter(x => x.score != null && x.score < 50 && x.action).map(x => ({ id: x.id, asset: undefined, title: x.name, detail: x.action! })),
-    ...s.signals.filter(x => x.severity === "media"),
+    ...s.signals.filter(x => x.severity === "medium"),
   ].slice(0, 5);
   return (
     <div className="panel">

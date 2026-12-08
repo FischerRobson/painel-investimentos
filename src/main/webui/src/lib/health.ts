@@ -29,7 +29,7 @@ export type Health = {
 };
 
 export const monthOfDate = (iso: string) => iso.slice(0, 7);
-const ORDER = { alta: 0, media: 1, info: 2 } as const;
+const ORDER = { high: 0, medium: 1, info: 2 } as const;
 // Reserva de emergência: Tesouro Selic ou título com liquidez diária que ainda não venceu
 const countsInReserve = (t: { tipo: string; liquidezDiaria?: boolean; venc?: string | null }, today: string): boolean =>
   (t.tipo === "Tesouro Selic" || !!t.liquidezDiaria) && !(t.venc && t.venc <= today);

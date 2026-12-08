@@ -22,7 +22,7 @@ export function MonteCarlo() {
   const rf = useFixedIncome();
   const [saved, setCfg] = usePortfolioPreference<Config>("montecarlo", {});
   const [viewMode, setViewMode] = useState<Strategy>("pos");
-  const cur = rf.atuais;
+  const cur = rf.current;
   const def = {
     inicial: 10_000, aporte: 1000, anos: 10, meta: 170_000, pctCdi: 100, taxaIpca: 6.5, taxaPre: 12,
     infHoje: cur ? +cur.ipca.toFixed(2) : 4.5, infMedia: 4.5, infDesvio: 1.5, infPersist: 0.6,
@@ -38,7 +38,7 @@ export function MonteCarlo() {
   const key = JSON.stringify(input);
   // só refaz os sorteios quando uma premissa muda
   const r = useMemo(() => monteCarlo(input), [key]);
-  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
+  if (rf.portfolioError) return <PortfolioError message={rf.portfolioError} />;
   if (!saved) return null;
 
   const field = (n: keyof Config) => (v: number | null) => setCfg({ [n]: v });

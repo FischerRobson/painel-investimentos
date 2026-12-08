@@ -47,7 +47,7 @@ export const voucherStore = {
     if (!state.doc) return;
     change({ doc: fn(state.doc) });
     clearTimeout(timer); timer = undefined;
-    saveStore.set({ status: "pendente" });
+    saveStore.set({ status: "pending" });
     timer = setTimeout(enqueue, 400);
   },
   _reset(): void { clearTimeout(timer); timer = undefined; state = { doc: null, error: null }; etag = null; loading = null; queue = Promise.resolve(); },
@@ -68,12 +68,12 @@ async function persist(): Promise<void> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(etag ? { "If-Match": `"${etag}"` } : { "If-None-Match": "*" }) };
   try {
     const r = await apiFetch("/api/budget/vr", { method: "PUT", headers, body: JSON.stringify(state.doc) });
-    if (r.status === 412) { saveStore.set({ status: "erro", msg: "conflito" }); voucherSideEffects.onConflict(); return; }
+    if (r.status === 412) { saveStore.set({ status: "error", msg: "conflito" }); voucherSideEffects.onConflict(); return; }
     if (!r.ok) throw new Error(await errorText(r));
     etag = etagOf(r);
     saveStore.set({ status: "ok" });
   } catch (e) {
-    saveStore.set({ status: "erro", msg: e instanceof Error ? e.message : String(e) });
+    saveStore.set({ status: "error", msg: e instanceof Error ? e.message : String(e) });
   }
 }
 

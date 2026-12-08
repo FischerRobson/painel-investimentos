@@ -4,8 +4,8 @@ import type { HealthPrefs, Health } from "../../lib/health";
 import { Input, Field } from "../../components/Fields";
 import { Table } from "../../components/ui/Table";
 
-const COLOR = { alta: "down", media: "", info: "muted" } as const;
-const NAME = { alta: "Atenção", media: "Revisar", info: "Informação" } as const;
+const COLOR = { high: "down", medium: "", info: "muted" } as const;
+const NAME = { high: "Atenção", medium: "Revisar", info: "Informação" } as const;
 const VERDICT: Record<Swap["verdict"], [string, string]> = { vale: ["Vale trocar", "up"], avaliar: ["Avaliar", ""], "nao-vale": ["Não vale agora", "down"] };
 
 export function Signals({ health: s, prefs, setPrefs }: { health: Health; prefs: HealthPrefs; setPrefs: (m: Partial<HealthPrefs>) => void }) {

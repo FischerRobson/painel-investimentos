@@ -47,14 +47,14 @@ export function MarkToMarket() {
   const best = r ? (r.difference > 0 ? "Vender e reaplicar" : "Manter até o vencimento") : "";
   const sensitivity = [-1, 0, 1, 2].map(d => { const tx = rate + d; return { t: tx, x: calc(tx) }; }).filter(o => o.x);
   // Prefixados e IPCA+ da carteira ainda vigentes: o formulário é preenchido a partir do título
-  const aliveOnes = rf.titulos.filter(x => x.venc && x.venc > today && (x.idx === "pre" || x.idx === "ipca"));
+  const aliveOnes = rf.bonds.filter(x => x.venc && x.venc > today && (x.idx === "pre" || x.idx === "ipca"));
   // Taxa de mercado de verdade: a de resgate (venda) do título do Tesouro com o vencimento mais perto
   const ref = closestTreasury(treasury, mkCfg.tipo, mkCfg.dataVenc, "venda");
   const refText = ref && `${ref.tipo} ${ref.vencimento.slice(0, 4)}${ref.vencimento === mkCfg.dataVenc ? "" : " (vencimento mais próximo)"}, taxa de resgate em ${isoBR(treasury!.data)}`;
 
   const field = (n: keyof Config) => (v: number | null) => setMarkConfig({ [n]: v } as Partial<Config>);
   const useMine = () => {
-    const item = rf.titulos.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
+    const item = rf.bonds.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
     if (!item || !item.venc) return;
     const kind = item.idx === "ipca" ? "Tesouro IPCA+" : "Tesouro Prefixado";
     // Título do Tesouro na carteira: a taxa de mercado já vem do Tesouro Direto; outros (CDB, debênture) começam na contratada

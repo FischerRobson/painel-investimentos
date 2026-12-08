@@ -12,7 +12,7 @@ const leave = () => {
 it("flushes pending writes and asks before leaving while a save is pending", () => {
   const flush = vi.fn();
   registerFlush(flush);
-  saveStore.set({ status: "pendente" });
+  saveStore.set({ status: "pending" });
   expect(leave().defaultPrevented).toBe(true);
   expect(flush).toHaveBeenCalled();
 });

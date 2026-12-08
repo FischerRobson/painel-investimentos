@@ -29,7 +29,7 @@ import { Accordion } from "../../components/ui/Accordion";
 
 export function PortfolioPage() {
   usePageTitle("Carteira");
-  const { carteira: portfolio, doc, composicao: composition, pronta: readyOne, erroCripto: cryptoError, rf, itens: items } = useComposition();
+  const { portfolio, doc, composition, ready: readyOne, cryptoError, rf, items } = useComposition();
   const history = useHistory();
   // Mapa e desempenho de 30 dias: só buscam depois que o valor de cada ativo chegou
   const isEmptyRow = !composition || composition.isEmpty;
@@ -53,9 +53,9 @@ export function PortfolioPage() {
   const c = composition;
 
   return <>
-    <PortfolioDashboard composition={c} hasOps={new Set((doc.operacoes ?? []).map(o => o.ativo))} errors={[cryptoError, rf.ratesErr]} noRates={!!rf.titulos.length && !rf.rates} ratesErr={rf.ratesErr}
+    <PortfolioDashboard composition={c} hasOps={new Set((doc.operacoes ?? []).map(o => o.ativo))} errors={[cryptoError, rf.ratesErr]} noRates={!!rf.bonds.length && !rf.rates} ratesErr={rf.ratesErr}
       history={history.data ?? {}} />
-    {!c.isEmpty && <RecentDays d={comparison.d} error={comparison.error} version={comparison.versao} />}
+    {!c.isEmpty && <RecentDays d={comparison.d} error={comparison.error} version={comparison.version} />}
     {/* sem /api/historico (erro), o painel trata como histórico vazio */}
   </>;
 }

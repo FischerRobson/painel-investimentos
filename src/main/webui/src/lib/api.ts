@@ -77,12 +77,12 @@ function refreshTokens(): Promise<void> {
   return refreshing;
 }
 
-export type Session = { loginAtivo: boolean; email: string };
+export type Session = { loggedIn: boolean; email: string };
 
 // Roda antes de montar o app. Sem login (local) devolve na hora; com login, garante um token ou redireciona para o Cognito.
 export async function startSession(): Promise<Session> {
   auth = await (await fetch("/api/auth/config")).json();
-  if (!auth.enabled) return { loginAtivo: false, email: "" };
+  if (!auth.enabled) return { loggedIn: false, email: "" };
   const url = new URL(location.href), code = url.searchParams.get("code");
   if (code) {
     const saved = JSON.parse(sessionStorage.getItem("pkce") || "{}");
@@ -94,7 +94,7 @@ export async function startSession(): Promise<Session> {
   }
   if (!accessToken) await refreshTokens();
   if (!accessToken && !offlineNow) return login();
-  return { loginAtivo: true, email: store.get("auth_email", "") };
+  return { loggedIn: true, email: store.get("auth_email", "") };
 }
 
 // Aviso de offline

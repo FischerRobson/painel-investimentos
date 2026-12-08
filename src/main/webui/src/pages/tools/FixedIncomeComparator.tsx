@@ -54,7 +54,7 @@ export function FixedIncomeComparator() {
   const amount = compareConfig.valor ?? 0, years = compareConfig.anos ?? 0;
   const scenario = thermometerScenario(t, years, compareConfig.modo);
   const today = todayIso();
-  const aliveOnes = rf.titulos.filter(x => x.venc && x.venc > today);
+  const aliveOnes = rf.bonds.filter(x => x.venc && x.venc > today);
 
   const products = compareConfig.produtos.map(p => {
     const tp = FIXED_INCOME_KINDS[p.tipo] || FIXED_INCOME_KINDS["CDB"];
@@ -71,7 +71,7 @@ export function FixedIncomeComparator() {
 
   const changeProduct = (id: number, m: Partial<Product>) => setCompareConfig(c => ({ ...c, produtos: c.produtos.map(p => p.id === id ? { ...p, ...m } : p) }));
   const compareMine = () => {
-    const item = rf.titulos.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
+    const item = rf.bonds.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
     if (!item || !item.venc) return;
     const cdiSeries = (t?.cdi || []).map(([date, value]) => [date, value] as [string, number]);
     const monthlyIpca = (t?.ipca || []).map(([date, value]) => ({ date, value }));

@@ -28,7 +28,7 @@ export function Layout({ session }: { session: Session }) {
           <AssetCachePanel />
           <SaveStatus />
           <AppVersion />
-          {session.loginAtivo && !DEMO && ( // ao mostrar para alguém, o e-mail não aparece
+          {session.loggedIn && !DEMO && ( // ao mostrar para alguém, o e-mail não aparece
             <div className="status">
               <span>{session.email}</span> · <a href="#" onClick={e => { e.preventDefault(); logout(); }}>Sair</a>
             </div>

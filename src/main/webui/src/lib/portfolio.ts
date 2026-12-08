@@ -82,7 +82,7 @@ export const portfolioStore = {
     change({ doc: fn(state.doc) });
     clearTimeout(timer); timer = undefined;
     clearTimeout(okTimer);
-    change({ saveState: { status: "pendente" } });
+    change({ saveState: { status: "pending" } });
     timer = setTimeout(enqueue, DEBOUNCE_MS);
   },
 
@@ -141,7 +141,7 @@ async function persist(): Promise<void> {
   try {
     const r = await apiFetch("/api/carteira", { method: "PUT", headers, body: JSON.stringify(state.doc) });
     if (r.status === 412) {
-      change({ saveState: { status: "erro", msg: "conflito" } });
+      change({ saveState: { status: "error", msg: "conflito" } });
       sideEffects.onConflict();
       return;
     }
@@ -150,7 +150,7 @@ async function persist(): Promise<void> {
     change({ saveState: { status: "ok" } });
     okTimer = setTimeout(() => { if (state.saveState.status === "ok") change({ saveState: { status: "" } }); }, 2500);
   } catch (e) {
-    change({ saveState: { status: "erro", msg: e instanceof Error ? e.message : String(e) } });
+    change({ saveState: { status: "error", msg: e instanceof Error ? e.message : String(e) } });
   }
 }
 

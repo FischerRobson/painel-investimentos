@@ -35,7 +35,7 @@ function averages(months: MonthSummaryData[], settings: Budget["settings"]) {
 
 export function GoalPlanner() {
   const budget = useQuery({ queryKey: ["planejador-orcamento"], queryFn: loadBudget, retry: false });
-  const { atuais: cur } = useFixedIncome();
+  const { current: cur } = useFixedIncome();
   const [plannerConfig, setPlannerConfig] = usePreference<Config>("planejador", {});
   // "Atualizar orçamento" volta para o carregando
   if (budget.isPending || budget.isFetching) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando o seu orçamento…" />;

@@ -38,12 +38,12 @@ export function useComposition() {
   const belongings = useBelongingPrices();
 
   const composition: Composition | null = doc ? buildComposition({
-    doc, assets, crypto: crypto.prices ?? {}, fx: exchange.data, rates: rf.rates, today: todayIso(), belongingValue: belongings.valor,
+    doc, assets, crypto: crypto.prices ?? {}, fx: exchange.data, rates: rf.rates, today: todayIso(), belongingValue: belongings.valueOf,
   }) : null;
   // Tudo o que entra no valor da carteira já chegou (ou falhou): só então os gráficos buscam os históricos
   const readyOne = !(tickers.length && (!requestedList.length || payload.isPending)) && !crypto.loading
-    && !(rf.titulos.length && !rf.rates && !rf.ratesErr) && !(needsFx && exchange.isPending);
+    && !(rf.bonds.length && !rf.rates && !rf.ratesErr) && !(needsFx && exchange.isPending);
 
   // itens: as cotações de 1 mês já buscadas, que os gráficos de 30 dias reaproveitam sem gastar a brapi de novo
-  return { carteira: portfolio, doc, composicao: composition, pronta: readyOne, erroCripto: cryptoError, rf, itens: payload.data?.items ?? [] };
+  return { portfolio, doc, composition, ready: readyOne, cryptoError, rf, items: payload.data?.items ?? [] };
 }

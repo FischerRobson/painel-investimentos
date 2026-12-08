@@ -37,7 +37,7 @@ describe("calcularSaude", () => {
     expect(s.reserve.liquid).toBeGreaterThan(6000);
     expect(s.reserve.current!).toBeGreaterThan(3);
     expect(s.signals.some(x => x.asset === "FRACO3")).toBe(true);
-    expect(s.signals.some(x => x.asset === "FORTE3" && x.severity === "alta")).toBe(false);
+    expect(s.signals.some(x => x.asset === "FORTE3" && x.severity === "high")).toBe(false);
     expect(s.overall).not.toBeNull();
     expect(s.record.ativos.FORTE3).toBe(strong.score);
   });

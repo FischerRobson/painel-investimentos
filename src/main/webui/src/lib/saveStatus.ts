@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type SaveState = { status: "" | "pendente" | "ok" | "erro"; msg?: string };
+export type SaveState = { status: "" | "pending" | "ok" | "error"; msg?: string };
 
 let current: SaveState = { status: "" };
 let okTimer: ReturnType<typeof setTimeout> | undefined;
@@ -27,11 +27,11 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushPendingWrites(); });
   window.addEventListener("beforeunload", e => {
     flushPendingWrites();
-    if (current.status === "pendente") e.preventDefault();
+    if (current.status === "pending") e.preventDefault();
   });
 }
 
 export const useSaveStatus = (): SaveState => useSyncExternalStore(saveStore.subscribe, saveStore.get);
 
 export const saveText = (s: SaveState): string =>
-  ({ pendente: "Salvando…", ok: "Salvo ✓", erro: "Erro ao salvar: " + (s.msg ?? ""), "": "" })[s.status];
+  ({ pending: "Salvando…", ok: "Salvo ✓", error: "Erro ao salvar: " + (s.msg ?? ""), "": "" })[s.status];

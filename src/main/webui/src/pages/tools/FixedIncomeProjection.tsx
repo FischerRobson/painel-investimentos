@@ -21,9 +21,9 @@ export const fixedIncomeRate = (e: { idx: string; taxa: number }) =>
 export function FixedIncomeProjection() {
   const rf = useFixedIncome();
   const [projectionConfig, setProjectionConfig] = usePortfolioPreference<Config>("projecao", { reinvest: true });
-  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
+  if (rf.portfolioError) return <PortfolioError message={rf.portfolioError} />;
   if (!projectionConfig) return null;
-  const fixedIncomeWeight = rf.titulos;
+  const fixedIncomeWeight = rf.bonds;
   if (!fixedIncomeWeight.length) return (
     <div className="panel"><h2>Projeção da renda fixa</h2>
       <div className="hint" style={{ marginTop: 8 }}>Você ainda não cadastrou títulos de renda fixa. Cadastre na página <Link to="/carteira">Carteira</Link> (aba "Renda fixa") para ver a projeção deles.</div></div>
@@ -35,7 +35,7 @@ export function FixedIncomeProjection() {
   );
   return <>
     {rf.ratesErr && <ErrorPanel>{rf.ratesErr}</ErrorPanel>}
-    <ProjectionPanel fixedIncomeWeight={fixedIncomeWeight} rates={rf.rates} currentRates={rf.atuais!} config={projectionConfig} setConfig={setProjectionConfig} />
+    <ProjectionPanel fixedIncomeWeight={fixedIncomeWeight} rates={rf.rates} currentRates={rf.current!} config={projectionConfig} setConfig={setProjectionConfig} />
   </>;
 }
 

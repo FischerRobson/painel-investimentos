@@ -31,5 +31,5 @@ export function useComparison(c: Composition, range: string, asset: boolean, rea
     catch { return { d: null, error: ERROR }; }
     // c muda junto com pesos; a conta só refaz quando os pesos ou os dados mudam
   }, [q.data, q.isError, weights]);
-  return { ...calc, carregando: asset && !calc.d && !calc.error, versao: `${range}|${q.dataUpdatedAt}|${weights}` };
+  return { ...calc, loading: asset && !calc.d && !calc.error, version: `${range}|${q.dataUpdatedAt}|${weights}` };
 }

@@ -251,11 +251,11 @@ export const api = {
 
 async function put(url: string, body: unknown, etag: string | null, newEtag: (e: string | null) => void, who: string,
   handleError?: (msg: string) => void): Promise<boolean> {
-  saveStore.set({ status: "pendente" });
+  saveStore.set({ status: "pending" });
   try {
     const r = await apiFetch(url, { method: "PUT", headers: { "Content-Type": "application/json", ...conditionalHeaders(etag) }, body: JSON.stringify(body) });
     if (r.status === 412) {
-      saveStore.set({ status: "erro", msg: "conflito" });
+      saveStore.set({ status: "error", msg: "conflito" });
       sideEffects.conflito(who);
       return false;
     }
@@ -265,7 +265,7 @@ async function put(url: string, body: unknown, etag: string | null, newEtag: (e:
     return true;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    saveStore.set({ status: "erro", msg });
+    saveStore.set({ status: "error", msg });
     handleError?.(msg);
     return false;
   }
@@ -278,7 +278,7 @@ let queue: Promise<unknown> = Promise.resolve();
 export const monthWriter = {
   agendar(month: string, d: Month): void {
     clearTimeout(timer);
-    saveStore.set({ status: "pendente" });
+    saveStore.set({ status: "pending" });
     pending = { month, body: JSON.stringify(d) };
     timer = setTimeout(() => void monthWriter.descarregar(), 400);
   },

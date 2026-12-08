@@ -26,10 +26,10 @@ const STORED_KEY: Record<keyof HousingConfig, keyof Config> = {
 export function RentVsBuy() {
   const rf = useFixedIncome();
   const [saved, setCfg] = usePortfolioPreference<Config>("moradia", {});
-  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
+  if (rf.portfolioError) return <PortfolioError message={rf.portfolioError} />;
   if (!saved) return null;
 
-  const ipca = rf.atuais ? +rf.atuais.ipca.toFixed(2) : 4.5;
+  const ipca = rf.current ? +rf.current.ipca.toFixed(2) : 4.5;
   const def: HousingConfig = {
     propertyValue: 500_000, downPayment: 100_000, purchaseCosts: 5, interestRate: 11.5, termMonths: 360, amortizationSystem: "sac", insurance: 100, fees: 0,
     maintenance: 1, rent: 2500, rentIncrease: ipca, appreciation: ipca, investmentReturn: +nominalFromReal(DEFAULT_REAL_RATE, ipca).toFixed(2), years: 30,

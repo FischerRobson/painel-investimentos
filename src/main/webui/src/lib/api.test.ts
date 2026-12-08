@@ -32,7 +32,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe("apiFetch", () => {
   test("sem login, chama direto e sem Authorization", async () => {
     const { api, chamadas: calls } = await load();
-    expect(await api.startSession()).toEqual({ loginAtivo: false, email: "" });
+    expect(await api.startSession()).toEqual({ loggedIn: false, email: "" });
     await api.apiFetch("/api/carteira");
     const c = calls.at(-1)!;
     expect(c.url).toBe("/api/carteira");
@@ -51,7 +51,7 @@ describe("apiFetch", () => {
 
   test("com login: renova pelo refresh token guardado e manda o Bearer", async () => {
     const { api, chamadas: calls } = await load({ auth: true, refresh: "rt1" });
-    expect((await api.startSession()).loginAtivo).toBe(true);
+    expect((await api.startSession()).loggedIn).toBe(true);
     const token = calls.find(c => c.url.endsWith("/oauth2/token"))!;
     expect(token.body).toContain("grant_type=refresh_token");
     expect(token.body).toContain("refresh_token=rt1");

@@ -119,7 +119,7 @@ describe("custoDeVender", () => {
 describe("sinais", () => {
   it("nota baixa persistente é alta; queda de preço sozinha não gera nada", () => {
     const s = assetSignals({ ticker: "X", kind: "acao", score: 30, previousScores: [35], weight: 0.05 });
-    expect(s.find(x => x.id === "X-nota")!.severity).toBe("alta");
+    expect(s.find(x => x.id === "X-nota")!.severity).toBe("high");
     expect(assetSignals({ ticker: "Y", kind: "acao", score: 80, weight: 0.05, evaluation: null })).toEqual([]);
   });
   it("armadilhas de FII e concentração", () => {

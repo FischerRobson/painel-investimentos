@@ -16,7 +16,7 @@ const RANGES: [string, string][] = [["6mo", "6 meses"], ["1y", "1 ano"], ["5y", 
 const SERIES: [SeriesKey, string, string, boolean?][] = [["carteira", "Sua carteira", "--s1"], ["CDI", "CDI", "--s2", true], ["IBOV", "Ibovespa", "--s3"], ["IFIX", "IFIX", "--s4"]];
 
 export function PortfolioVsMarket() {
-  const { carteira: portfolio, composicao: composition, pronta: readyOne } = useComposition();
+  const { portfolio, composition, ready: readyOne } = useComposition();
   if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   if (!composition) return <PanelSkeleton tiles={4} chart text="Carregando sua carteira…" />;
   return <PortfolioVsMarketPanel composition={composition} ready={readyOne} />;
@@ -24,7 +24,7 @@ export function PortfolioVsMarket() {
 
 function PortfolioVsMarketPanel({ composition: c, ready: readyOne }: { composition: Composition; ready: boolean }) {
   const [range, setRange] = useStoredState("cmpRange", "1y");
-  const { d, error, carregando: loading, versao: version } = useComparison(c, range, readyOne && !c.isEmpty);
+  const { d, error, loading, version } = useComparison(c, range, readyOne && !c.isEmpty);
 
   const pctCdi = d && d.ret.CDI != null && d.ret.CDI > 0 && d.ret.carteira != null ? d.ret.carteira / d.ret.CDI * 100 : null;
   const withData = d ? SERIES.filter(([k]) => d.series[k].length) : [];

@@ -50,5 +50,5 @@ export function useBelongingPrices() {
 
   const amount = (b: Belonging): number | null => prices[b.id]?.price ?? b.last?.price ?? null;
   const keep = (id: string, p: FipePrice) => setPrices(current => ({ ...current, [id]: p }));
-  return { valor: amount, erro: error, guardar: keep };
+  return { valueOf: amount, error, keep };
 }

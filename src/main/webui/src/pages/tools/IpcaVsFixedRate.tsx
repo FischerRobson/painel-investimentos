@@ -13,7 +13,7 @@ import { todayIso } from "../../lib/todayIso";
 type Config = { valor?: number; anos?: number; pre?: number; real?: number; ipca?: number };
 
 export function IpcaVsFixedRate() {
-  const { atuais: cur } = useFixedIncome();
+  const { current: cur } = useFixedIncome();
   const treasury = useTreasury().data;
   const [ipcaConfig, setIpcaConfig] = usePreference<Config>("ipcaPre", {});
   const cfg = { valor: 10000, anos: 5, pre: 12, real: 6.5, ...ipcaConfig } as Required<Config>;

@@ -171,7 +171,7 @@ export function costToSell(assetClass: AssetClass | undefined, cost: number, amo
   return { tax: taxAmount, exempt: false, loss: false, net: amount - taxAmount };
 }
 
-export type Severity = "alta" | "media" | "info";
+export type Severity = "high" | "medium" | "info";
 export type Signal = { id: string; asset?: string; severity: Severity; title: string; detail: string };
 const pct1 = (v: number) => (v * 100).toFixed(1).replace(".", ",") + "%";
 const num2 = (v: number) => v.toFixed(2).replace(".", ",");
@@ -186,26 +186,26 @@ export function assetSignals(e: SignalInput): Signal[] {
   const add = (id: string, severity: Severity, title: string, detail: string) => s.push({ id: `${t}-${id}`, asset: t, severity, title, detail });
   if (e.score != null && e.score < 40) {
     const persistent = (e.previousScores ?? []).slice(0, 2).some(n => n < 50);
-    add("nota", persistent ? "alta" : "media", `Nota baixa (${e.score} de 100)${persistent ? ", sem melhora nos últimos meses" : ""}`,
+    add("nota", persistent ? "high" : "medium", `Nota baixa (${e.score} de 100)${persistent ? ", sem melhora nos últimos meses" : ""}`,
       "Os fundamentos do Analisador estão fracos. Veja quais critérios puxam a nota para baixo antes de decidir; vender só faz sentido se a tese de compra não vale mais.");
   }
   if (e.score != null && e.previousScores?.length && e.previousScores[0] - e.score >= 15) {
     add("queda-nota", "info", `Nota caiu de ${e.previousScores[0]} para ${e.score} desde o mês passado`, "Os indicadores mudaram. Confira o último balanço ou relatório gerencial.");
   }
   if (e.kind === "fii") {
-    if ((f.dy ?? 0) > 0.14) add("dy", "media", `Dividend yield muito alto (${pct1(f.dy!)})`, "Pode ser calote nos recebíveis, venda de imóveis ou pagamento extraordinário: desconfie do “bom demais para ser verdade”.");
-    if ((f.ffoYield ?? 0) > 0 && (f.dy ?? 0) > 0 && f.ffoYield! < f.dy!) add("ffo", "media", "O dividendo passa do FFO", "O fundo distribui mais do que gera de caixa recorrente; isso não se sustenta no longo prazo.");
-    if ((f.pvp ?? 0) > 0 && f.pvp! < 0.5) add("pvp", "media", `P/VP muito baixo (${num2(f.pvp!)})`, "Quando algo que vale R$ 1,00 sai por menos de R$ 0,50, o mercado costuma ver um problema (vacância, inadimplência, imóvel obsoleto).");
+    if ((f.dy ?? 0) > 0.14) add("dy", "medium", `Dividend yield muito alto (${pct1(f.dy!)})`, "Pode ser calote nos recebíveis, venda de imóveis ou pagamento extraordinário: desconfie do “bom demais para ser verdade”.");
+    if ((f.ffoYield ?? 0) > 0 && (f.dy ?? 0) > 0 && f.ffoYield! < f.dy!) add("ffo", "medium", "O dividendo passa do FFO", "O fundo distribui mais do que gera de caixa recorrente; isso não se sustenta no longo prazo.");
+    if ((f.pvp ?? 0) > 0 && f.pvp! < 0.5) add("pvp", "medium", `P/VP muito baixo (${num2(f.pvp!)})`, "Quando algo que vale R$ 1,00 sai por menos de R$ 0,50, o mercado costuma ver um problema (vacância, inadimplência, imóvel obsoleto).");
     if ((f.pvp ?? 0) > 1.3) add("pvp-alto", "info", `Negocia ${Math.round((f.pvp! - 1) * 100)}% acima do patrimônio (P/VP ${num2(f.pvp!)})`, "Pagar bem acima do valor patrimonial tira a margem de segurança; aportes novos ficam melhores em fundos mais perto de 1,0.");
   }
   if (e.kind === "acao" && e.price && (f.pl ?? 0) > 0 && (f.pvp ?? 0) > 0) {
     const g = grahamPrice(e.price, f.pl!, f.pvp!);
     if (g && g.upside <= -0.3 && (e.score ?? 100) < 70) add("graham", "info", `Preço ${Math.round(-g.upside * 100)}% acima do justo de Graham`, `Justo de Graham: R$ ${num2(g.fairPrice)}. Graham é conservador, então vale só como referência, junto da nota.`);
   }
-  if (e.weight > ASSET_LIMIT && e.kind !== "outro") add("peso", "media", `Pesa ${pct1(e.weight)} da carteira (limite: ${pct1(ASSET_LIMIT)})`, "Concentração em um ativo só: os próximos aportes devem ir para outros, e reduzir só se o peso continuar alto.");
+  if (e.weight > ASSET_LIMIT && e.kind !== "outro") add("peso", "medium", `Pesa ${pct1(e.weight)} da carteira (limite: ${pct1(ASSET_LIMIT)})`, "Concentração em um ativo só: os próximos aportes devem ir para outros, e reduzir só se o peso continuar alto.");
   const av = e.evaluation;
   if (av?.verdict === "abaixo" && av.spread != null) {
-    add("cdi", (e.score ?? 100) < 50 ? "alta" : "media", `Rendeu ${num2(-av.spread)} p.p. ao ano abaixo do CDI líquido`,
+    add("cdi", (e.score ?? 100) < 50 ? "high" : "medium", `Rendeu ${num2(-av.spread)} p.p. ao ano abaixo do CDI líquido`,
       `Retorno de ${num2(av.annual ?? 0)}% a.a. contra ${num2(av.annualCdi ?? 0)}% do CDI após IR, em ${Math.round(av.days / 30)} meses. Se não há tese de longo prazo que explique, a renda fixa rendeu mais.`);
   }
   return s;
@@ -225,7 +225,7 @@ export function fixedIncomeSignals(t: FixedIncomeHolding, rates: BcbRates, today
     const r = currentRates(rates);
     const end = projectOne(t, t.venc, { cdi: r.cdi, ipca: r.ipca, reinvest: false }, rates, today).net - t.aplicado;
     const until = netToday - t.aplicado;
-    if (end > 0 && until / end >= 0.8) s.push({ id: id("80"), asset: t.nome, severity: "media", title: `Já entregou ${Math.round(until / end * 100)}% do ganho previsto até o vencimento`,
+    if (end > 0 && until / end >= 0.8) s.push({ id: id("80"), asset: t.nome, severity: "medium", title: `Já entregou ${Math.round(until / end * 100)}% do ganho previsto até o vencimento`,
       detail: "Regra de 80–90%: com pouco ganho restante, vale comparar com um título novo. Vender antes do vencimento marca a mercado (confira na ferramenta de Marcação)." });
   }
   return s;

@@ -17,12 +17,12 @@ export function CompoundSimulator() {
   const hist = useHistory();
   const [simulatorConfig, setSimulatorConfig] = usePortfolioPreference<Config>("simulador", SIM_DEFAULT);
   const [proj] = usePortfolioPreference<{ cdi?: number | null }>("projecao", {});
-  if (rf.erroCarteira) return <PortfolioError message={rf.erroCarteira} />;
+  if (rf.portfolioError) return <PortfolioError message={rf.portfolioError} />;
   if (!simulatorConfig || !hist.data && !hist.isError) return null;
 
   const histW = hist.data ?? {};
   const lastSnap = Object.keys(histW).sort().pop();
-  const cur = rf.atuais;
+  const cur = rf.current;
   // rentabilidade padrão = o CDI que a projeção da renda fixa usa (o projetado, se o usuário mudou lá; senão o atual)
   const cdiProjection = cur ? proj?.cdi ?? +cur.cdi.toFixed(2) : null;
   const def = { inicial: lastSnap ? Math.round(histW[lastSnap].i) : 0, taxa: cdiProjection != null ? +cdiProjection.toFixed(2) : 12, inflacao: cur ? +cur.ipca.toFixed(2) : 4.5 };

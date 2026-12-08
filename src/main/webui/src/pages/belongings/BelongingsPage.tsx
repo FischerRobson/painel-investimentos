@@ -32,7 +32,7 @@ export function BelongingsPage() {
   usePageTitle("Bens");
   const portfolio = usePortfolio();
   const belongings = portfolio.doc?.bens ?? [];
-  const { valor: amount, erro: belongingsError, guardar: keep } = useBelongingPrices();
+  const { valueOf: amount, error: belongingsError, keep } = useBelongingPrices();
 
   if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   const total = belongings.reduce((a, b) => a + (amount(b) || 0), 0);
