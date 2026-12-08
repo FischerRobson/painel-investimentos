@@ -1,5 +1,5 @@
-// Importação de extrato (BTG: XLSX, XLS ou PDF) ou fatura do cartão (BTG ou Nubank, PDF): o servidor lê o arquivo
-// (/api/budget/import/preview), o usuário revisa os itens e só então grava (/api/budget/import/commit).
+// Statement import (BTG: XLSX, XLS or PDF) or card bill (BTG or Nubank, PDF): the server reads the file
+// (/api/budget/import/preview), the user reviews the items and only then saves (/api/budget/import/commit).
 import { useRef } from "react";
 import { money } from "../../lib/format";
 import { isoBR } from "../../lib/marketData";
@@ -24,7 +24,7 @@ type Preview = { source: string; billingMonth?: string; items: ImportedItem[] };
 export type ImportState = { fileName: string; busy?: boolean; err?: string | null; preview?: Preview; items?: ImportedItem[]; includeFuture?: boolean };
 type Result = { imported: number; skipped: number; months: string[] };
 
-// Manda o arquivo para o servidor ler; true quando há uma prévia para revisar
+// Sends the file for the server to read; true when there is a preview to review
 async function read(file: File, set: (e: ImportState) => void): Promise<boolean> {
   if (file.size > MAX_BYTES) { set({ fileName: file.name, err: "O arquivo passa de 5 MB." }); return false; }
   set({ fileName: file.name, busy: true });

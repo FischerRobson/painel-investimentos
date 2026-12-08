@@ -1,4 +1,4 @@
-// A lista fica salva na carteira (preferencias.listaPainel) e na URL (#BBDC4,KNRI11).
+// The list is saved in the portfolio (preferencias.listaPainel) and in the URL (#BBDC4,KNRI11).
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ChartConfiguration } from "chart.js";
@@ -46,8 +46,8 @@ const listOf = (doc: { preferencias?: Record<string, unknown> } | null) => {
 export function AssetsPage() {
   usePageTitle("Ativos");
   const portfolio = usePortfolio();
-  const [text, setText] = useState<string | null>(null); // o que está no campo
-  const [list, setList] = useState<string | null>(null);  // a lista carregada
+  const [text, setText] = useState<string | null>(null);
+  const [list, setList] = useState<string | null>(null);
   const [range, setRange] = useStoredState("range", "1y");
 
   const load = (l: string, r = range) => {
@@ -58,9 +58,9 @@ export function AssetsPage() {
       portfolioStore.update(d => ({ ...d, preferencias: { ...(d.preferencias ?? {}), listaPainel: l } }));
     }
     history.replaceState(null, "", "#" + encodeURIComponent(l.replace(/\s+/g, "")));
-    if (l === list && r === range) void q.refetch(); // mesmo pedido: busca de novo
+    if (l === list && r === range) void q.refetch(); // same request: fetch again
   };
-  // Primeira lista: a da URL (fora da demonstração) ou a salva na carteira
+  // First list: the URL's (outside demo mode) or the one saved in the portfolio
   useEffect(() => {
     if (!portfolio.doc || text !== null) return;
     const initial = (!DEMO && decodeURIComponent(location.hash.slice(1)).replace(/,/g, ", ")) || listOf(portfolio.doc);
@@ -184,7 +184,7 @@ const COLS: Column[] = [
   { k: "volume", l: "Volume", f: it => big(it.volume) },
 ];
 
-// Tabela ordenável (clique no cabeçalho; de novo inverte). Texto começa de A a Z; números, do maior para o menor.
+// Sortable table (click a header; again to reverse). Text starts A to Z; numbers start with the largest.
 function AssetSummaryTable({ ok }: { ok: Row[] }) {
   const [sortKey, setSortKey] = useState<string | null>(null), [sortAsc, setSortAsc] = useState(false);
   const rows = [...ok];
@@ -278,7 +278,7 @@ function AssetCard({ item: it, onRemove }: { item: Row; onRemove: () => void }) 
       {dividendList.length > 0 && (
         <details className="divs" onToggle={e => { if (e.currentTarget.open) setDividendsOpen(true); }}>
           <summary>Proventos (últimos 2 anos · {dividendList.length} pagamentos)</summary>
-          {/* o gráfico só é criado na primeira vez que abre */}
+          {/* the chart is only created the first time it opens */}
           <div className="divbox">{dividendsOpen && <ChartCanvas deps={[it.symbol, dividendList.length]} config={() => dividendsChartConfig(dividendList, c, it.currency)} />}</div>
         </details>
       )}

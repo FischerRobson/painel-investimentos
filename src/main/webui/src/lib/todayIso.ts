@@ -1,2 +1,2 @@
-// AAAA-MM-DD no fuso local
+// YYYY-MM-DD in local time
 export const todayIso = (): string => new Date().toLocaleDateString("sv-SE");

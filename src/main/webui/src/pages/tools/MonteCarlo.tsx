@@ -36,7 +36,7 @@ export function MonteCarlo() {
     realInterest: { today: c.realHoje, average: c.realMedia, deviation: c.realDesvio, persistence: c.realPersist },
   };
   const key = JSON.stringify(input);
-  // só refaz os sorteios quando uma premissa muda
+  // only redraw when an assumption changes
   const r = useMemo(() => monteCarlo(input), [key]);
   if (rf.portfolioError) return <PortfolioError message={rf.portfolioError} />;
   if (!saved) return null;

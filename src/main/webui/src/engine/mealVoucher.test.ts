@@ -1,4 +1,3 @@
-// VR como conta: saldo, extrato, resumo mensal, crédito pendente e ritmo do mês
 import { describe, expect, test } from "vitest";
 import { adjustmentForBalance, pendingCredit, statement, nextCredit, monthlySummary, monthPace, balance, type VoucherAccountData, type VoucherMovement } from "./mealVoucher";
 
@@ -34,7 +33,7 @@ describe("VR", () => {
   test("crédito pendente: o dia já passou e o crédito do mês não foi lançado", () => {
     expect(pendingCredit(account, ms, "2026-11-23")).toBeNull();
     expect(pendingCredit(account, ms, "2026-12-02")).toBe("2026-12-01");
-    expect(pendingCredit({ ...account, diaCredito: 31 }, [], "2027-02-28")).toBe("2027-02-28"); // mês mais curto
+    expect(pendingCredit({ ...account, diaCredito: 31 }, [], "2027-02-28")).toBe("2027-02-28"); // shorter month
     expect(nextCredit(account, "2026-11-23")).toBe("2026-12-01");
   });
 

@@ -1,4 +1,4 @@
-// Só os módulos usados do Chart.js são registrados, para o bundle ficar menor.
+// Only the Chart.js modules in use are registered, to keep the bundle small.
 import {
   ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutController, Filler, LinearScale, LineController, LineElement,
   PointElement, RadarController, RadialLinearScale, Tooltip, type ChartConfiguration, type Plugin, type ScriptableContext, type TooltipModel,
@@ -8,7 +8,7 @@ import { brl } from "./format";
 Chart.register(LineController, LineElement, PointElement, BarController, BarElement, DoughnutController, ArcElement, RadarController,
   RadialLinearScale, LinearScale, CategoryScale, Filler, Tooltip);
 
-// Cor de um token CSS (--s1, --grid...), lida na hora: muda com o tema claro/escuro
+// A CSS token's color (--s1, --grid...), read on demand so it follows the light/dark theme
 export const css = (v: string): string => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 export const color = (i: number): string => css(`--s${(i % 8) + 1}`);
 
@@ -46,10 +46,10 @@ export type LineSeries = {
 export type LineOptions = {
   fmtY?: (v: number) => string; fmtTip?: (v: number) => string; fill?: boolean; height?: number;
   tipFooter?: ((i: number) => string) | null;
-  onClick?: (i: number) => void; // índice do ponto mais perto do clique (no eixo x)
+  onClick?: (i: number) => void; // index of the point closest to the click (on the x axis)
 };
 
-// Gráfico de linha simples (1 ou mais séries), com crosshair. null quando não há pontos.
+// Simple line chart (one or more series) with a crosshair. null when there are no points.
 export function lineChartConfig(canvas: HTMLCanvasElement, datasets: LineSeries[],
   { fmtY = v => brl(v), fmtTip: formatTooltip = v => brl(v), fill = true, height = 150, tipFooter: tooltipFooter = null, onClick: handleClick }: LineOptions = {}): ChartConfiguration<"line"> | null {
   const all = datasets.flatMap(d => d.data);
@@ -116,8 +116,8 @@ export function barsConfig(labels: string[], values: number[], fmt: (v: number) 
   };
 }
 
-// Rosca da divisão da carteira. O tooltip do Chart.js fica desligado: aoPassar recebe a fatia e a posição na tela
-// (ou null ao sair), e a página desenha o detalhe dela.
+// Portfolio doughnut. The Chart.js tooltip is off: handleHover gets the slice and its screen position (or null on leave)
+// and the page draws the details.
 export function donutChartConfig(names: string[], values: number[], colors: string[],
   handleHover: (slice: { i: number; x: number; y: number } | null) => void): ChartConfiguration<"doughnut"> {
   return {

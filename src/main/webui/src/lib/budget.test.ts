@@ -1,4 +1,3 @@
-// Contas do orçamento: totais, renda de referência, meta × realizado, filtros e regras de descrição.
 import { describe, expect, test } from "vitest";
 import {
   DEFAULT_FILTER, applyRule, spendingAlerts, committedThisMonth, ruleDate, isRecurring, filterEntries, isFilterActive, generateForMonth, recurringId, shortMonth,
@@ -42,7 +41,7 @@ describe("orçamento", () => {
   });
 
   test("filtros: área esconde entradas; busca sem acento; ordem por valor", () => {
-    expect(filterEntries(month, DEFAULT_FILTER).map(x => x.id)).toEqual(["e2", "e3", "i1", "e1"]); // data desc, empate por descrição
+    expect(filterEntries(month, DEFAULT_FILTER).map(x => x.id)).toEqual(["e2", "e3", "i1", "e1"]); // date desc, ties by description
     expect(filterEntries(month, { ...DEFAULT_FILTER, area: "education" }).map(x => x.id)).toEqual(["e3"]);
     expect(filterEntries(month, { ...DEFAULT_FILTER, q: "INGLES" }).map(x => x.id)).toEqual(["e3"]);
     expect(filterEntries(month, { ...DEFAULT_FILTER, sort: "amount-asc", kind: "expense" }).map(x => x.id)).toEqual(["e2", "e3", "e1"]);
@@ -86,7 +85,7 @@ describe("lançamentos recorrentes", () => {
     expect(r.month.expenses).toEqual([{ id: "rec-alug-2026-11", date: "2026-11-05", description: "Aluguel", amount: 2400, method: "bill", area: "fixedCosts" }]);
     expect(r.month.incomes[0]).toMatchObject({ id: "rec-sal-2026-11", date: "2026-11-30", amount: 9800 });
     expect(r.rules.sort()).toEqual(["alug", "sal"]);
-    // de novo, com o que já foi gerado: nada muda
+    // again, with what was already generated: nothing changes
     const again = generateForMonth("2026-11", r.month, doc([rent, salary], { "2026-11": r.rules }), "2026-11-23");
     expect(again.created).toBe(0);
     expect(again.month).toBe(r.month);
@@ -100,13 +99,13 @@ describe("lançamentos recorrentes", () => {
     const r = generateForMonth("2026-11", alreadyExists, doc([rent]), "2026-11-23");
     expect(r.created).toBe(0);
     expect(r.rules).toEqual(["alug"]);
-    expect(r.month.expenses[0].amount).toBe(2500); // não sobrescreve o valor que o usuário ajustou
+    expect(r.month.expenses[0].amount).toBe(2500); // does not overwrite the amount the user adjusted
   });
 
   test("mês futuro não é criado (é só previsto); meses antes do começo da regra também não", () => {
     expect(generateForMonth("2026-12", empty, doc([rent]), "2026-11-23").created).toBe(0);
     expect(generateForMonth("2026-08", empty, doc([rent]), "2026-11-23").created).toBe(0);
-    expect(generateForMonth("2026-10", empty, doc([rent]), "2026-11-23").created).toBe(1); // mês passado ainda não aberto
+    expect(generateForMonth("2026-10", empty, doc([rent]), "2026-11-23").created).toBe(1); // last month, not opened yet
   });
 
   test("previsão dos próximos meses: parcelas, recorrentes lançados e previstos, sem contar duas vezes", () => {
@@ -121,7 +120,7 @@ describe("lançamentos recorrentes", () => {
     };
     expect(projectRecurring(d, "2026-12", month)).toEqual({ inflows: 9800, outflows: 2400 });
     expect(committedThisMonth("2026-12", month, d)).toMatchObject({ installments: 608.9, installmentCount: 2, recurring: 2400, others: 100, total: 3108.9, inflows: 9800 });
-    // o aluguel já lançado no mês não entra de novo como previsto
+    // the rent already entered this month does not come back as projected
     const withRent: Month = { ...month, expenses: [...month.expenses, { id: "rec-alug-2026-12", date: "2026-12-05", description: "Aluguel", amount: 2400, area: "fixedCosts" }] };
     expect(committedThisMonth("2026-12", withRent, d)).toMatchObject({ recurring: 2400, total: 3108.9 });
   });
@@ -137,7 +136,7 @@ describe("avisos de gasto", () => {
   };
 
   test("passou da meta, já usou 80% e ritmo acima da meta, do mais grave para o menos", () => {
-    const { areas, ref } = areasWith({ comfort: 1200, pleasures: 850, education: 390 }); // metas: 1000, 1000 e 500
+    const { areas, ref } = areasWith({ comfort: 1200, pleasures: 850, education: 390 }); // targets: 1000, 1000 and 500
     const warnings = spendingAlerts(areas, ref, "2026-11-23", "2026-11");
     expect(warnings.map(a => [a.area, a.level])).toEqual([["comfort", "estourou"], ["pleasures", "quase"], ["education", "ritmo"]]);
     expect(warnings[0].text).toContain("R$ 200,00 acima");
@@ -147,11 +146,11 @@ describe("avisos de gasto", () => {
   });
 
   test("custos fixos não geram aviso de ritmo, mas estourar vale; só no mês atual e com renda", () => {
-    const { areas, ref } = areasWith({ fixedCosts: 2500 }); // metade da meta no dia 10: ritmo seria alto, mas é custo fixo
+    const { areas, ref } = areasWith({ fixedCosts: 2500 }); // half the target on day 10: the pace would be high, but it is a fixed cost
     expect(spendingAlerts(areas, ref, "2026-11-10", "2026-11")).toEqual([]);
     const blewBudget = areasWith({ fixedCosts: 5200 });
     expect(spendingAlerts(blewBudget.areas, blewBudget.ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "fixedCosts", level: "estourou" });
-    expect(spendingAlerts(blewBudget.areas, blewBudget.ref, "2026-12-01", "2026-11")).toEqual([]); // mês que já passou
+    expect(spendingAlerts(blewBudget.areas, blewBudget.ref, "2026-12-01", "2026-11")).toEqual([]); // a past month
     const noIncome = areasWith({});
     expect(spendingAlerts(noIncome.areas, { income: 0, source: null }, "2026-11-10", "2026-11")).toEqual([]);
   });
@@ -159,7 +158,7 @@ describe("avisos de gasto", () => {
   test("ritmo só depois do quinto dia e com gasto", () => {
     const { areas, ref } = areasWith({ pleasures: 400 });
     expect(spendingAlerts(areas, ref, "2026-11-04", "2026-11")).toEqual([]);
-    expect(spendingAlerts(areas, ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "pleasures", level: "ritmo" }); // 400 em 10 dias = 1.200 no mês
+    expect(spendingAlerts(areas, ref, "2026-11-10", "2026-11")[0]).toMatchObject({ area: "pleasures", level: "ritmo" }); // 400 in 10 days = 1,200 in the month
   });
 });
 
@@ -170,10 +169,10 @@ describe("investimentos do mês", () => {
     op({ id: "a1", data: "2026-03-20", tipo: "aplicacao", classe: "rf", ativo: "tesouro", valor: 500 }),
     op({ id: "v1", data: "2026-03-25", tipo: "venda", valor: 300 }),
     op({ id: "r1", data: "2026-03-28", tipo: "resgate", classe: "rf", ativo: "tesouro", valor: 200 }),
-    op({ id: "x1", data: "2026-03-10", tipo: "compra", valor: 999 }), // estornada abaixo
+    op({ id: "x1", data: "2026-03-10", tipo: "compra", valor: 999 }), // reversed below
     op({ id: "est", data: "2026-03-11", tipo: "estorno", estorna: "x1", valor: 0 }),
-    op({ id: "ini", data: "2026-03-01", tipo: "compra", inicial: true, valor: 5000 }), // saldo inicial: não é do mês
-    op({ id: "abr", data: "2026-04-02", tipo: "compra", valor: 700 }), // outro mês
+    op({ id: "ini", data: "2026-03-01", tipo: "compra", inicial: true, valor: 5000 }), // opening balance: not part of the month
+    op({ id: "abr", data: "2026-04-02", tipo: "compra", valor: 700 }), // another month
     op({ id: "dv", data: "2026-03-15", tipo: "desdobramento", fator: 2, valor: 0 }), // evento: não é aporte
   ];
 

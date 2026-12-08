@@ -21,8 +21,8 @@ const pendingWrites = new Set<() => void>();
 export function registerFlush(flush: () => void): void { pendingWrites.add(flush); }
 export function flushPendingWrites(): void { pendingWrites.forEach(flush => flush()); }
 
-// Fechar ou esconder a aba não pode perder o que ainda está esperando para ser gravado. O navegador não garante um pedido
-// feito durante o fechamento, então, com gravação pendente, ele também pergunta antes de sair.
+// Closing or hiding the tab must not lose what is still waiting to be saved. The browser does not guarantee a request made
+// while closing, so with a pending save it also asks before leaving.
 if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushPendingWrites(); });
   window.addEventListener("beforeunload", e => {

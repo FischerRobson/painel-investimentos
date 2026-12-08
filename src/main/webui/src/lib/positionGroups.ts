@@ -1,5 +1,5 @@
-// Posições de um dia separadas por tipo. A foto só diz "stock" para ações, FIIs e ativos do exterior: a divisão vem da classe
-// das operações, depois do tipo da cotação de hoje e, por fim, da moeda do ativo.
+// A day's positions split by type. The snapshot only says "stock" for stocks, FIIs and foreign assets: the split comes from the
+// trades' class, then today's quote type, and finally the asset's currency.
 import type { AssetClass } from "../engine";
 import type { PositionRow } from "./marketData";
 

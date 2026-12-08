@@ -1,6 +1,5 @@
-// Skeletons de carregamento: blocos cinza no formato do conteúdo, com o brilho passando (classes .sk no global.css).
-// Sk é o bloco básico; os outros montam a cara de um painel, de cards com gráfico e de uma tabela.
-// Todos ficam escondidos para leitores de tela, com um texto "Carregando…" no lugar (aria-busy no contêiner).
+// Loading skeletons: grey blocks shaped like the content, with a moving shimmer (.sk classes in global.css).
+// Hidden from screen readers; the container carries aria-busy and a "Carregando…" text instead.
 import type { CSSProperties } from "react";
 
 type Shape = "line" | "title" | "big" | "block" | "circle" | "input";
@@ -9,7 +8,7 @@ export function Skeleton({ shape = "line", w, history: h, style }: { shape?: Sha
   return <span className={`sk sk-${shape}`} style={{ width: w, height: h, ...style }} />;
 }
 
-// viewBox fixo esticado na largura (preserveAspectRatio none); a espessura da linha não estica (non-scaling-stroke).
+// Fixed viewBox stretched to the width (preserveAspectRatio none); the stroke keeps its width (non-scaling-stroke).
 const PATH = "M0 78 C40 70 60 52 100 58 S170 30 210 40 S280 62 320 34 S370 14 400 20";
 export function GhostChart({ height, compact }: { height?: number | string; compact?: boolean }) {
   return (

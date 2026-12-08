@@ -12,7 +12,7 @@ const queryClient = new QueryClient({
   },
 });
 
-// Abre sem internet com os últimos dados (public/sw.js); no npm run dev não, para não guardar o código de desenvolvimento
+// Opens offline with the last data (public/sw.js); not under npm run dev, so development code is never cached
 if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 const root = createRoot(document.getElementById("root")!);

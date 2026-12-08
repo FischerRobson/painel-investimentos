@@ -1,9 +1,9 @@
-// Alugar × Financiar. Compara o patrimônio de quem compra com o de quem aluga e investe, gastando os dois o MESMO por mês:
-// quem alugar começa investindo a entrada e os custos da compra, e em cada mês quem paga menos investe a diferença.
-// Taxas em % a.a. (efetivas); valores nominais. Não trata a correção do saldo devedor (TR ou IPCA), FGTS nem os custos de vender o imóvel.
+// Rent vs buy. Compares the wealth of a buyer with that of a renter who invests, both spending the SAME each month: the renter
+// starts by investing the down payment and purchase costs, and each month whoever pays less invests the difference.
+// Rates in % p.a. (effective); nominal values. Ignores the loan balance correction (TR or IPCA), FGTS and the cost of selling.
 import { incomeTaxRate } from "./core";
 
-// AUVP, Módulo 2: aluguel mensal abaixo de 0,5% do valor do imóvel é barato (alugar e investir a diferença costuma sair melhor)
+// AUVP, Module 2: monthly rent below 0.5% of the property value is cheap (renting and investing the difference usually wins)
 export const RENT_RULE = 0.005;
 
 export type AmortizationSystem = "sac" | "price";
@@ -14,7 +14,7 @@ const monthly = (aa: number) => Math.pow(1 + aa / 100, 1 / 12) - 1;
 export function loanTable(financed: number, annualInterest: number, months: number, amortizationSystem: AmortizationSystem): Installment[] {
   if (!(financed > 0) || !(months >= 1)) return [];
   const i = monthly(annualInterest), n = Math.round(months);
-  const fixedRate = i === 0 ? financed / n : financed * i / (1 - Math.pow(1 + i, -n)); // Price
+  const fixedRate = i === 0 ? financed / n : financed * i / (1 - Math.pow(1 + i, -n));
   let balance = financed;
   return Array.from({ length: n }, (_, k) => {
     const interest = balance * i;
@@ -24,7 +24,7 @@ export function loanTable(financed: number, annualInterest: number, months: numb
   });
 }
 
-// Custo Efetivo Total (% a.a.): a taxa que iguala o que você recebe (financiado − tarifas) ao que paga (prestação + seguros)
+// Total effective cost (% p.a.): the rate that equates what you receive (financed − fees) with what you pay (installments + insurance)
 export function cet(financed: number, fees: number, payments: number[]): number | null {
   const received = financed - fees;
   if (!(received > 0) || !payments.length) return null;
@@ -40,21 +40,20 @@ export function cet(financed: number, fees: number, payments: number[]): number 
 
 export type HousingConfig = {
   propertyValue: number; downPayment: number;
-  purchaseCosts: number;   // ITBI, escritura e registro, % do valor
-  interestRate: number; termMonths: number /* meses */; amortizationSystem: AmortizationSystem;
-  insurance: number;        // seguros (MIP e DFI) e taxa de administração, R$ por mês
-  fees: number;        // tarifas do banco pagas na contratação (avaliação etc.), R$
-  maintenance: number;     // custos que só o dono tem (obras, manutenção), % do valor do imóvel ao ano
+  purchaseCosts: number;   // transfer tax, deed and registry, % of the value
+  interestRate: number; termMonths: number ; amortizationSystem: AmortizationSystem;
+  insurance: number;        // insurance (MIP and DFI) and admin fee, R$ per month
+  fees: number;        // bank fees paid at signing (appraisal etc.), R$
+  maintenance: number;     // owner-only costs (repairs, maintenance), % of the property value per year
   rent: number; rentIncrease: number; appreciation: number;
-  investmentReturn: number;     // rendimento bruto dos investimentos, % a.a. (IR de 15% a 22,5% sobre o ganho, pela tabela da renda fixa)
-  years: number;           // horizonte da comparação
+  investmentReturn: number;     // gross investment return, % p.a. (15% to 22.5% tax on the gain, per the fixed income table)
+  years: number;           // comparison horizon
 };
 export type HousingYear = { m: number; buy: number; rentAndInvest: number; outstandingBalance: number; propertyValue: number };
 
 function iterate(c: HousingConfig, table: Installment[]) {
   const r = monthly(c.investmentReturn), months = Math.round(c.years * 12);
   const initial = c.downPayment + c.propertyValue * c.purchaseCosts / 100 + c.fees;
-  // [saldo, aportado] dos investimentos de cada um
   const inq = { balance: initial, contributed: initial }, owner = { balance: 0, contributed: 0 };
   const netValue = (x: { balance: number; contributed: number }, m: number) => x.balance - Math.max(0, x.balance - x.contributed) * incomeTaxRate(m * 30);
   const points: HousingYear[] = [{ m: 0, buy: c.propertyValue - (c.propertyValue - c.downPayment), rentAndInvest: initial, outstandingBalance: Math.max(0, c.propertyValue - c.downPayment), propertyValue: c.propertyValue }];
@@ -63,7 +62,7 @@ function iterate(c: HousingConfig, table: Installment[]) {
     const p = table[m - 1];
     const propertyBefore = c.propertyValue * Math.pow(1 + c.appreciation / 100, (m - 1) / 12);
     const ownerCost = (p ? p.payment + c.insurance : 0) + propertyBefore * c.maintenance / 100 / 12;
-    const rent = c.rent * Math.pow(1 + c.rentIncrease / 100, Math.floor((m - 1) / 12)); // reajuste anual
+    const rent = c.rent * Math.pow(1 + c.rentIncrease / 100, Math.floor((m - 1) / 12)); // yearly increase
     ownerTotal += ownerCost; rentTotal += rent;
     inq.balance *= 1 + r; owner.balance *= 1 + r;
     const diff = ownerCost - rent, who = diff > 0 ? inq : owner;
@@ -81,10 +80,10 @@ export function simulateHousing(c: HousingConfig) {
   const table = loanTable(financed, c.interestRate, c.termMonths, c.amortizationSystem);
   const sim = iterate(c, table);
   const end = sim.points[sim.points.length - 1];
-  // primeiro mês a partir do qual comprar fica na frente até o fim do horizonte
+  // first month from which buying stays ahead until the end of the horizon
   let turnover: number | null = null;
   for (let k = sim.points.length - 1; k >= 1 && sim.points[k].buy > sim.points[k].rentAndInvest; k--) turnover = sim.points[k].m;
-  // aluguel que empata no fim do horizonte: quanto maior o aluguel, pior para quem aluga
+  // rent that ties at the end of the horizon: the higher the rent, the worse for the renter
   const difference = (rent: number) => { const p = iterate({ ...c, rent }, table).points; const u = p[p.length - 1]; return u.rentAndInvest - u.buy; };
   let breakEven: number | null = null;
   if (difference(0) > 0 && difference(c.propertyValue * 0.05) < 0) {

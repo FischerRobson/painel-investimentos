@@ -1,9 +1,8 @@
-// Posição de um ativo ao longo do tempo: quantidade, valor aplicado (custo médio), saldo bruto pelo fechamento de cada
-// pregão e proventos recebidos até o dia. Usa as mesmas contas de processar() (operacoes.ts): o que a carteira mostra hoje
-// é o que a linha do último dia mostra.
+// An asset's position over time: quantity, invested amount (average cost), gross value at each session's close and dividends
+// received up to the day. Same math as processTrades (trades.ts): today's portfolio matches the last day's row.
 import { processTrades, effectiveTrades, type Trade, type Dividend } from "./trades";
 
-// Só o que tem cotação diária na B3 (o Yahoo da B3 é "TICKER.SA"): exterior e cripto ficam fora desta tela
+// Only what has a daily B3 quote (Yahoo uses "TICKER.SA"): foreign assets and crypto stay out of this page
 const B3 = ["acao", "fii", "etf", "bdr"];
 const onB3 = (o: Trade) => B3.includes(o.classe);
 
@@ -12,16 +11,16 @@ export type ClosingPrice = { data: string; fechamento: number };
 export type PositionPoint = {
   date: string;
   qty: number;
-  cost: number;             // valor aplicado: o que foi pago, pelo custo médio
-  averagePrice: number;                // preço médio
-  price: number;             // fechamento do pregão
-  balance: number;             // quantidade × fechamento
-  dividends: number;         // recebidos até o dia
-  discounted: number;        // valor aplicado − proventos recebidos
-  averagePriceWithDividends: number;    // (valor aplicado − proventos) ÷ quantidade
+  cost: number;             // what was paid, at average cost
+  averagePrice: number;
+  price: number;             // session close
+  balance: number;
+  dividends: number;
+  discounted: number;
+  averagePriceWithDividends: number;
 };
 
-// Ativos da B3 com operação: quem ainda está na carteira vem antes, depois por ordem alfabética
+// B3 assets with trades: those still held first, then alphabetical
 export function assetsWithTrades(allOnes: Trade[]): { asset: string; assetClass: string; qty: number; firstDate: string }[] {
   const ops = effectiveTrades(allOnes).filter(onB3);
   const first = new Map<string, string>();
@@ -32,7 +31,7 @@ export function assetsWithTrades(allOnes: Trade[]): { asset: string; assetClass:
     .sort((a, b) => (b.qty > 0 ? 1 : 0) - (a.qty > 0 ? 1 : 0) || a.asset.localeCompare(b.asset));
 }
 
-// Uma linha por pregão, a partir da primeira operação do ativo. Os fechamentos vêm do Yahoo (série diária).
+// One row per session from the asset's first trade. Closing prices come from Yahoo (daily series).
 export function positionSeries(allOnes: Trade[], dividends: Dividend[], closingPrices: ClosingPrice[], asset: string): PositionPoint[] {
   const ops = effectiveTrades(allOnes).filter(o => onB3(o) && o.ativo === asset);
   if (!ops.length) return [];

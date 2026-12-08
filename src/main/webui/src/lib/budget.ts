@@ -1,4 +1,4 @@
-// Cada mês é um documento (/api/budget/months/AAAA-MM) com ETag próprio; metas (/settings) e regras (/rules) também.
+// Each month is a document (/api/budget/months/YYYY-MM) with its own ETag; so are the targets (/settings) and rules (/rules).
 import { apiFetch, errorText } from "./api";
 import { registerFlush, saveStore } from "./saveStatus";
 import { effectiveTrades, tradeAmount, type Trade } from "../engine";
@@ -38,7 +38,7 @@ export function totalsOf(d: Month) {
 export type Totals = ReturnType<typeof totalsOf>;
 export const targetsTotal = (t: Partial<Record<AreaId, number>>) => AREAS.reduce((s, a) => s + (Number(t[a.id]) || 0), 0);
 
-// Renda que vale para as metas: a do mês; senão a de referência; senão a do último mês anterior com entradas
+// Income used for the targets: the month's; otherwise the reference income; otherwise the last earlier month with income
 export type Reference = { income: number; source: "month" | "setting" | "history" | null; month?: string };
 export function reference(t: Totals, targets: Targets, summary: MonthSummary[], month: string): Reference {
   if (t.income > 0) return { income: t.income, source: "month" };
@@ -73,14 +73,12 @@ export function filterEntries(d: Month, f: Filter): ListItem[] {
     : (a, b) => sign * a.date.localeCompare(b.date) || byText(a, b));
 }
 
-// Regras de descrição
-// A regra mais específica (trecho mais longo) que a descrição contém, sem diferenciar maiúsculas e acentos
+// The most specific rule (longest match) contained in the description, ignoring case and accents
 export function ruleFor(description: string, rules: Rule[]): Rule | null {
   const text = normText(description);
   return [...rules].sort((a, b) => normText(b.match).length - normText(a.match).length)
     .find(r => normText(r.match) && text.includes(normText(r.match))) || null;
 }
-// Aplica a regra aos lançamentos do mês; changed = quantos mudaram
 export function applyRule(d: Month, rule: Rule): { month: Month; changed: number } {
   let changed = 0;
   const hits = (t: string) => ruleFor(t, [rule]) !== null;
@@ -93,9 +91,8 @@ export function applyRule(d: Month, rule: Rule): { month: Month; changed: number
   return { month, changed };
 }
 
-// Lançamentos recorrentes
-// Regra: aluguel, assinaturas, salário... Cada mês aberto ganha o lançamento da regra (id "rec-{regra}-{mês}", que não duplica);
-// "gerados" guarda mês → regras já criadas, então um lançamento apagado não volta.
+// Recurring entries (rent, subscriptions, salary...): each open month gets the rule's entry (id "rec-{rule}-{month}", never
+// duplicated); "generated" maps month → rules already created, so a deleted entry does not come back.
 export type RecurringRule = {
   id: string; kind: Kind; description: string; amount: number; area?: AreaId; method?: string;
   day: number; start: string; end?: string;
@@ -105,14 +102,13 @@ export type RecurringDoc = { rules: RecurringRule[]; generated: Record<string, s
 export const recurringId = (ruleId: string, month: string) => `rec-${ruleId}-${month}`;
 export const isRecurring = (id: string) => id.startsWith("rec-");
 export const activeRule = (r: RecurringRule, month: string) => r.start <= month && (!r.end || r.end >= month);
-// Data da regra no mês (mês mais curto usa o último dia)
+// The rule's date in the month (a shorter month uses its last day)
 export function ruleDate(r: RecurringRule, month: string): string {
   const [y, m] = month.split("-").map(Number);
   return `${month}-${String(Math.min(r.day, new Date(y, m, 0).getDate())).padStart(2, "0")}`;
 }
 
-// Cria no mês os lançamentos das regras ativas que ainda não foram criados. Só vale para o mês atual e os anteriores:
-// meses futuros aparecem como "previsto" (projetarRecorrentes) e são criados quando chegarem.
+// Only the current and earlier months: future months show the entries as "previsto" (projectRecurring) and create them when they arrive.
 export function generateForMonth(month: string, payload: Month, doc: RecurringDoc, today: string): { month: Month; rules: string[]; created: number } {
   const ja = new Set(doc.generated[month] ?? []);
   if (month > today.slice(0, 7)) return { month: payload, rules: [...ja], created: 0 };
@@ -123,7 +119,7 @@ export function generateForMonth(month: string, payload: Month, doc: RecurringDo
     if (!activeRule(r, month) || ja.has(r.id)) continue;
     ja.add(r.id);
     const id = recurringId(r.id, month);
-    if (existing.has(id)) continue; // já existe (marcação perdida): só registra
+    if (existing.has(id)) continue; // already exists (lost marker): just record it
     const base = { id, date: ruleDate(r, month), description: r.description, amount: r.amount, ...(r.method ? { method: r.method } : {}) };
     if (r.kind === "income") incomes.push(base); else expenses.push({ ...base, area: r.area });
     created++;
@@ -143,7 +139,7 @@ export function projectRecurring(doc: RecurringDoc, month: string, payload: Mont
 }
 
 export type NextMonthRow = { month: string; installments: number; installmentCount: number; recurring: number; others: number; total: number; inflows: number };
-// Comprometido de um mês futuro: parcelas do cartão já lançadas, recorrentes (lançados ou previstos) e outros lançamentos
+// Committed in a future month: card installments already entered, recurring entries (entered or projected) and other entries
 export function committedThisMonth(month: string, payload: Month, doc: RecurringDoc): NextMonthRow {
   let installments = 0, installmentCount = 0, recurring = 0, others = 0;
   for (const e of payload.expenses) {
@@ -157,9 +153,8 @@ export function committedThisMonth(month: string, payload: Month, doc: Recurring
   return { month, installments, installmentCount, recurring, others, total: installments + recurring + others, inflows };
 }
 
-// Investimentos do mês
-// Compras, aplicações, vendas e resgates da carteira no mês. Não são lançamentos do orçamento (quem lança é a página
-// Operações), mas mostram para onde foi a sobra. Estornos e operações estornadas ficam de fora; o saldo inicial não é do mês.
+// Buys, investments, sales and redemptions in the month. They are not budget entries (the Trades page records them) but show
+// where the leftover went. Reversals and reversed trades are left out; the opening balance is not part of the month.
 export const INVESTMENT_TYPES: Trade["tipo"][] = ["compra", "aplicacao", "venda", "resgate"];
 export type InvestmentList = { items: Trade[]; contributions: number; redemptions: number; net: number };
 export function monthInvestments(ops: Trade[], month: string): InvestmentList {
@@ -175,8 +170,8 @@ export type Notice = { area: AreaId; level: "estourou" | "quase" | "ritmo"; text
 export const WARNING_LIMIT = 0.8;
 const money = (v: number) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// Áreas que passaram da meta, que já usaram 80% dela ou que, no ritmo do mês, vão passar. Só vale para o mês atual.
-// Custos fixos ficam fora do ritmo (aluguel e contas caem no começo do mês e distorceriam a projeção).
+// Areas over target, at 80% of it, or on pace to go over this month. Current month only.
+// Fixed costs have no pace warning (rent and bills land early in the month and would skew the projection).
 export function spendingAlerts(areas: AreaValue[], ref: Reference, today: string, month: string): Notice[] {
   if (month !== today.slice(0, 7) || !(ref.income > 0)) return [];
   const [y, m] = month.split("-").map(Number);
@@ -221,14 +216,14 @@ export const api = {
   async getTargets() { const { v, etag } = await getWithEtag<Targets>("/api/budget/settings"); targetsEtag = etag; return v; },
   async getRules() { const { v, etag } = await getWithEtag<{ rules: Rule[] }>("/api/budget/rules"); rulesEtag = etag; return v; },
   async getMonth(m: string) { const { v, etag } = await getWithEtag<Month>(`/api/budget/months/${m}`); monthEtags[m] = etag; return v; },
-  // Leitura de um mês sem guardar o ETag (próximos meses): quem edita o mês é a tela principal
+  // Reads a month without keeping its ETag (upcoming months): only the main page edits a month
   async readMonth(m: string): Promise<Month> { return (await getWithEtag<Month>(`/api/budget/months/${m}`)).v; },
   async getRecurring(): Promise<RecurringDoc> {
     const { v, etag } = await getWithEtag<Partial<RecurringDoc>>("/api/budget/recurring");
     recurringEtag = etag;
     return { rules: v.rules ?? [], generated: v.generated ?? {} };
   },
-  // Grava as regras e o que já foi gerado; null se deu certo, ou a mensagem do erro
+  // Saves the rules and what was generated; null on success, or the error message
   async saveRecurring(doc: RecurringDoc): Promise<string | null> {
     let error: string | null = null;
     await put("/api/budget/recurring", doc, recurringEtag, e => { recurringEtag = e; }, "Os lançamentos recorrentes foram alterados", msg => { error = msg; });
@@ -238,7 +233,7 @@ export const api = {
     const r = await apiFetch(`/api/budget/summary?to=${m}&months=12`);
     return r.ok ? r.json() : [];
   },
-  // Metas e regras gravam na hora (sem agrupar); true quando o servidor aceitou
+  // Targets and rules save at once (no batching); true when the server accepted
   async saveTargets(m: Targets): Promise<boolean> {
     return put("/api/budget/settings", m, targetsEtag, e => { targetsEtag = e; }, "As metas foram alteradas");
   },
@@ -271,7 +266,7 @@ async function put(url: string, body: unknown, etag: string | null, newEtag: (e:
   }
 }
 
-// Lançamentos do mês: alterações seguidas (400 ms) viram um PUT só; os PUTs saem um de cada vez
+// Month entries: changes within 400 ms become one PUT; PUTs go out one at a time
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pending: { month: string; body: string } | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -282,7 +277,7 @@ export const monthWriter = {
     pending = { month, body: JSON.stringify(d) };
     timer = setTimeout(() => void monthWriter.descarregar(), 400);
   },
-  // Grava já o que estiver pendente (antes de trocar de mês ou de importar)
+  // Saves anything pending right away (before switching months or importing)
   descarregar(): Promise<unknown> {
     clearTimeout(timer);
     if (!pending) return queue;

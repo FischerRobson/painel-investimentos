@@ -9,12 +9,12 @@ import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 import { todayIso } from "../../lib/todayIso";
 
-// Tipos e a forma como cada um rende: cdi = % do CDI (CDI = Selic meta − 0,10 p.p.), pre = % a.a., ipca = IPCA + % a.a.
+// Types and how each one earns: cdi = % of CDI (CDI = Selic target − 0.10 p.p.), pre = % p.a., ipca = IPCA + % p.a.
 export const FIXED_INCOME_KINDS: Record<string, { idx: "cdi" | "pre" | "ipca"; padrao: number; isento: boolean; selic?: boolean }> = {
   "CDB": { idx: "cdi", padrao: 110, isento: false },
   "LCI": { idx: "cdi", padrao: 90, isento: true },
   "LCA": { idx: "cdi", padrao: 90, isento: true },
-  "Tesouro Selic": { idx: "cdi", padrao: 100, isento: false, selic: true }, // rende a Selic cheia, não o CDI
+  "Tesouro Selic": { idx: "cdi", padrao: 100, isento: false, selic: true }, // earns the full Selic, not the CDI
   "Tesouro Prefixado": { idx: "pre", padrao: 12, isento: false },
   "Tesouro IPCA+": { idx: "ipca", padrao: 6, isento: false },
   "Prefixado (outro)": { idx: "pre", padrao: 13, isento: false },
@@ -44,7 +44,7 @@ export function FixedIncomeComparator() {
   const termItem = useThermometer();
   const rf = useFixedIncome();
   const treasury = useTreasury().data;
-  // Na primeira vez, já abre com os produtos de exemplo (no modo demonstração também)
+  // The first time it opens with the sample products (demo mode too)
   const [compareConfig, setCompareConfig] = usePreference<Config>("comparador", { valor: 10000, anos: 5, modo: "base", ordem: "liquido", produtos: sampleProducts() });
   const [msg, setMsg] = useState("");
   const [chosenItem, setChosenItem] = useState<string>("");
@@ -79,19 +79,19 @@ export function FixedIncomeComparator() {
     const taxDays = Math.round((new Date(item.venc + "T12:00:00").getTime() - new Date(item.data + "T12:00:00").getTime()) / 86400000);
     const v = fixedIncomeCurrentValue({ invested: item.aplicado, idx: item.idx, rate: item.taxa, date: item.data, today, cdiSeries, monthlyIpca, projectedIpca: scenario.ipca ?? 0 });
     if (v.value == null) { setMsg("Sem a série do CDI agora para estimar o valor de hoje. Tente de novo mais tarde."); return; }
-    // tipo de comparação: o primeiro tipo com o mesmo indexador (e isenção), ou o próprio tipo do título se ele existir
+    // comparison type: the first type with the same index (and exemption), or the bond's own type if it exists
     const sameOnes = Object.keys(FIXED_INCOME_KINDS).filter(k => FIXED_INCOME_KINDS[k].idx === item.idx);
     const kind = sameOnes.includes(item.tipo) ? item.tipo : sameOnes[0];
     const product: Product = { id: newItemId(), nome: item.nome, tipo: kind, taxa: item.taxa, anosVenc: Math.round(yearsLeft * 100) / 100,
       minha: true, carteiraId: item.id, isento: !!item.isento, irBase: item.aplicado, irDias: taxDays };
     const valueToday = Math.round(v.value * 100) / 100;
-    // Um investimento da carteira por vez: a escolha nova substitui a anterior (cada prazo tem a sua comparação)
+    // One portfolio investment at a time: a new choice replaces the previous one (each term has its own comparison)
     setCompareConfig(c => ({ ...c, produtos: c.produtos.filter(x => !x.minha).concat(product), valor: valueToday, anos: product.anosVenc }));
     setMsg(`${item.nome}: valor bruto de hoje estimado em ${money(valueToday)} (aplicado ${money(item.aplicado)} em ${isoBR(item.data)}). O prazo passou a ser os ${brl(product.anosVenc!, 2)} anos que faltam.` +
       (v.coverage ? "" : " A série do CDI começa depois da aplicação: o valor de hoje pode estar subestimado.") +
       " Escolher outro título substitui este na comparação.");
   };
-  // Taxa de compra do título do Tesouro com vencimento mais perto do prazo do produto (Prefixado e IPCA+; o Selic rende a Selic)
+  // Buy rate of the Tesouro bond maturing closest to the product's term (Prefixado and IPCA+; Selic earns the Selic)
   const treasuryRate = (kind: string, yearsToMaturity: number | null) =>
     kind === "Tesouro Prefixado" || kind === "Tesouro IPCA+" ? closestTreasury(treasury, kind, yearsFromNow(today, yearsToMaturity || years || 1)) : null;
   const applyTreasury = () => {
@@ -103,7 +103,7 @@ export function FixedIncomeComparator() {
       used.push(`${p.nome || p.tipo}: ${ref.tipo} ${ref.vencimento.slice(0, 4)}`);
       return { ...p, taxa: ref.taxaCompra };
     });
-    // Sem nenhum Prefixado ou IPCA+ na lista, entram os dois com o prazo da comparação
+    // With no Prefixado or IPCA+ in the list, both come in with the comparison term
     if (!used.length) {
       products = products.concat((["Tesouro Prefixado", "Tesouro IPCA+"] as const).flatMap(kind => {
         const ref = treasuryRate(kind, compareConfig.anos);

@@ -1,5 +1,5 @@
-// VR (/api/budget/vr): um documento com as contas e os lançamentos, versionado por ETag. Alterações seguidas (400 ms)
-// viram um PUT só; se outro dispositivo salvou antes (412), a página recarrega. Mesmo protocolo da carteira.
+// Meal voucher (/api/budget/vr): one document with the accounts and entries, versioned by ETag. Changes within 400 ms become one
+// PUT; if another device saved first (412), the page reloads. Same protocol as the portfolio.
 import { useEffect, useSyncExternalStore } from "react";
 import { apiFetch, errorText } from "./api";
 import { registerFlush, saveStore } from "./saveStatus";

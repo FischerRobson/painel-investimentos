@@ -1,5 +1,5 @@
-// Cotações de moedas (/api/fx): cotação de compra em reais e histórico diário. Fonte: AwesomeAPI; quando ela limita as
-// chamadas, a taxa de referência do BCE (source "bce"); se as duas caem, a última resposta boa (stale = quando foi buscada).
+// Currency quotes (/api/fx): buy rate in reais and daily history. Source: AwesomeAPI; when it rate-limits, the ECB reference
+// rate (source "bce"); if both fail, the last good answer (stale = when it was fetched).
 import { useQuery } from "@tanstack/react-query";
 import { brl } from "./format";
 import { ApiError, getJson } from "./api";
@@ -15,7 +15,7 @@ export function useExchangeRates(days: number, asset = true) {
     queryKey: ["fx", days],
     enabled: asset,
     queryFn: () => getJson<ExchangeRates>(`/api/fx?days=${days}`),
-    placeholderData: prev => prev, // ao trocar o período, mostra o anterior até chegar o novo
+    placeholderData: prev => prev, // switching the range keeps the previous one on screen until the new one arrives
   });
 }
 
@@ -25,9 +25,9 @@ export const fxWarning = (fx: ExchangeRates) =>
 
 export const fxError = (e: unknown) => e instanceof ApiError ? e.message : "Não consegui as cotações das moedas agora.";
 
-// Valor em outra moeda: "US$ 18,45", "¥ 1.234"
+// Value in another currency: "US$ 18,45", "¥ 1.234"
 export const moneyC = (v: number | null | undefined, c = "BRL") =>
   v == null ? "—" : (FX_SYM[c] || c) + " " + brl(v, c === "JPY" || c === "ARS" ? 0 : 2);
 
-// Casas decimais da cotação: moedas baratas (iene, peso) precisam de mais
+// Quote decimals: cheap currencies (yen, peso) need more
 export const fxDec = (fx: ExchangeRates, c: string) => (fx.quotes[c]?.bid ?? 1) < 0.1 ? 5 : 4;

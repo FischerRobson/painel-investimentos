@@ -1,4 +1,4 @@
-// O número com sinal acompanha a cor, para a leitura não depender dela. Bens ficam de fora.
+// The signed number goes with the color so reading does not depend on it. Belongings are left out.
 import { useEffect, useRef, useState } from "react";
 import { brl, money, pct, signCls } from "../../lib/format";
 import { treemap } from "../../lib/treemap";
@@ -6,7 +6,7 @@ import type { Comparison, AssetSeries } from "../../lib/comparison";
 import { SERIES_NAME } from "./Performance";
 import { ChartSkeleton } from "../../components/Skeletons";
 
-// A cor chega no máximo em ±10% no período: variações maiores ficam na mesma intensidade
+// Color saturates at ±10% over the period: larger changes keep the same intensity
 const SOLID_COLOR = 10;
 const fundItem = (ret: number) => {
   if (Math.abs(ret) < 0.05) return "var(--grid)";

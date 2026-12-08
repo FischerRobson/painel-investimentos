@@ -1,4 +1,4 @@
-// Nota geral mês a mês (gravada quando você abre a página).
+// Overall score month by month (saved when you open the page).
 import type { MonthRecord } from "../../lib/health";
 import { monthTitle } from "../../lib/budget";
 import { Table } from "../../components/ui/Table";

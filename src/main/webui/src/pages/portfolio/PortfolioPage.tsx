@@ -13,7 +13,7 @@ import { isoBR, useHistory } from "../../lib/marketData";
 import { arrow, brl, money, pct, signCls, signedMoney } from "../../lib/format";
 import type { Composition } from "../../lib/composition";
 
-// Composição vazia para chamar o useComparativo antes de a carteira chegar (regras dos hooks); ele fica desligado
+// Empty composition so useComparison can be called before the portfolio arrives (rules of hooks); it stays disabled
 const EMPTY_ONE: Composition = { equities: [], cryptoRows: [], fixedIncomeRows: [], currencyRows: [], belongingRows: [], stocksValue: 0, fiisValue: 0, cryptoValue: 0, fixedIncomeValue: 0, currenciesValue: 0, belongingsValue: 0, foreignValue: 0,
   total: 0, netWorth: 0, dayTotal: 0, dayPct: null, div12: 0, fixedIncomeYield: 0, fixedIncomeInvested: 0, isEmpty: true };
 import { fixedIncomeRate } from "../tools/FixedIncomeProjection";
@@ -31,10 +31,10 @@ export function PortfolioPage() {
   usePageTitle("Carteira");
   const { portfolio, doc, composition, ready: readyOne, cryptoError, rf, items } = useComposition();
   const history = useHistory();
-  // Mapa e desempenho de 30 dias: só buscam depois que o valor de cada ativo chegou
+  // Heat map and 30-day performance only fetch after every asset's value has arrived
   const isEmptyRow = !composition || composition.isEmpty;
   const comparison = useComparison(composition ?? EMPTY_ONE, "1mo", readyOne && !isEmptyRow, items);
-  // Os gráficos têm até 6 s depois dos valores; passando disso, a página aparece e eles mostram o skeleton no lugar
+  // The charts get up to 6 s after the values; past that the page shows and they render a skeleton instead
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
     if (!readyOne) return;
@@ -42,12 +42,12 @@ export function PortfolioPage() {
     return () => clearTimeout(t);
   }, [readyOne]);
 
-  // Títulos de renda fixa de antes das operações viram uma aplicação com os mesmos dados (uma vez)
+  // Fixed income bonds from before trades become an investment with the same data (once)
   const migrate = doc ? investmentsFromLegacyBonds(doc).length : 0;
   useEffect(() => { if (migrate) tradesStore.migrateBonds(); }, [migrate]);
 
   if (portfolio.error) return <PortfolioError message={portfolio.error} />;
-  // Espera tudo o que entra nos números (cotações, cripto, câmbio, taxas) e o histórico: nada aparece pela metade
+  // Waits for everything in the numbers (quotes, crypto, fx, rates) and the history: nothing shows half-done
   const chartsReady = isEmptyRow || gaveUp || !!comparison.d || !!comparison.error;
   if (!doc || !composition || !readyOne || history.isPending || !chartsReady) return <PortfolioSkeleton />;
   const c = composition;
@@ -56,7 +56,7 @@ export function PortfolioPage() {
     <PortfolioDashboard composition={c} hasOps={new Set((doc.operacoes ?? []).map(o => o.ativo))} errors={[cryptoError, rf.ratesErr]} noRates={!!rf.bonds.length && !rf.rates} ratesErr={rf.ratesErr}
       history={history.data ?? {}} />
     {!c.isEmpty && <RecentDays d={comparison.d} error={comparison.error} version={comparison.version} />}
-    {/* sem /api/historico (erro), o painel trata como histórico vazio */}
+    {/* without /api/historico (error) the page treats it as an empty history */}
   </>;
 }
 
@@ -93,12 +93,12 @@ function PortfolioDashboard({ composition: c, hasOps: withOps, errors, noRates, 
   const importFile = async (f: File) => {
     if (!(await importBackup(f))) return;
     await portfolioStore.reload();
-    void qc.invalidateQueries(); // histórico, taxas e cotações dos ativos novos
+    void qc.invalidateQueries(); // history, rates and quotes of new assets
   };
 
   const equityRows = [...c.equities, ...c.cryptoRows].sort((a, b) => (b.value || 0) - (a.value || 0));
   const fixedIncomeRows = [...c.fixedIncomeRows].sort((a, b) => (b.calc?.net || 0) - (a.calc?.net || 0));
-  // Liquidez diária separada do que só sai no vencimento, como no app do banco
+  // Daily liquidity apart from what only pays at maturity, like the bank's app
   const fixedIncomeGroup = [
     { id: "liq", name: "Liquidez diária", rows: fixedIncomeRows.filter(r => r.liquidezDiaria) },
     { id: "venc", name: "Só no vencimento", rows: fixedIncomeRows.filter(r => !r.liquidezDiaria) },
@@ -226,8 +226,8 @@ function PortfolioDashboard({ composition: c, hasOps: withOps, errors, noRates, 
   );
 }
 
-// Seção recolhível, fechada por padrão; o que você abrir fica guardado (acc2_rv, acc2_rf, acc2_fx, acc2_bens). As chaves
-// antigas (acc_*) são ignoradas: o navegador as gravava como "aberto" mesmo sem clique, quando esse era o padrão.
+// Collapsible section, closed by default; what you open is remembered (acc2_rv, acc2_rf, acc2_fx, acc2_bens). The old keys
+// (acc_*) are ignored: the browser stored them as "open" without a click back when that was the default.
 function PortfolioSection({ storageKey, summary, children }: { storageKey: string; summary: React.ReactNode; children: React.ReactNode }) {
   const [open, setOpen] = useStoredFlag("acc2_" + storageKey, "0");
   return <Accordion open={open} onOpenChange={setOpen} summary={summary}>{children}</Accordion>;

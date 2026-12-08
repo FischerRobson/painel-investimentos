@@ -23,7 +23,7 @@ export function CompoundSimulator() {
   const histW = hist.data ?? {};
   const lastSnap = Object.keys(histW).sort().pop();
   const cur = rf.current;
-  // rentabilidade padrão = o CDI que a projeção da renda fixa usa (o projetado, se o usuário mudou lá; senão o atual)
+  // default return = the CDI the fixed income projection uses (the projected one if the user changed it there, otherwise today's)
   const cdiProjection = cur ? proj?.cdi ?? +cur.cdi.toFixed(2) : null;
   const def = { inicial: lastSnap ? Math.round(histW[lastSnap].i) : 0, taxa: cdiProjection != null ? +cdiProjection.toFixed(2) : 12, inflacao: cur ? +cur.ipca.toFixed(2) : 4.5 };
   const cfg = { aporte: 1000, meta: 1000000, renda: 5000, real: true, ...simulatorConfig } as Config;

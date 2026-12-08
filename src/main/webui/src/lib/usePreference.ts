@@ -17,7 +17,7 @@ export function usePreference<T extends object>(key: string, fallback: T): [T, (
   return [amount, change];
 }
 
-// null enquanto a carteira não carregou
+// null until the portfolio loads
 export function usePortfolioPreference<T extends object>(key: string, fallback: T): [T | null, (m: Change<T>) => void] {
   const { doc } = usePortfolio();
   const amount = doc ? { ...fallback, ...((doc.preferencias?.[key] ?? {}) as Partial<T>) } : null;
@@ -26,7 +26,7 @@ export function usePortfolioPreference<T extends object>(key: string, fallback: 
       const current = { ...fallback, ...((d.preferencias?.[key] ?? {}) as Partial<T>) };
       return { ...d, preferencias: { ...(d.preferencias ?? {}), [key]: apply(current, m) } };
     });
-    // padrao é um literal fixo de cada ferramenta: a dependência fica só na chave
+    // fallback is a fixed literal per tool: the key is the only real dependency
   }, [key]);
   return [amount, change];
 }

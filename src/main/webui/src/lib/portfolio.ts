@@ -1,10 +1,9 @@
-// Documento da carteira (/api/carteira): um JSON único por usuário, com controle de versão por ETag.
-// Cada PUT manda If-Match com a versão lida (If-None-Match: * quando ainda não existe); se outro dispositivo salvou antes,
-// o servidor responde 412 e a página recarrega com a versão mais recente. Alterações seguidas (400 ms) viram um PUT só,
-// e os PUTs saem um de cada vez. O documento é guardado inteiro, e cada página troca só o campo dela.
-//
-// Sem carteira no servidor (404), os dados da versão antiga do painel, que guardava tudo no localStorage, são oferecidos
-// para envio (uma vez só por navegador: chave "migrado").
+// Portfolio document (/api/carteira): one JSON per user, versioned by ETag. Each PUT sends If-Match with the version read
+// (If-None-Match: * when it does not exist yet); if another device saved first the server answers 412 and the page reloads
+// the latest version. Changes within 400 ms become one PUT and PUTs go out one at a time. The document is saved whole and
+// each page replaces only its own field.
+// Without a portfolio on the server (404), data from the old version of the app (which kept everything in localStorage) is
+// offered for upload, once per browser (key "migrado").
 import { useEffect, useSyncExternalStore } from "react";
 import { apiFetch, errorText } from "./api";
 import { registerFlush, saveStore, saveText, type SaveState } from "./saveStatus";
@@ -32,14 +31,14 @@ type State = { doc: PortfolioDoc | null; error: string | null; saveState: SaveSt
 
 const DEBOUNCE_MS = 400;
 let state: State = { doc: null, error: null, saveState: { status: "" } };
-let etag: string | null = null; // null = ainda não existe no servidor
+let etag: string | null = null; // null = does not exist on the server yet
 let loading: Promise<void> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let queue: Promise<void> = Promise.resolve();
 let okTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
-// Pontos de troca para os testes (o jsdom não deixa trocar location.reload nem confirma alertas)
+// Hooks for the tests (jsdom cannot replace location.reload or answer confirm dialogs)
 export const sideEffects = {
   confirm: (msg: string) => confirm(msg),
   onConflict: () => {
@@ -59,7 +58,7 @@ export const portfolioStore = {
   get: (): State => state,
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
-  // Carrega uma vez por página aberta. 404 = carteira ainda não criada (documento vazio).
+  // Loads once per page load. 404 = portfolio not created yet (empty document).
   load(): Promise<void> {
     loading ??= (async () => {
       try {
@@ -86,7 +85,7 @@ export const portfolioStore = {
     timer = setTimeout(enqueue, DEBOUNCE_MS);
   },
 
-  // Lê de novo do servidor (depois de importar um backup, que substitui o documento inteiro)
+  // Reads again from the server (after importing a backup, which replaces the whole document)
   reload(): Promise<void> {
     clearTimeout(timer); timer = undefined;
     loading = null;
@@ -112,7 +111,7 @@ export function browserBackup(): Record<string, unknown> | null {
   return has ? b : null;
 }
 
-// true quando enviou os dados antigos para o servidor
+// true when the old data was sent to the server
 async function uploadLegacyData(): Promise<boolean> {
   if (store.get("migrado", "0") === "1") return false;
   const legacy = browserBackup();

@@ -7,7 +7,7 @@ export const isoBR = (d?: string | null): string => d ? d.split("-").reverse().j
 
 type RatesPayload = BcbRates & { stale?: string; error?: string };
 
-// Títulos da carteira e as séries do BCB desde a aplicação mais antiga. Sem títulos, não há taxas.
+// Portfolio bonds and the BCB series since the oldest investment. No bonds, no rates.
 export function useFixedIncome() {
   const portfolio = usePortfolio();
   const bonds = (portfolio.doc?.rendaFixa ?? []) as FixedIncomeHolding[];
@@ -16,7 +16,7 @@ export function useFixedIncome() {
     queryKey: ["rates", since],
     enabled: !!since,
     queryFn: async () => {
-      // O backend responde 200 com {error} quando o BCB falha e não há cópia salva
+      // The backend answers 200 with {error} when the BCB fails and there is no saved copy
       const j = await (await apiFetch(`/api/rates?from=${since}`)).json() as RatesPayload;
       if (j.error) throw new Error(j.error + " Tentando de novo em 1 minuto.");
       return j;
@@ -29,7 +29,7 @@ export function useFixedIncome() {
     : rates?.stale ? `Banco Central fora do ar agora: usando as taxas salvas em ${rates.stale}.` : null;
   return {
     loaded: !!portfolio.doc, portfolioError: portfolio.error, bonds, rates, ratesErr: ratesError,
-    current: rates ? currentRates(rates) : null, // CDI e IPCA atuais (% a.a.); null sem renda fixa
+    current: rates ? currentRates(rates) : null, // current CDI and IPCA (% p.a.); null without fixed income
   };
 }
 
@@ -48,14 +48,13 @@ export function useThermometer() {
       if (j.error) throw new Error(j.error);
       return j as ThermometerData;
     },
-    staleTime: Infinity, // o servidor guarda por 6 h; na página vale a primeira resposta
+    staleTime: Infinity, // the server caches for 6 h; the page keeps the first answer
     retry: false,
   });
 }
 
-// Tesouro Direto (/api/tesouro)
-// Taxas e preços do último dia publicado pelo Tesouro (sai com alguns dias de atraso). Se falhar, as ferramentas seguem com
-// as taxas digitadas: o erro só esconde os botões.
+// Rates and prices of the last day the Tesouro published (a few days late). On failure the tools keep the typed rates:
+// the error only hides the buttons.
 export function useTreasury() {
   return useQuery({
     queryKey: ["tesouro"],
@@ -64,12 +63,12 @@ export function useTreasury() {
       if (j.error) throw new Error(j.error);
       return j as TreasuryData;
     },
-    staleTime: Infinity, // o servidor guarda por 6 h
+    staleTime: Infinity, // the server caches for 6 h
     retry: false,
   });
 }
 
-// Cenário de Selic e IPCA médios: Focus quando disponível; senão, o último dado realizado
+// Average Selic and IPCA scenario: Focus when available, otherwise the last actual data
 export function thermometerScenario(t: ThermometerData | undefined, years: number, mode: ScenarioMode) {
   if (t?.focus?.length) return { ...focusScenario(t.focus, new Date().getFullYear(), years, mode), semFocus: false };
   return {
@@ -84,8 +83,7 @@ export function useHistory() {
   return useQuery({ queryKey: ["historico"], queryFn: () => getJson<Record<string, NetWorthSnapshot>>("/api/historico") });
 }
 
-// Posições do dia (/api/positions)
-// Montadas pela foto das 18h nos dias de pregão da B3. pnl = quantidade do dia anterior × variação do preço (null sem preço).
+// Built from the 6 pm snapshot on B3 trading days. pnl = previous day's quantity × price change (null without a price).
 export type PositionKind = "stock" | "crypto" | "fx" | "fixedIncome";
 export type PositionRow = {
   kind: PositionKind; key: string; asset: string; notional: number; price: number; pv: number; ppv: number; pnl: number | null;
@@ -99,13 +97,12 @@ export function usePositionDates() {
 
 export function usePositions(data: string | null | undefined) {
   return useQuery({
-    queryKey: ["positions", data], enabled: !!data, retry: false, staleTime: Infinity, // um dia salvo não muda
+    queryKey: ["positions", data], enabled: !!data, retry: false, staleTime: Infinity, // a saved day never changes
     queryFn: () => getJson<DayPositionsData>(`/api/positions/${data}`),
   });
 }
 
-// Datas para tabelas
-// "2 anos e 3 meses"; "mai. de 2027" (m meses a partir de hoje)
+// "2 anos e 3 meses"; "mai. de 2027" (m months from today)
 export const formatTerm = (m: number): string => {
   const a = Math.floor(m / 12), mm = m % 12;
   return [a ? `${a} ano${a > 1 ? "s" : ""}` : "", mm ? `${mm} ${mm > 1 ? "meses" : "mês"}` : ""].filter(Boolean).join(" e ") || "agora";

@@ -2,7 +2,7 @@ import { fixedIncomeCalc, type BcbRates, type FixedIncomeHolding, type FixedInco
 import type { Belonging, PortfolioDoc, CurrencyHolding } from "./portfolio";
 import type { ExchangeRates } from "./exchangeRates";
 
-// Item de /api/data (cotação da brapi, proventos e histórico do Yahoo)
+// /api/data item (brapi quote, Yahoo dividends and history)
 export type AssetItem = {
   ticker: string; price?: number | null; change?: number | null; changePct?: number | null;
   currency?: string; type?: string; sector?: string | null; div12m?: number | null; error?: string; points?: [number, number][];
@@ -11,7 +11,7 @@ export type CryptoPrice = { price: number; changePct?: number | null };
 export type Position = { t: string; q: number };
 
 export type EquityRow = {
-  kind: "rv" | "cr"; t: string; q: number; type: string; label: string; // rotulo: setor da ação (ou o tipo, se não houver)
+  kind: "rv" | "cr"; t: string; q: number; type: string; label: string; // label: the stock's sector (or its type, if there is none)
   cur: string; ok: boolean; err?: string;
   price: number | null; value: number | null; dayChg: number | null; div12: number | null;
 };
@@ -26,7 +26,7 @@ export type Composition = {
   isEmpty: boolean;
 };
 
-// Setores do Yahoo/brapi em português; o que não estiver na lista aparece como veio
+// Yahoo/brapi sectors in Portuguese; anything not listed shows as it came
 const SECTOR_PT: Record<string, string> = {
   "financial services": "Financeiro", "financial": "Financeiro", "utilities": "Utilidade pública", "energy": "Petróleo e energia",
   "basic materials": "Materiais básicos", "industrials": "Industrial", "consumer cyclical": "Consumo cíclico", "consumer defensive": "Consumo não cíclico",
@@ -55,7 +55,7 @@ export function buildComposition({ doc, assets, crypto, fx, rates, today, belong
   const fixedIncomeWeight = (doc.rendaFixa ?? []) as FixedIncomeHolding[], currenciesWeight = doc.moedas ?? [], belongingsWeight = doc.bens ?? [];
   const fxRate = (c: string) => !c || c === "BRL" ? 1 : fx?.quotes?.[c]?.bid ?? null;
 
-  // Ações e FIIs (ações do exterior convertidas para reais)
+  // Stocks and FIIs (foreign stocks converted to reais)
   const rv: EquityRow[] = stocks.map(w => {
     const it = assets[w.t];
     const cur = it?.currency || "BRL", rate = fxRate(cur);

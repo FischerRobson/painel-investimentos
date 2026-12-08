@@ -10,7 +10,7 @@ export const SERIES_NAME: Record<SeriesClass, string> = { acao: "Ação", fii: "
 const TOTAL = "Total investido";
 
 type Row = AssetSeries & { color: number };
-// A paleta tem 8 cores; do 9º ativo em diante o traço muda para não confundir duas linhas da mesma cor
+// The palette has 8 colors; from the 9th asset on the dash changes so two lines of the same color are not confused
 const dash = (i: number) => i < 8 ? [] : i < 16 ? [6, 4] : [2, 3];
 
 export function Performance({ d, error, version }: { d: Comparison | null; error: string | null; version: string }) {
@@ -29,16 +29,16 @@ export function Performance({ d, error, version }: { d: Comparison | null; error
   );
 }
 
-// ids de todas as linhas do gráfico (ativos), sem a régua
+// ids of every line in the chart (assets), without the baseline
 const rowIds = (d: Comparison) => d.assets.map(a => a.id);
 
 function PerformanceBody({ d, hidden: hiddenItems, version, onToggle: toggle, onSetAll: setAll }: { d: Comparison; hidden: Set<string>; version: string;
   onToggle: (id: string) => void; onSetAll: (hide: boolean) => void }) {
-  // a cor segue o ativo: não muda ao esconder outro
+  // the color follows the asset: hiding another one does not change it
   const rows: Row[] = d.assets.map((a, i) => ({ ...a, color: i }));
   const total = d.ret.carteira!;
   const above = rows.filter(l => l.ret > total).length;
-  // "Esconder todos" tira a régua e todos os ativos; daí cada um se liga pelo nome
+  // "Esconder todos" removes the baseline and every asset; then each one turns on by name
   const allHidden = [TOTAL, ...rows.map(l => l.id)].every(id => hiddenItems.has(id));
   return <>
     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}>
@@ -73,7 +73,7 @@ function performanceChartConfig(ruler: [number, number][], rows: Row[], withRule
     type: "line",
     data: {
       datasets: [
-        // order menor é desenhado por cima
+        // lower order draws on top
         ...(withRuler ? [{ ...base, label: TOTAL, data: points(ruler), borderColor: css("--text"), backgroundColor: css("--text"), borderWidth: 3.5, order: 0 }] : []),
         ...rows.map(l => ({ ...base, label: l.name, data: points(l.series), borderColor: color(l.color), backgroundColor: color(l.color), borderWidth: 1.5, borderDash: dash(l.color), order: 1 })),
       ],
@@ -91,7 +91,7 @@ function performanceChartConfig(ruler: [number, number][], rows: Row[], withRule
       },
       scales: {
         x: { type: "linear", min, max, grid: { display: false }, border: { color: css("--border") }, ticks: { ...tickOpts(), maxTicksLimit: 7, callback: timeTicks(min, max) } },
-        // a linha do zero fica mais marcada que as outras
+        // the zero line is stronger than the others
         y: { grid: { ...gridOpts(), color: ctx => ctx.tick.value === 0 ? css("--text-3") : css("--grid") }, border: { display: false }, ticks: { ...tickOpts(), callback: v => v + "%" } },
       },
     },

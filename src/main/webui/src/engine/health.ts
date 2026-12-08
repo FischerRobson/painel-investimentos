@@ -1,9 +1,8 @@
-// Saúde da carteira: distribuição por classe e metas, reserva de emergência, FGC, vencimentos, concentração, retorno de cada ativo
-// contra o CDI líquido, sinais para aportar, reduzir ou trocar, e o custo de IR de uma troca. Contas puras: a página busca os dados.
-//
-// O que isto NÃO faz: prever qual ativo vai render mais. Cada sinal vem com o número e a regra que o gerou. A queda de preço, sozinha,
-// nunca vira sinal de venda (o método AUVP trata queda como oportunidade se os fundamentos estão intactos).
-// Regras de IR iguais às de engine/trades.ts (ação isenta até R$ 20 mil de vendas no mês, FII 20%, demais 15%).
+// Portfolio health: allocation against targets, emergency reserve, FGC, maturities, concentration, each asset's return against
+// the net CDI, signals to buy, trim or swap, and the tax cost of a swap. Pure math: the page fetches the data.
+// It does not predict which asset will do better. Every signal carries the number and the rule behind it. A price drop alone
+// is never a sell signal (AUVP treats a drop as an opportunity when the fundamentals hold).
+// Tax rules match engine/trades.ts (stocks exempt up to R$ 20k of monthly sales, FIIs 20%, everything else 15%).
 import {
   incomeTaxRate, currentRates, daysBetween, linearScore, grahamPrice, projectOne, type Fundamentals, type DailySeries, type BcbRates, type FixedIncomeHolding, type FiiType,
 } from "./core";
@@ -14,7 +13,7 @@ export const TARGET_CLASSES: TargetClass[] = ["rf", "acao", "fii", "exterior", "
 export const TARGET_NAME: Record<TargetClass, string> = { rf: "Renda fixa", acao: "Ações", fii: "FIIs", exterior: "Exterior", cripto: "Cripto" };
 export const DEFAULT_TARGETS: Record<TargetClass, number> = { rf: 25, acao: 35, fii: 25, exterior: 10, cripto: 5 };
 export const DEFAULT_RESERVE_MONTHS = 6;
-export const ASSET_LIMIT = 0.15;   // um ativo de renda variável acima de 15% da carteira é concentração
+export const ASSET_LIMIT = 0.15;   // an equity position above 15% of the portfolio is concentration
 export const SECTOR_LIMIT = 0.35;
 export const FGC_CAP = 250_000;
 export const FGC_GLOBAL_CAP = 1_000_000;
@@ -22,7 +21,7 @@ export const FGC_TYPES = ["CDB", "LCI", "LCA"];
 
 export type ClassRow = { assetClass: TargetClass; value: number; pct: number; target: number; deviation: number; missing: number };
 
-// metas em % (normalizadas se não somarem 100). falta = quanto aportar para a classe chegar na meta sem vender nada.
+// Targets in % (normalized if they don't add up to 100). gap = how much to contribute for the class to reach its target without selling.
 export function computeAllocation(values: Record<TargetClass, number>, targetPcts: Record<TargetClass, number>): { total: number; rows: ClassRow[] } {
   const total = TARGET_CLASSES.reduce((s, c) => s + (values[c] || 0), 0);
   const targetsTotal = TARGET_CLASSES.reduce((s, c) => s + (targetPcts[c] || 0), 0) || 1;
@@ -31,7 +30,7 @@ export function computeAllocation(values: Record<TargetClass, number>, targetPct
     const pct = total ? amount / total * 100 : 0;
     return { assetClass, value: amount, pct, target: goal, deviation: pct - goal, missing: 0 };
   });
-  // a classe mais acima da meta (em %) define o total necessário para as outras chegarem nela sem vender
+  // the class furthest above its target sets the total the others need to catch up without selling
   const needed = Math.max(total, ...rows.filter(l => l.target > 0).map(l => l.value / (l.target / 100)));
   for (const l of rows) l.missing = Math.max(0, needed * l.target / 100 - l.value);
   return { total, rows };
@@ -39,8 +38,8 @@ export function computeAllocation(values: Record<TargetClass, number>, targetPct
 
 export type ContributionPart = { assetClass: TargetClass; amount: number; reserve: number; reason: string };
 
-// Primeiro completa a reserva de emergência (em renda fixa de liquidez diária); o resto vai para as classes mais abaixo da meta,
-// proporcional à falta de cada uma. Sem falta (tudo na meta), divide pelas metas.
+// Fill the emergency reserve first (daily-liquidity fixed income); the rest goes to the classes furthest below target,
+// in proportion to each gap. With no gap, split by the targets.
 export function contributionPlan(contribution: number, values: Record<TargetClass, number>, targetPcts: Record<TargetClass, number>, reserveGap: number): ContributionPart[] {
   const reserve = Math.min(Math.max(contribution, 0), Math.max(reserveGap, 0));
   const remainder = Math.max(contribution, 0) - reserve;
@@ -65,8 +64,8 @@ export type Candidate = {
 };
 export type Purchase = { ticker: string; amount: number; qty: number; reason: string };
 
-// Escolhe até `max` ativos para receber o valor da classe: só quem tem nota ≥ 60, sem alerta grave e abaixo do limite de concentração.
-// Preço atraente (Graham nas ações, P/VP até 1 nos FIIs) soma pontos; peso alto tira.
+// Picks up to `max` assets for the class amount: score ≥ 60, no serious alert and below the concentration limit.
+// An attractive price (Graham for stocks, P/B up to 1 for FIIs) adds points; a large weight takes them away.
 export function chooseAssets(candidates: Candidate[], classValue: number, max = 3): Purchase[] {
   const pont = (c: Candidate): number => {
     let s = c.score ?? 0;
@@ -89,9 +88,9 @@ export function chooseAssets(candidates: Candidate[], classValue: number, max = 
   }).filter(c => c.qty > 0);
 }
 
-export type CashFlowEntry = { date: string; amount: number }; // valor > 0: entra no bolso (venda, provento, valor de hoje); < 0: aporte
+export type CashFlowEntry = { date: string; amount: number }; // value > 0 goes into the pocket (sale, dividend, today's value); < 0 is a contribution
 
-// Taxa interna de retorno anual (%) por bisseção; null se não há aporte e retorno, ou se o período é curto demais (< 30 dias)
+// Annual internal rate of return (%) by bisection; null without both contributions and returns, or under 30 days
 export function xirr(cashFlows: CashFlowEntry[]): number | null {
   const f = [...cashFlows].sort((a, b) => a.date.localeCompare(b.date));
   if (!f.some(x => x.amount < 0) || !f.some(x => x.amount > 0)) return null;
@@ -108,7 +107,7 @@ export function xirr(cashFlows: CashFlowEntry[]): number | null {
   return (lo + hi) / 2 * 100;
 }
 
-// Fator acumulado do CDI em (de, ate]
+// Accumulated CDI factor over (from, to]
 export function cdiFactor(series: DailySeries, de: string, until: string): number {
   let f = 1;
   for (const [d, v] of series) if (d > de && d <= until) f *= 1 + v / 100;
@@ -121,8 +120,8 @@ export type Evaluation = {
   annual: number | null; annualCdi: number | null; spread: number | null; vsCdi: number | null; verdict: Verdict;
 };
 
-// fluxos: aportes (negativos) e retiradas/proventos (positivos) até hoje; valorLiq: o que a posição vale hoje, já sem o IR de vender.
-// A alternativa é aplicar os mesmos aportes e retiradas em 100% do CDI, com IR da tabela regressiva pela idade média do dinheiro.
+// flows: contributions (negative) and withdrawals/dividends (positive) up to today; netValue: the position today, net of the
+// tax of selling. The alternative puts the same flows in 100% of CDI, taxed by the regressive table at the money's average age.
 export function evaluateCashFlows(cashFlows: CashFlowEntry[], netAmount: number, cdi: DailySeries, today: string): Evaluation {
   const fl = cashFlows.filter(f => f.date <= today && f.amount !== 0);
   const outflows = fl.filter(f => f.amount < 0), inflows = fl.filter(f => f.amount > 0);
@@ -144,7 +143,7 @@ export function evaluateCashFlows(cashFlows: CashFlowEntry[], netAmount: number,
 }
 
 const inBrl = (o: Trade) => (o.preco ?? 0) * (o.cambio ?? 1);
-// Fluxos de um ativo a partir das operações e dos proventos. O saldo inicial entra como compra na data lançada (aproximação: incompleto).
+// An asset's flows from trades and dividends. The opening balance counts as a purchase on its date (approximation: incomplete).
 export function assetCashFlows(ops: Trade[], dividends: Dividend[], asset: string): { cashFlows: CashFlowEntry[]; incomplete: boolean } {
   const cashFlows: CashFlowEntry[] = [];
   let incomplete = false;
@@ -158,11 +157,10 @@ export function assetCashFlows(ops: Trade[], dividends: Dividend[], asset: strin
   return { cashFlows, incomplete };
 }
 
-// IR de vender
 export const saleTaxRate = (assetClass: AssetClass | undefined): number => assetClass === "fii" ? 0.20 : 0.15;
 export type SaleCost = { tax: number; exempt: boolean; loss: boolean; net: number };
-// Vender a posição inteira. vendasAcoesMes: vendas de ações já feitas no mês (a isenção vale até R$ 20 mil no total).
-// Sem imposto também quando há prejuízo; o prejuízo realizado compensa ganhos futuros da mesma classe.
+// Selling the whole position. Stock sales already made in the month count toward the R$ 20k exemption.
+// No tax on a loss; the realized loss offsets future gains in the same class.
 export function costToSell(assetClass: AssetClass | undefined, cost: number, amount: number, monthStockSales = 0): SaleCost {
   const profit = amount - cost;
   if (profit <= 0) return { tax: 0, exempt: false, loss: profit < 0, net: amount };
@@ -177,7 +175,7 @@ const pct1 = (v: number) => (v * 100).toFixed(1).replace(".", ",") + "%";
 const num2 = (v: number) => v.toFixed(2).replace(".", ",");
 
 export type SignalInput = {
-  ticker: string; kind: "acao" | "fii" | "outro"; score: number | null; previousScores?: number[]; // do mês anterior para trás
+  ticker: string; kind: "acao" | "fii" | "outro"; score: number | null; previousScores?: number[]; // from the previous month back
   weight: number; fund?: Fundamentals | null; price?: number | null; evaluation?: Evaluation | null;
 };
 
@@ -211,7 +209,7 @@ export function assetSignals(e: SignalInput): Signal[] {
   return s;
 }
 
-// Renda fixa: vencimento próximo, vencido e a regra de vender o título prefixado/IPCA+ que já entregou 80–90% do ganho (AUVP, M3)
+// Fixed income: maturity soon, matured, and the rule to sell a fixed rate/IPCA+ bond that already delivered 80–90% of its gain (AUVP, M3)
 export function fixedIncomeSignals(t: FixedIncomeHolding, rates: BcbRates, today: string, netToday: number): Signal[] {
   const s: Signal[] = [], id = (x: string) => `${t.id}-${x}`;
   if (!t.venc) return s;
@@ -234,7 +232,7 @@ export function fixedIncomeSignals(t: FixedIncomeHolding, rates: BcbRates, today
 export type AnalyzedAsset = {
   ticker: string; kind: "acao" | "fii"; sector?: string | null; fiiType?: FiiType | null; score: number | null;
   dy: number; price: number; value: number; cost: number; assetClass: AssetClass; severe: number; weight: number; owned: boolean; verdict?: Verdict;
-  noCost?: boolean; // sem operações lançadas: o preço médio, e portanto o IR da venda, é desconhecido
+  noCost?: boolean; // no trades recorded: the average price, and so the tax on selling, is unknown
 };
 export type Swap = {
   from: string; to: string; fromScore: number; toScore: number; cost: SaleCost; dyDelta: number | null; years: number | null;
@@ -242,8 +240,8 @@ export type Swap = {
 };
 const norm = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-// Para cada ativo fraco (nota < 50, ou abaixo do CDI com nota < 60) procura um substituto do mesmo setor (ações) ou do mesmo tipo (FIIs)
-// com nota pelo menos 15 pontos maior. O veredicto compara o IR da troca com a renda extra do substituto (dividend yield).
+// For each weak asset (score < 50, or below the CDI with score < 60) looks for a replacement in the same sector (stocks) or type (FIIs)
+// scoring at least 15 points more. The verdict weighs the swap's tax against the replacement's extra income (dividend yield).
 export function suggestSwaps(assets: AnalyzedAsset[], monthStockSales = 0): Swap[] {
   const out: Swap[] = [];
   let sales = monthStockSales;
@@ -255,7 +253,7 @@ export function suggestSwaps(assets: AnalyzedAsset[], monthStockSales = 0): Swap
     if (!sub) continue;
     const cost = costToSell(a.assetClass, a.cost, a.value, sales);
     if (a.assetClass === "acao") sales += a.value;
-    const extra = cost.net * sub.dy - a.value * a.dy; // renda extra por ano em reais
+    const extra = cost.net * sub.dy - a.value * a.dy; // extra income per year, in reais
     const dyDelta = sub.dy - a.dy;
     const years = cost.tax === 0 ? 0 : extra > 0 ? cost.tax / extra : null;
     const scoreDelta = sub.score! - a.score!;
@@ -281,7 +279,7 @@ export function overallScore(subs: SubScore[]): number | null {
   return weight ? Math.round(withValue.reduce((a, s) => a + s.score * s.weight, 0) / weight) : null;
 }
 
-// Reserva: liquidez diária (Tesouro Selic ou título marcado como liquidez diária) ÷ custos fixos mensais
+// Reserve: daily liquidity (Tesouro Selic or a bond flagged as daily liquidity) ÷ monthly fixed costs
 export function reserve(liquidity: number, fixedCost: number, months: number) {
   if (!(fixedCost > 0)) return { current: null as number | null, gap: 0, score: null as number | null, target: 0 };
   const current = liquidity / fixedCost, target = fixedCost * months;
@@ -289,7 +287,7 @@ export function reserve(liquidity: number, fixedCost: number, months: number) {
 }
 
 export type FgcRow = { institution: string; amount: number; excessAmount: number };
-// Soma por instituição (mesmo nome, sem acento nem caixa) só dos títulos cobertos (CDB, LCI, LCA). Tesouro, debêntures, CRI e CRA não têm FGC.
+// Total per institution (same name, ignoring accents and case) of covered bonds only (CDB, LCI, LCA). Tesouro, debentures, CRI and CRA have no FGC.
 export function fgc(bonds: { instituicao?: string | null; tipo: string; valor: number }[]) {
   const coveredItems = bonds.filter(t => FGC_TYPES.includes(t.tipo));
   const lookup = new Map<string, FgcRow>();

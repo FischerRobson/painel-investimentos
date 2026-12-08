@@ -67,9 +67,9 @@ export function StockAnalyzer() {
 }
 
 function AnalysisResults({ results: res }: { results: Result[] }) {
-  // Comparação dentro do setor (AUVP, Módulo 4.1): só faz sentido entre concorrentes
+  // Comparison within the sector (AUVP, Module 4.1): only meaningful between competitors.
+  // Yahoo's "Energia" mixes oil and power companies, which do not compete: there the group is the industry.
   const stocks = res.filter(x => x.analysis?.kind === "acao");
-  // "Energia" no Yahoo junta petróleo e elétricas, que não são concorrentes: nesse caso o grupo é a indústria
   const groupOf = (x: Result) => {
     if (!x.sector || !/^energia$/i.test(x.sector.trim()) || !x.industry) return x.sector;
     return /petr|g[aá]s|combust/i.test(x.industry) ? "Energia · petróleo e gás" : /el[eé]tric/i.test(x.industry) ? "Energia · energia elétrica" : `Energia · ${x.industry}`;
@@ -113,7 +113,7 @@ function AnalysisResults({ results: res }: { results: Result[] }) {
 function AnalysisCard({ analyzed: x, single }: { analyzed: Result; single: boolean }) {
   const a = x.analysis;
   if (!a) return <div className="panel"><b>{x.ticker}</b><div className="hint">{x.error || "Sem dados para pontuar."}</div></div>;
-  // Referências do AUVP (Módulos 4.1 e 4.2): não entram na nota, porque dependem da tese de cada investidor
+  // AUVP references (Modules 4.1 and 4.2): not part of the score, because they depend on each investor's thesis
   const rel = (m: number) => `${brl(Math.abs(m) * 100, 0)}% ${m >= 0 ? "acima" : "abaixo"} do preço atual`;
   const extras: { cls?: string; conteudo: React.ReactNode }[] = [];
   const price = x.price ?? 0, fund = x.fund ?? {};

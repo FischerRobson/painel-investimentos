@@ -12,7 +12,7 @@ describe("serieDaPosicao", () => {
     const ops = [purchase("1", "2026-01-05", 10, 10), sale("2", "2026-01-08", 4, 12)];
     const dividends: Dividend[] = [{ id: "p", data: "2026-01-06", ativo: "PETR4", tipo: "dividendo", valor: 5 }];
     const closing = [
-      { data: "2026-01-02", fechamento: 9 },   // antes da primeira compra: fica fora
+      { data: "2026-01-02", fechamento: 9 },   // before the first buy: left out
       { data: "2026-01-05", fechamento: 11 },
       { data: "2026-01-06", fechamento: 12 },
       { data: "2026-01-08", fechamento: 13 },
@@ -21,7 +21,7 @@ describe("serieDaPosicao", () => {
     expect(s.map(p => p.date)).toEqual(["2026-01-05", "2026-01-06", "2026-01-08"]);
     expect(s[0]).toMatchObject({ qty: 10, cost: 100, averagePrice: 10, balance: 110, dividends: 0 });
     expect(s[1]).toMatchObject({ qty: 10, cost: 100, dividends: 5, discounted: 95, averagePriceWithDividends: 9.5, balance: 120 });
-    // venda de 4 com custo médio de 10: sobram 6 ações a 10 (custo 60)
+    // selling 4 at an average cost of 10: 6 shares left at 10 (cost 60)
     expect(s[2]).toMatchObject({ qty: 6, cost: 60, averagePrice: 10, balance: 78, dividends: 5, averagePriceWithDividends: 9.166666666666666 });
   });
 

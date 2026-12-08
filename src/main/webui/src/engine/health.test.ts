@@ -5,7 +5,7 @@ import {
 } from "./index";
 
 const vals = (o: Partial<Record<TargetClass, number>>) => ({ rf: 0, acao: 0, fii: 0, exterior: 0, cripto: 0, ...o });
-// CDI de 0,04% ao dia útil, uma linha por dia corrido (suficiente para os testes)
+// CDI of 0.04% per business day, one row per calendar day (enough for the tests)
 const cdi = (de: string, until: string): [string, number][] => {
   const r: [string, number][] = [];
   for (let d = new Date(de + "T12:00:00"); d <= new Date(until + "T12:00:00"); d.setDate(d.getDate() + 1)) if (d.getDay() % 6) r.push([d.toLocaleDateString("sv-SE"), 0.04]);
@@ -27,7 +27,7 @@ describe("distribuicao", () => {
     const d = computeAllocation(vals({ rf: 50, acao: 50 }), DEFAULT_TARGETS);
     expect(d.total).toBe(100);
     expect(d.rows.find(l => l.assetClass === "rf")!.deviation).toBeCloseTo(25);
-    // rf está 2× a meta: o total precisa chegar a 200 para as outras classes alcançarem a meta
+    // rf is 2× its target: the total must reach 200 for the other classes to reach theirs
     expect(d.rows.find(l => l.assetClass === "acao")!.missing).toBeCloseTo(20);
     expect(d.rows.find(l => l.assetClass === "rf")!.missing).toBe(0);
   });
@@ -143,7 +143,7 @@ describe("sugerirTrocas", () => {
   it("sugere o substituto e calcula em quanto tempo a renda extra paga o IR", () => {
     const [t] = suggestSwaps([a, b]);
     expect(t.to).toBe("FORTE11");
-    expect(t.cost.tax).toBeCloseTo(400); // 20% de 2000
+    expect(t.cost.tax).toBeCloseTo(400); // 20% of 2000
     expect(t.years!).toBeCloseTo(400 / (9600 * 0.10 - 600), 3);
     expect(t.verdict).toBe("vale");
   });

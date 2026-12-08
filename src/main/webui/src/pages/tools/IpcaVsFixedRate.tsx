@@ -18,7 +18,7 @@ export function IpcaVsFixedRate() {
   const [ipcaConfig, setIpcaConfig] = usePreference<Config>("ipcaPre", {});
   const cfg = { valor: 10000, anos: 5, pre: 12, real: 6.5, ...ipcaConfig } as Required<Config>;
   if (cfg.ipca == null) cfg.ipca = cur ? +cur.ipca.toFixed(2) : 4.5;
-  // campo vazio sai da preferência (volta ao padrão)
+  // an empty field leaves the preference (back to the default)
   const field = (n: keyof Config) => (v: number | null) => setIpcaConfig(c => { const x = { ...c }; if (v == null) delete x[n]; else x[n] = v; return x; });
   const setIpca = (v: number) => setIpcaConfig({ ipca: Math.round(v * 1e4) / 1e4 });
   const target = yearsFromNow(todayIso(), cfg.anos || 1);
@@ -59,15 +59,15 @@ function ComparisonResult({ config: cfg }: { config: Required<Config> }) {
   }
   const r = ipcaVsFixed({ amount: cfg.valor, years: cfg.anos, pre: cfg.pre, real: cfg.real, ipca: cfg.ipca });
   const eq = r.breakEven;
-  // a inflação vem arredondada (slider de 0,01): até meio centésimo do equilíbrio conta como empate
+  // inflation comes rounded (0.01 slider): within half a hundredth of the break-even counts as a tie
   const near = (ipca: number) => Math.abs(ipca - eq) < 0.006;
   const winner = near(cfg.ipca) ? "empate" : r.winner;
   const fixedRateName = `Prefixado ${brl(cfg.pre)}%`, ipcaName = `IPCA + ${brl(cfg.real)}%`;
   const term = cfg.anos === 1 ? "1 ano" : brl(cfg.anos, cfg.anos % 1 ? 1 : 0) + " anos";
   const wins = { pre: "Prefixado", ipca: "IPCA+", empate: "Empate" }[winner];
   const base = Math.min(r.pre.net, r.ipca.net);
-  // cenários de inflação: fixos + equilíbrio + o escolhido
-  // o equilíbrio entra com o valor exato (arredondado mostraria uma diferença de centavos num "empate")
+  // inflation scenarios: fixed ones + break-even + the chosen one
+  // the break-even goes in exact (rounded, a "tie" would show a few cents of difference)
   const ipcaList = [...new Set([3, 4, 6, 8, cfg.ipca].map(v => Math.round(v * 100) / 100))].filter(v => !near(v)).concat(eq).sort((a, b) => a - b);
 
   const months = Math.max(1, Math.round(cfg.anos * 12));

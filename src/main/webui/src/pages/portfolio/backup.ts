@@ -1,15 +1,15 @@
-// Backup do painel: exporta um JSON com tudo (carteira, histórico, posições diárias, orçamento e preferências) e importa
-// substituindo os dados salvos no servidor (/api/backup/import). As posições diárias vão em lotes por /api/backup/positions.
-// Formato: app "painel-acoes", versao 1; posicoes e preferenciasNavegador não existem em backups antigos.
+// Backup: exports one JSON with everything (portfolio, history, daily positions, budget and preferences) and imports it by
+// replacing the data saved on the server (/api/backup/import). Daily positions go in batches through /api/backup/positions.
+// Format: app "painel-acoes", versao 1; posicoes and preferenciasNavegador are missing from old backups.
 import { apiFetch, errorText } from "../../lib/api";
 import { portfolioStore } from "../../lib/portfolio";
 import { DEMO, store } from "../../lib/store";
 import { DEFAULT_LIST } from "../assets/AssetsPage";
 import { todayIso } from "../../lib/todayIso";
 
-// Preferências das ferramentas que ficam só neste navegador (usePreferencia)
+// Tool preferences kept only in this browser (usePreference)
 export const BROWSER_PREFS = ["ipcaPre", "comparador", "marcacao", "analisador", "planejador"];
-const DAYS_PER_BATCH = 30; // PositionsBatch.MAX_DAYS no servidor
+const DAYS_PER_BATCH = 30; // PositionsBatch.MAX_DAYS on the server
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -64,7 +64,7 @@ export async function exportBackup(history: Record<string, unknown>): Promise<vo
 
 type Backup = { app?: string; historico?: Record<string, unknown>; [list: string]: unknown };
 
-// true quando o servidor aceitou o backup (a página precisa recarregar a carteira)
+// true when the server accepted the backup (the page must reload the portfolio)
 export async function importBackup(file: File): Promise<boolean> {
   if (DEMO) { alert("Importar backup não está disponível no modo demonstração."); return false; }
   let d: Backup;

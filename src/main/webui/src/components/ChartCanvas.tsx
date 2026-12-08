@@ -7,7 +7,7 @@ export function ChartCanvas({ config, deps, label, onCreate: handleCreate, onMou
   config: (canvas: HTMLCanvasElement) => Config | null;
   deps: unknown[];
   label?: string;
-  onCreate?: (ch: Chart | null) => void; // o gráfico criado (null ao destruir), para a página mexer nele (ex.: destacar uma fatia)
+  onCreate?: (ch: Chart | null) => void; // the chart instance (null once destroyed), so the page can act on it (e.g. highlight a slice)
   onMouseLeave?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -20,7 +20,7 @@ export function ChartCanvas({ config, deps, label, onCreate: handleCreate, onMou
     const ch = new Chart(canvas, cfg as ChartConfiguration);
     handleCreate?.(ch);
     return () => { handleCreate?.(null); ch.destroy(); };
-    // recria só quando os dados (deps) ou o tema mudam; config é uma função nova a cada render
+    // rebuild only when the data (deps) or the theme change: config is a new function on every render
   }, [...deps, theme]);
   return <canvas ref={ref} aria-label={label} onMouseLeave={onMouseLeave} />;
 }

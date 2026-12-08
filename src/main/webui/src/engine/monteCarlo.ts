@@ -1,15 +1,14 @@
-// Monte Carlo de inflação e juros: sorteia muitos futuros e mede como pós-fixado, IPCA+ e prefixado se saem em CADA UM deles
-// (os mesmos sorteios valem para os três). Sorteio com semente fixa: as mesmas premissas dão sempre o mesmo resultado.
-//
-// Modelo (anual): inflação e juro real voltam para a média, x(t) = média + persistência × (x(t−1) − média) + choque.
-// `desvio` é o quanto a variável costuma se afastar da média no longo prazo. CDI = (1 + juro real) × (1 + inflação) − 1, nunca negativo.
-// Limites: choques normais e independentes (não prevê crises), taxa do IPCA+ e do prefixado mantida pelo prazo todo,
-// sem marcação a mercado, sem risco de crédito; IR sobre o ganho nominal total pela tabela regressiva do prazo.
+// Monte Carlo of inflation and interest rates: draws many futures and measures how floating (CDI), IPCA+ and fixed rate do
+// in EACH of them (the same draws serve all three). Fixed seed: the same assumptions always give the same result.
+// Annual model: inflation and the real rate revert to the mean, x(t) = mean + persistence × (x(t−1) − mean) + shock.
+// `deviation` is how far the variable usually strays from the mean in the long run. CDI = (1 + real) × (1 + inflation) − 1, never negative.
+// Limits: normal, independent shocks (no crises), IPCA+ and fixed rates held for the whole term, no mark-to-market, no credit
+// risk; income tax on the whole nominal gain by the regressive table.
 import { incomeTaxRate } from "./core";
 
-export type AnnualProcess = { today: number; average: number; deviation: number; persistence: number }; // % a.a.; persistência de 0 a 0,99
+export type AnnualProcess = { today: number; average: number; deviation: number; persistence: number }; // % p.a.; persistence from 0 to 0.99
 export type MonteCarloConfig = {
-  initial: number; monthlyContribution: number; /* por mês, corrigido pela inflação */ years: number; target?: number | null; /* em reais de hoje */
+  initial: number; monthlyContribution: number; /* per month, inflation-adjusted */ years: number; target?: number | null; /* in today's reais */
   inflation: AnnualProcess; realInterest: AnnualProcess;
   cdiPercent: number; ipcaRate: number; fixedRate: number;
   simulations?: number; seed?: number;
@@ -18,11 +17,11 @@ export type Strategy = "pos" | "ipca" | "pre";
 export const STRATEGIES: Strategy[] = ["pos", "ipca", "pre"];
 export type Band = { p10: number; p50: number; p90: number };
 export type StrategyResult = {
-  years: ({ year: number } & Band)[]; end: Band; // líquido de IR, em reais de hoje
-  goalChance: number | null; lossChance: number; /* terminar com menos poder de compra do que aplicou */ bestChance: number;
+  years: ({ year: number } & Band)[]; end: Band; // net of income tax, in today's reais
+  goalChance: number | null; lossChance: number; /* ending with less purchasing power than invested */ bestChance: number;
 };
 
-// Gerador com semente (mulberry32) e normal padrão por Box-Muller
+// Seeded generator (mulberry32) and standard normal by Box-Muller
 export function randomizer(seed: number): () => number {
   let a = seed >>> 0;
   const uniform = () => {
@@ -55,7 +54,7 @@ export function monteCarlo(c: MonteCarloConfig) {
   for (let s = 0; s < n; s++) {
     let inf = c.inflation.today, real = c.realInterest.today, price = 1, inflationSum = 0, cdiSum = 0;
     const balance = { pos: c.initial, ipca: c.initial, pre: c.initial };
-    let contributed = c.initial; // nominal, base do IR
+    let contributed = c.initial; // nominal, the income tax base
     for (let a = 0; a < years; a++) {
       inf = nextValue(inf, c.inflation, normal());
       real = nextValue(real, c.realInterest, normal());

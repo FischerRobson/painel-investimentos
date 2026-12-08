@@ -1,8 +1,7 @@
-// Cliente da API: login (Cognito + Google, authorization code com PKCE), token em toda chamada a /api/*, modo demonstração
-// e aviso de dados offline. As chaves no localStorage são as da versão 1, então quem já estava logado continua logado.
-//
-// O redirect_uri é a raiz ("/"), a única URL de retorno cadastrada no Cognito: o app troca o ?code= pelo token ali e
-// volta para a página de onde o login saiu (pkce.back, por exemplo /ferramentas#comparador).
+// API client: login (Cognito + Google, authorization code with PKCE), the token on every /api/* call, demo mode and the
+// offline notice. localStorage keys are the ones from version 1, so whoever was logged in stays logged in.
+// The redirect_uri is the root ("/"), the only callback URL registered in Cognito: the app exchanges ?code= for the token there
+// and goes back to the page the login started from (pkce.back, e.g. /ferramentas#comparador).
 import { DEMO, store } from "./store";
 
 type AuthConfig = { enabled: false } | { enabled: true; domain: string; clientId: string };
@@ -11,7 +10,7 @@ let auth: AuthConfig = { enabled: false };
 let accessToken: string | null = null;
 let tokenExp = 0;
 let refreshing: Promise<void> | null = null;
-let offlineNow = false; // a última tentativa de renovar o login falhou por falta de internet
+let offlineNow = false; // the last login refresh failed for lack of internet
 
 const b64url = (buffer: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -20,8 +19,8 @@ const redirectUri = () => location.origin + "/";
 function jwtPayload(t: string): Record<string, unknown> {
   try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { return {}; }
 }
-const never = () => new Promise<never>(() => {}); // a página vai sair daqui (redirecionamento)
-// Saída da página para o Cognito (separada para os testes, já que o jsdom não deixa trocar location.assign)
+const never = () => new Promise<never>(() => {}); // the page is about to leave (redirect)
+// Separate so tests can stub it: jsdom does not allow replacing location.assign
 export const navigation = { go: (url: string) => location.assign(url) };
 
 function cognito(): { domain: string; clientId: string } {
@@ -70,7 +69,7 @@ function refreshTokens(): Promise<void> {
     .then(() => { offlineNow = false; })
     .catch(e => {
       accessToken = null;
-      // TypeError = sem internet: mantém o login guardado e usa os dados salvos
+      // TypeError = no internet: keep the stored login and use the saved data
       if (e instanceof TypeError) offlineNow = true; else store.set("auth_refresh", "");
     })
     .finally(() => { refreshing = null; });
@@ -79,7 +78,7 @@ function refreshTokens(): Promise<void> {
 
 export type Session = { loggedIn: boolean; email: string };
 
-// Roda antes de montar o app. Sem login (local) devolve na hora; com login, garante um token ou redireciona para o Cognito.
+// Runs before mounting the app. Without login (local) it returns at once; with login it ensures a token or redirects to Cognito.
 export async function startSession(): Promise<Session> {
   auth = await (await fetch("/api/auth/config")).json();
   if (!auth.enabled) return { loggedIn: false, email: "" };
@@ -97,8 +96,7 @@ export async function startSession(): Promise<Session> {
   return { loggedIn: true, email: store.get("auth_email", "") };
 }
 
-// Aviso de offline
-// O service worker responde com os últimos dados salvos e o header X-Painel-Offline (data em que foram salvos; vazio se não souber).
+// The service worker answers with the last saved data and the X-Painel-Offline header (the date it was saved; empty if unknown).
 type Offline = { savedAt: Date | null } | null;
 let offline: Offline = null;
 const listeners = new Set<() => void>();
@@ -114,9 +112,8 @@ function markOffline(r: Response): void {
   listeners.forEach(fn => fn());
 }
 
-// Chamadas à API
-// Toda chamada a /api/* leva o token; se expirar (401), renova e tenta de novo uma vez.
-// Sem internet, a requisição segue sem token e o service worker responde com os últimos dados salvos.
+// Every /api/* call carries the token; on 401 it refreshes and retries once.
+// Without internet the request goes out without a token and the service worker answers with the last saved data.
 export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (DEMO) headers.set("X-Painel-Demo", "1");
@@ -152,8 +149,8 @@ export async function errorText(r: Response): Promise<string> {
   return "HTTP " + r.status;
 }
 
-// GET que devolve JSON ou lança ErroApi; é o que as queries do TanStack Query usam.
-// Falha de fonte externa (câmbio, custos, brapi...) chega como HTTP 200 com {error} (ErrorResponse no backend): também vira ErroApi.
+// GET that returns JSON or throws ApiError; the TanStack Query queries use it.
+// An external source failure (fx, costs, brapi...) arrives as HTTP 200 with {error} (ErrorResponse in the backend): also an ApiError.
 export async function getJson<T>(url: string): Promise<T> {
   const r = await apiFetch(url);
   if (!r.ok) throw new ApiError(await errorText(r), r.status);

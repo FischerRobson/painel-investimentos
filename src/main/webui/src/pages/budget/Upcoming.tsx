@@ -1,5 +1,5 @@
-// Próximos meses: o que já está comprometido, somando as parcelas do cartão já lançadas (vindas das importações), os
-// recorrentes (lançados ou previstos pelas regras) e outros lançamentos. Âncora é o mês de hoje, não o mês aberto.
+// Upcoming months: what is already committed, adding card installments already entered (from imports), recurring entries
+// (entered or projected by the rules) and other entries. Anchored on today's month, not the open month.
 import { useQueries } from "@tanstack/react-query";
 import { money } from "../../lib/format";
 import { api, committedThisMonth, monthOf, addMonthsTo, monthTitle, type RecurringDoc } from "../../lib/budget";

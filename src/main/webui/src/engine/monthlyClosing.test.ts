@@ -29,7 +29,7 @@ describe("pontePatrimonio", () => {
     expect(p.startValue + p.contributions - p.withdrawals + p.appreciation).toBeCloseTo(p.endValue);
   });
   it("a rentabilidade não conta o aporte como ganho", () => {
-    // 1º trecho: (108000 − 9000 + 600) / 100000; 2º: (112000 + 2000) / 108000
+    // 1st stretch: (108000 − 9000 + 600) / 100000; 2nd: (112000 + 2000) / 108000
     expect(p.twr!).toBeCloseTo(((99_600 / 100_000) * (114_000 / 108_000) - 1) * 100);
     expect(p.alerts).toEqual([]);
   });
@@ -74,7 +74,7 @@ describe("poupancaDoMes", () => {
   it("marca só a área bem acima da média", () => {
     const p = monthSavings(summaries, "2026-10");
     expect(p.areas.find(a => a.area === "comfort")).toMatchObject({ spent: 2000, average: 1000, above: true });
-    expect(p.areas.find(a => a.area === "fixedCosts")!.above).toBe(false); // 6000 contra 5500: menos de 20%
+    expect(p.areas.find(a => a.area === "fixedCosts")!.above).toBe(false); // 6000 against 5500: under 20%
   });
   it("sem renda não há taxa, e com um mês só de comparação nada é marcado", () => {
     expect(monthSavings([m("2026-10", 0, 500, 500)], "2026-10")).toMatchObject({ rate: null, comparisonData: null });

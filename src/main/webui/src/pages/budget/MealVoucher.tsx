@@ -32,7 +32,7 @@ const CATEGORIES = ["Restaurante", "Mercado", "Padaria", "Delivery", "Lanche", "
 export function MealVoucher() {
   usePageTitle("VR");
   const { doc, error } = useMealVoucher();
-  // passa pelo TanStack Query só para o "Atualizado às" do cabeçalho
+  // goes through TanStack Query only for the header's "Atualizado às"
   useQuery({ queryKey: ["vr"], queryFn: () => voucherStore.load().then(() => true), staleTime: Infinity });
   const [accountId, setAccountId] = useState<string | null>(null);
 
@@ -180,7 +180,7 @@ function MovementForm({ account, editing, categories, onSave, onCancel }: {
 
 type AccountFields = { nome: string; creditoMensal: string; diaCredito: string; saldoInicial: string; dataInicio: string };
 
-// Primeira conta (ou mais uma: VA, outro cartão). Saldo inicial = o que está no app hoje.
+// First account (or another one: VA, another card). Opening balance = what the card's app shows today.
 function NewAccountForm({ isFirst: first = false }: { isFirst?: boolean }) {
   const [isOpen, setIsOpen] = useState(first);
   const [f, setF] = useState<AccountFields>({ nome: first ? "VR" : "", creditoMensal: "", diaCredito: "1", saldoInicial: "", dataInicio: todayIso() });

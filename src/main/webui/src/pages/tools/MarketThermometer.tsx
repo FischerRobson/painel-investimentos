@@ -31,7 +31,7 @@ function ThermometerContent({ thermometer: termItem }: { thermometer: Thermomete
   const lastAnnualCdi = annualCdi(lastCdi[1]);
   const real = realRate(lastSelic[1], ult12.value);
 
-  // CDI anualizado, média por mês (são ~2.500 pontos diários)
+  // Annualized CDI, monthly average (there are ~2,500 daily points)
   const byMonth = new Map<string, { s: number; n: number; d: string }>();
   for (const [d, v] of cdi) { const k = d.slice(0, 7); const a = byMonth.get(k) || { s: 0, n: 0, d }; a.s += annualCdi(v); a.n++; byMonth.set(k, a); }
   const monthlyCdi: [string, number][] = [...byMonth.values()].map(a => [a.d, a.s / a.n]);

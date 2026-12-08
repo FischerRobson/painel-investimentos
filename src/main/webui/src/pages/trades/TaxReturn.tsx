@@ -20,7 +20,7 @@ function IncomeList({ title, items, extra }: IncomeListProps) {
 export function TaxReturn({ trades, dividends, realized: realizedItems }: { trades: Trade[]; dividends: Dividend[]; realized: Realized[] }) {
   const current = new Date().getFullYear();
   const years = [...new Set([...trades.map(o => +o.data.slice(0, 4)), current - 1, current])].sort((a, b) => b - a);
-  // até abril vale a declaração do ano anterior
+  // until April, the previous year's return applies
   const [year, setYear] = useState(new Date().getMonth() < 5 ? current - 1 : current);
   const belongings = taxAssets(trades, year);
   const r = yearIncomeOf(dividends, realizedItems, year);

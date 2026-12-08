@@ -1,5 +1,4 @@
-// Desenhos dos cards do hub de ferramentas: SVG estático montado por código.
-// Só tem constantes e o rótulo de acessibilidade; nada vem do usuário.
+// Tool card illustrations: static SVG built in code. Only constants and the accessibility label; nothing comes from the user.
 const ART = (inner: string, label: string) => `<svg viewBox="0 0 260 112" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${label}">${inner}</svg>`;
 export const TOOL_ART: Record<string, string> = {
   "renda-fixa": ART(`<path d="M24 92 C84 86 144 72 204 44 L204 96 L24 96Z" style="fill:var(--s2);opacity:.16"/>

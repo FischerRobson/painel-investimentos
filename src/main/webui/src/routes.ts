@@ -1,8 +1,8 @@
-// Páginas do app, na ordem do menu (as mesmas URLs da versão 1).
+// App pages in menu order (same URLs as version 1).
 export type Page = {
-  id: string;       // id do ícone (components/icons.tsx)
-  path: string;  // relativo à base do app
-  title: string;   // menu e <title>
+  id: string;       // icon id (components/icons.tsx)
+  path: string;  // relative to the app base
+  title: string;   // menu and <title>
 };
 
 export const PAGES: Page[] = [

@@ -28,7 +28,7 @@ export function Layout({ session }: { session: Session }) {
           <AssetCachePanel />
           <SaveStatus />
           <AppVersion />
-          {session.loggedIn && !DEMO && ( // ao mostrar para alguém, o e-mail não aparece
+          {session.loggedIn && !DEMO && ( // hidden while presenting to someone
             <div className="status">
               <span>{session.email}</span> · <a href="#" onClick={e => { e.preventDefault(); logout(); }}>Sair</a>
             </div>
@@ -161,7 +161,7 @@ function LastUpdated() {
     let portfolioLoaded = !!portfolioStore.get().doc;
     if (portfolioLoaded) now();
     const dropQuery = qc.getQueryCache().subscribe(ev => {
-      if (ev.type === "updated" && ev.action.type === "success" && !["versao", "glossario", "cache-ativos"].includes(String(ev.query.queryKey[0]))) now(); // só dados do servidor
+      if (ev.type === "updated" && ev.action.type === "success" && !["versao", "glossario", "cache-ativos"].includes(String(ev.query.queryKey[0]))) now(); // server data only
     });
     const dropPortfolio = portfolioStore.subscribe(() => {
       if (!portfolioLoaded && portfolioStore.get().doc) { portfolioLoaded = true; now(); }

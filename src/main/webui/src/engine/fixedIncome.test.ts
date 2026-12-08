@@ -1,8 +1,8 @@
-// Renda fixa da carteira: valor na curva (rfCalc), premissas atuais e projeção (projectOne).
+// Portfolio fixed income: curve value (fixedIncomeCalc), current assumptions and projection (projectOne).
 import { describe, expect, test } from "vitest";
 import { currentRates, projectOne, fixedIncomeCalc, weekdays, type BcbRates, type FixedIncomeHolding } from "./core";
 
-// 10 dias úteis de CDI a 0,05% ao dia (de 2026-01-05, segunda, a 2026-01-16) e IPCA de 0,5% ao mês em 2026
+// 10 business days of CDI at 0.05% a day (from Mon 2026-01-05 to 2026-01-16) and IPCA of 0.5% a month in 2026
 const days = ["05", "06", "07", "08", "09", "12", "13", "14", "15", "16"].map(d => `2026-01-${d}`);
 const rates: BcbRates = {
   cdi: days.map(d => [d, 0.05] as [string, number]),
@@ -14,7 +14,7 @@ const near = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeL
 describe("rfCalc", () => {
   test("CDI: acumula o % do CDI de cada dia útil até hoje (exclusive)", () => {
     const r = fixedIncomeCalc(title({ taxa: 100 }), rates, "2026-01-12");
-    near(r.gross, 1000 * Math.pow(1.0005, 5)); // 05 a 09
+    near(r.gross, 1000 * Math.pow(1.0005, 5)); // 05 to 09
     expect(r.taxRate).toBe(0.225);
     near(r.tax, (r.gross - 1000) * 0.225);
     expect(r.matured).toBe(false);
@@ -34,14 +34,14 @@ describe("rfCalc", () => {
   });
 
   test("IPCA+: IPCA dos meses completos depois da aplicação", () => {
-    // aplicado em janeiro, hoje em abril: entram fevereiro e março
+    // invested in January, today is April: February and March count
     const r = fixedIncomeCalc(title({ idx: "ipca", taxa: 6 }), rates, "2026-04-10");
     near(r.gross, 1000 * 1.005 * 1.005 * Math.pow(1.06, 10 / 252));
   });
 
   test("título vencido para de render no vencimento", () => {
     const r = fixedIncomeCalc(title({ venc: "2026-01-09" }), rates, "2026-06-01");
-    near(r.gross, 1000 * Math.pow(1.0005, 4)); // 05 a 08
+    near(r.gross, 1000 * Math.pow(1.0005, 4)); // 05 to 08
     expect(r.matured).toBe(true);
   });
 });
@@ -54,12 +54,12 @@ test("currentRates: CDI do último dia anualizado em 252 e IPCA de 12 meses", ()
 
 test("dias úteis: segunda a sexta, de a (inclusive) até b (exclusive)", () => {
   expect(weekdays("2026-01-05", "2026-01-12")).toBe(5);
-  expect(weekdays("2026-01-10", "2026-01-12")).toBe(0); // sábado e domingo
+  expect(weekdays("2026-01-10", "2026-01-12")).toBe(0); // Saturday and Sunday
   expect(weekdays("2026-01-12", "2026-01-05")).toBe(0);
 });
 
 describe("projectOne", () => {
-  const today = "2026-01-17"; // sábado, depois dos 10 dias de CDI
+  const today = "2026-01-17"; // Saturday, after the 10 days of CDI
   const cfg = { cdi: 14, ipca: 5, reinvest: true };
 
   test("prefixado sem vencer antes: valor de hoje × (1 + taxa)^(du ÷ 252), IR pelo prazo desde a aplicação", () => {
@@ -67,7 +67,7 @@ describe("projectOne", () => {
     const p = projectOne(e, "2027-01-15", cfg, rates, today);
     const grossToday = fixedIncomeCalc(e, rates, today).gross;
     near(p.gross, grossToday * Math.pow(1.12, weekdays(today, "2027-01-15") / 252), 1e-6);
-    near(p.tax, (p.gross - 1000) * 0.175, 1e-6); // 375 dias desde a aplicação
+    near(p.tax, (p.gross - 1000) * 0.175, 1e-6); // 375 days since the investment
     expect(p.maturesBefore).toBe(false);
   });
 

@@ -1,6 +1,6 @@
-// Evolução do patrimônio: os investimentos na foto das 18h dos dias de pregão da B3 (/api/historico; bens ficam de fora).
-// Clicar num ponto do gráfico (ou escolher o dia na lista) mostra as posições daquele dia (/api/positions/AAAA-MM-DD).
-// Dias em que uma cotação falhou usam o último valor conhecido e ficam marcados no gráfico.
+// Wealth over time: investments in the 6 pm snapshot of B3 trading days (/api/historico; belongings are left out).
+// Clicking a chart point (or picking the day in the list) shows that day's positions (/api/positions/YYYY-MM-DD).
+// Days when a quote failed use the last known value and are marked on the chart.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, cdiFactor, cashFlowsFromTrades, governed, processTrades, profitability, type FixedIncomeHolding } from "../../engine";
@@ -35,7 +35,7 @@ function Delta({ a, b }: { a: number; b: number }) {
   return <><SignedMoney value={d} /> <span className="muted">{a ? pct((b / a - 1) * 100) : ""}</span></>;
 }
 
-// tipos: o tipo de hoje de cada ticker (FII, Exterior...), para separar as posições
+// types: today's type of each ticker (FII, Exterior...), to split the positions
 export function PortfolioHistory({ history: gross, kinds }: { history: Record<string, unknown>; kinds: Record<string, string> }) {
   const hist = gross as Record<string, Snapshot>;
   const days = Object.keys(hist).sort();
@@ -99,8 +99,8 @@ export function PortfolioHistory({ history: gross, kinds }: { history: Record<st
   );
 }
 
-// Retorno da carteira sem contar o dinheiro que entrou ou saiu (compras, vendas, proventos, aplicações e resgates).
-// Só faz sentido com as operações lançadas: sem elas, cada compra pareceria rendimento.
+// Portfolio return excluding money in and out (buys, sales, dividends, investments and redemptions).
+// Only meaningful with trades recorded: without them every buy would look like a gain.
 function returnWithoutContributions(points: { date: string; value: number }[], doc: ReturnType<typeof usePortfolio>["doc"]) {
   if (!doc?.operacoes?.length) return { total: null };
   const withOps = governed(doc.operacoes).fixedIncome;
@@ -110,7 +110,7 @@ function returnWithoutContributions(points: { date: string; value: number }[], d
 
 function DayPositions({ day, kinds, firstWithPositions, onClose }: { day: string; kinds: Record<string, string>; firstWithPositions?: string; onClose?: () => void }) {
   const q = usePositions(day);
-  const previous = usePositions(q.data?.previousDate); // para marcar a troca de faixa do IR na renda fixa
+  const previous = usePositions(q.data?.previousDate); // to mark the change of income tax bracket on fixed income
   const header = (
     <div className="w-head" style={{ marginTop: 14 }}>
       <h3 style={{ margin: 0 }}>Posições em {isoBR(day)}{q.data?.previousDate && <span className="muted" style={{ fontWeight: 400 }}> · comparadas com {isoBR(q.data.previousDate)}</span>}</h3>
@@ -122,7 +122,7 @@ function DayPositions({ day, kinds, firstWithPositions, onClose }: { day: string
   return <>{header}<PositionsTable d={q.data} previous={previous.data} kinds={kinds} /></>;
 }
 
-// Renda fixa: "valor bruto (valor líquido)"
+// Fixed income: "gross (net)"
 const grossNet = (gross: number | undefined, netValue: number) => gross != null ? `${money(gross)} (${money(netValue)})` : money(netValue);
 
 function PositionsTable({ d, previous, kinds }: { d: DayPositionsData; previous?: DayPositionsData; kinds: Record<string, string> }) {
@@ -130,7 +130,7 @@ function PositionsTable({ d, previous, kinds }: { d: DayPositionsData; previous?
   const classes = Object.fromEntries(Object.values(processTrades(doc?.operacoes ?? []).positions).map(p => [p.asset, p.assetClass]));
   const groups = groupPositions(d.positions, classes, kinds);
   const before = new Map((previous?.positions ?? []).map(l => [l.key, l]));
-  // o bruto do dia anterior vem do arquivo daquele dia (0 se o título ainda não existia)
+  // the previous day's gross comes from that day's file (0 if the bond did not exist yet)
   const grossBefore = (l: PositionRow) => l.ppv === 0 ? 0 : before.get(l.key)?.gross;
   const bandBefore = new Map((previous?.positions ?? []).map(l => [l.key, l.taxRate]));
   return <>

@@ -35,7 +35,7 @@ export function ToolsPage() {
   const { hash } = useLocation();
   const tool = TOOLS.find(t => t.id === hash.slice(1));
   usePageTitle(tool ? tool.name : "Ferramentas");
-  // A página já carrega a carteira e as taxas do BCB (as ferramentas usam; o cabeçalho mostra a hora)
+  // The page loads the portfolio and BCB rates (the tools use them; the header shows the time)
   useFixedIncome();
   useEffect(() => { scrollTo(0, 0); }, [tool]);
   if (tool) return <><BackLink /><tool.Component /></>;
@@ -47,7 +47,7 @@ export function ToolsPage() {
     <div className="tools">
       {TOOLS.map(t => (
         <Link key={t.id} className="tool-card" to={{ hash: t.id }}>
-          {/* SVG estático do próprio app (arte.ts), sem dado do usuário */}
+          {/* static SVG from the app itself (art.ts), no user data */}
           <div className="tool-art" dangerouslySetInnerHTML={{ __html: TOOL_ART[t.id] }} />
           <div className="tool-body"><h3>{t.name}</h3><p>{t.description}</p></div>
         </Link>

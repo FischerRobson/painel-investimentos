@@ -1,15 +1,13 @@
 export type Point = { date: string; value: number };
-/** Série diária do BCB: [data "YYYY-MM-DD", valor]. */
+/** BCB daily series: ["YYYY-MM-DD", value]. */
 export type DailySeries = [string, number][];
 
-// Tabela regressiva do IR da renda fixa, por dias corridos desde a aplicação
+// Regressive income tax table for fixed income, by calendar days since the investment
 export const incomeTaxRate = (days: number): number => days <= 180 ? 0.225 : days <= 360 ? 0.20 : days <= 720 ? 0.175 : 0.15;
 
-// Simulador de aportes
-// Aporte no fim de cada mês, rentabilidade constante, sem IR. Até 50 anos.
-// real = true desconta a inflação (valores em reais de hoje).
-// Renda possível = juros do mês menos uma margem de segurança (padrão 25%, para impostos e reinvestimento),
-// como na regra do AUVP (Módulo 2: "olhe os juros do último mês e subtraia 25%").
+// Contribution at the end of each month, constant return, no income tax, up to 50 years. real = true discounts inflation.
+// Possible income = the month's interest minus a safety margin (25% by default, for taxes and reinvestment),
+// per the AUVP rule (Module 2: "look at last month's interest and subtract 25%").
 export const INCOME_MARGIN = 0.25;
 export type SimulateCfg = {
   initial: number; contribution: number; rate: number; inflation: number; real?: boolean;
@@ -32,13 +30,12 @@ export function simulate(cfg: SimulateCfg) {
   }
   return { rows, r, targetMonth, incomeMonth, margin };
 }
-// Taxa nominal (% a.a.) que entrega `real` % acima da inflação (Fisher). Premissa do AUVP: 8% reais no longo prazo.
+// Nominal rate (% p.a.) that yields `real` % above inflation (Fisher). AUVP assumption: 8% real in the long run.
 export const REAL_RATE_ASSUMPTION = 8;
 export const nominalFromReal = (real: number, inflation: number): number => ((1 + real / 100) * (1 + inflation / 100) - 1) * 100;
 
-// IPCA+ × Prefixado
-// Taxas em % a.a. Equação de Fisher: (1 + pré) = (1 + IPCA) × (1 + juro real).
-// A inflação de equilíbrio é a média geométrica anual do IPCA que faz os dois renderem o mesmo.
+// Rates in % p.a. Fisher equation: (1 + fixed) = (1 + IPCA) × (1 + real rate).
+// The break-even inflation is the average annual IPCA that makes both return the same.
 export const breakEvenIpca = (pre: number, real: number): number => ((1 + pre / 100) / (1 + real / 100) - 1) * 100;
 export const fixedRateFactor = (pre: number, years: number): number => Math.pow(1 + pre / 100, years);
 export const ipcaFactor = (real: number, ipca: number, years: number): number => Math.pow((1 + ipca / 100) * (1 + real / 100), years);
@@ -68,21 +65,20 @@ export function trailing12(monthly: Point[]): Point[] {
   }
   return out;
 }
-// CDI diário (% ao dia útil) para taxa anual equivalente em base 252 dias úteis (%).
+// Daily CDI (% per business day) to the equivalent annual rate on a 252 business day basis (%).
 export const annualCdi = (daily: number): number => (Math.pow(1 + daily / 100, 252) - 1) * 100;
-// Juro real ex-post: taxa nominal (Selic) descontada do IPCA acumulado em 12 meses (%).
+// Ex-post real rate: nominal rate (Selic) discounted by the 12-month IPCA (%).
 export const realRate = (nominal: number, inflation: number): number => ((1 + nominal / 100) / (1 + inflation / 100) - 1) * 100;
 
-// Comparador de renda fixa
-// Taxas do cenário em % a.a., médias do período. CDI = Selic − 0,10 p.p. (AUVP, Módulo 3: "o CDI rende 0,10% abaixo da Selic";
-// exemplo: Selic 13% e CDB de 108% do CDI = 12,90% × 1,08 = 13,932%). O Tesouro Selic (p.selic) rende a própria Selic.
-// Estimativa: IR pela tabela regressiva com o prazo total da comparação; vencimento antes do prazo é reaplicado no CDI.
+// Scenario rates in % p.a., averaged over the term. CDI = Selic − 0.10 p.p. (AUVP, Module 3: e.g. Selic 13% and a CDB at
+// 108% of CDI = 12.90% × 1.08 = 13.932%). Tesouro Selic (p.selic) earns the Selic itself.
+// Estimate: income tax uses the regressive table for the whole term; a product that matures earlier is reinvested at the CDI.
 export const SPREAD_CDI = 0.10;
 export const cdiFromSelic = (selic: number): number => selic - SPREAD_CDI;
 export type IndexType = "cdi" | "pre" | "ipca";
 export type FixedIncomeProduct = {
   nome?: string; tipo?: string; idx: IndexType; taxa: number; isento?: boolean; anosVenc: number; selic?: boolean;
-  /** Investimento que já existe: base do IR (valor aplicado) e dias desde a aplicação até o fim do prazo. */
+  /** Existing investment: income tax base (amount invested) and days from the investment to the end of the term. */
   irBase?: number | null; irDias?: number;
   [extra: string]: unknown;
 };
@@ -100,11 +96,11 @@ export function compareFixedIncome<P extends FixedIncomeProduct>({ amount, years
       : p.idx === "pre" ? fixedRateFactor(p.taxa, m)
       : ipcaFactor(p.taxa, ipca, m);
     let gross = amount * factor;
-    if (p.anosVenc < years) gross *= Math.pow(1 + cdi / 100, years - p.anosVenc); // reaplica a 100% do CDI após o vencimento
+    if (p.anosVenc < years) gross *= Math.pow(1 + cdi / 100, years - p.anosVenc); // reinvested at 100% of CDI after maturity
     const status: StatusRF = p.anosVenc > years ? "depois" : p.anosVenc < years ? "antes" : "ok";
     if (status === "depois") return { ...p, status, gross: null, tax: null, net: null, real: null };
-    // Investimento que já existe: o IR incide sobre o ganho desde a aplicação, com a alíquota do prazo total (irDias).
-    const taxAmount = p.isento ? 0 : p.irBase != null ? Math.max(0, gross - p.irBase) * incomeTaxRate(p.irDias ?? NaN) /* sem irDias o JS antigo caía em 15% */
+    // Existing investment: tax applies to the gain since the investment, at the rate for the whole term (irDias).
+    const taxAmount = p.isento ? 0 : p.irBase != null ? Math.max(0, gross - p.irBase) * incomeTaxRate(p.irDias ?? NaN) /* without irDias the old JS fell back to 15% */
       : Math.max(0, gross - amount) * incomeTaxRate(Math.round(years * 365));
     const netValue = gross - taxAmount;
     return { ...p, status, gross, tax: taxAmount, net: netValue, real: netValue / Math.pow(1 + ipca / 100, years) };
@@ -113,8 +109,8 @@ export function compareFixedIncome<P extends FixedIncomeProduct>({ amount, years
 
 export type FocusRow = { indicador: string; ano: string | number; mediana: number; minimo: number; maximo: number };
 export type ScenarioMode = "base" | "juros-caem" | "juros-sobem" | "inflacao-sobe";
-// Taxas de um cenário a partir do Boletim Focus: média dos anos do prazo (o último ano vale para os seguintes).
-// modo: "base" (medianas), "juros-caem" (Selic no mínimo), "juros-sobem" (Selic no máximo), "inflacao-sobe" (IPCA no máximo).
+// Scenario rates from the Focus survey: average of the years in the term (the last year repeats for later ones).
+// base = medians; juros-caem / juros-sobem = Selic at the minimum / maximum; inflacao-sobe = IPCA at the maximum.
 export function focusScenario(focus: FocusRow[], startYear: number, years: number, mode: ScenarioMode) {
   type FocusField = "mediana" | "minimo" | "maximo";
   const at = (ind: string, year: number, field: FocusField) => {
@@ -133,8 +129,7 @@ export function focusScenario(focus: FocusRow[], startYear: number, years: numbe
   return { selic: average("Selic", selicField), ipca: average("IPCA", ipcaField) };
 }
 
-// Marcação a mercado (Tesouro Prefixado e IPCA+)
-// Datas "YYYY-MM-DD". Dias úteis = seg a sex, sem feriados (aproximação da convenção de 252 dias úteis).
+// Dates are "YYYY-MM-DD". Business days = Mon–Fri without holidays (approximates the 252 business day convention).
 const DAY_MS = 86400000;
 const localTime = (d: string) => new Date(d + "T12:00:00").getTime();
 export const calendarDaysBetween = (a: string, b: string): number => Math.round((localTime(b) - localTime(a)) / DAY_MS);
@@ -146,8 +141,8 @@ export function businessDays(a: string, b: string): number {
   }
   return n;
 }
-// Inflação acumulada de inicio até fim (mês a mês). Meses sem IPCA divulgado usam ipcaProj.
-// O VNA do IPCA+ reflete o IPCA com defasagem; aqui usamos o mês da data.
+// Accumulated inflation from start to end, month by month; months without a published IPCA use projectedIpca.
+// The IPCA+ VNA lags the index; this uses the month of the date.
 export function ipcaPeriodFactor(monthly: Point[], start: string, end: string, projectedIpca: number): number {
   const lookup = new Map(monthly.map(p => [p.date.slice(0, 7), p.value]));
   let [y, m] = start.slice(0, 7).split("-").map(Number);
@@ -166,17 +161,17 @@ export type MarkToMarketConfig = {
   purchaseDate: string; analysisDate: string; maturityDate: string;
   accrualToday?: number; accrualAtMaturity?: number; cdiRate: number; reinvestPct?: number;
 };
-// Valor de um título comprado a PU puCompra e taxa contratada taxaCont (% a.a.; real no IPCA+).
-// accrHoje/accrVenc: fator de correção pelo IPCA (1 no prefixado). Mercado: taxaMerc (mesma convenção).
-// Vender agora: IR pelo tempo da compra até hoje. Manter: IR pelo prazo total. Reaplicar: taxa = reinvestPct% do CDI (cdiTaxa), IR pelo prazo restante.
+// Value of a bond bought at buyUnitPrice and contractRate (% p.a.; real rate for IPCA+). accrualToday/accrualAtMaturity:
+// IPCA correction factors (1 for fixed rate). Selling now: tax for the time since purchase. Holding: tax for the whole term.
+// Reinvesting: reinvestPct% of cdiRate, taxed for the remaining term.
 export function markToMarket({ quantity: qty, buyUnitPrice, contractRate, marketRate, purchaseDate, analysisDate, maturityDate, accrualToday = 1, accrualAtMaturity = 1, cdiRate, reinvestPct = 100 }: MarkToMarketConfig) {
   if (analysisDate >= maturityDate) return null;
   const r = contractRate / 100, rm = marketRate / 100;
   const elapsedBusinessDays = businessDays(purchaseDate, analysisDate), remainingBusinessDays = businessDays(analysisDate, maturityDate), totalBusinessDays = businessDays(purchaseDate, maturityDate);
   const elapsedCalendarDays = calendarDaysBetween(purchaseDate, analysisDate), remainingCalendarDays = calendarDaysBetween(analysisDate, maturityDate), totalCalendarDays = calendarDaysBetween(purchaseDate, maturityDate);
-  const theoreticalUnitPrice = buyUnitPrice * accrualToday * Math.pow(1 + r, elapsedBusinessDays / 252);          // valor na curva, à taxa contratada
-  const marketUnitPrice = theoreticalUnitPrice * Math.pow((1 + r) / (1 + rm), remainingBusinessDays / 252);       // preço se a taxa de mercado for taxaMerc
-  const maturityUnitPrice = buyUnitPrice * Math.pow(1 + r, totalBusinessDays / 252) * accrualAtMaturity;             // valor de vencimento (face)
+  const theoreticalUnitPrice = buyUnitPrice * accrualToday * Math.pow(1 + r, elapsedBusinessDays / 252);
+  const marketUnitPrice = theoreticalUnitPrice * Math.pow((1 + r) / (1 + rm), remainingBusinessDays / 252);
+  const maturityUnitPrice = buyUnitPrice * Math.pow(1 + r, totalBusinessDays / 252) * accrualAtMaturity;             // face value
   const cost = qty * buyUnitPrice;
   const grossSale = qty * marketUnitPrice;
   const saleTax = Math.max(0, grossSale - cost) * incomeTaxRate(elapsedCalendarDays);
@@ -195,17 +190,16 @@ export function markToMarket({ quantity: qty, buyUnitPrice, contractRate, market
     netReinvested, reinvestRate,
     grossAtMaturity, maturityTax, netAtMaturity,
     difference: netReinvested - netAtMaturity,
-    // Fração do ganho até o vencimento que a venda de hoje já entrega (bruto, antes do IR).
-    // AUVP, Módulo 3: "se o título, muito antecipadamente, entregou 90% ou até 80% da rentabilidade contratada, você já pode vender".
+    // Share of the gain up to maturity that selling today already delivers (gross).
+    // AUVP, Module 3: once a bond delivers 80–90% of the contracted return well before maturity, you can sell.
     earnedShare: grossAtMaturity > cost ? (grossSale - cost) / (grossAtMaturity - cost) : null,
     remainingBusinessDays, remainingCalendarDays,
   };
 }
 
-// Investimento que você já tem
-// Valor de hoje de uma aplicação de renda fixa feita em `data`. Usa a série diária do CDI (BCB, % ao dia) e
-// o IPCA mensal; meses sem IPCA divulgado usam ipcaProj. Retorna valor null sem a série do CDI.
-// cobertura = false quando a série começa depois da aplicação (o valor fica subestimado).
+// Today's value of a fixed income investment made on `date`, from the BCB daily CDI series (% per day) and the monthly IPCA;
+// months without a published IPCA use projectedIpca. value is null without the CDI series; coverage is false when the
+// series starts after the investment (the value is underestimated).
 export function fixedIncomeCurrentValue({ invested, idx, rate, date: data, today, cdiSeries = [], monthlyIpca = [], projectedIpca = 0 }: {
   invested: number; idx: IndexType; rate: number; date: string; today: string;
   cdiSeries?: DailySeries; monthlyIpca?: Point[]; projectedIpca?: number;
@@ -224,12 +218,11 @@ export function fixedIncomeCurrentValue({ invested, idx, rate, date: data, today
   return { value: invested * factor, coverage: cdiSeries[0][0] <= data };
 }
 
-// Planejador de metas
-// Taxa mensal equivalente à anual (mesma convenção do simulador). Sem IR: é uma estimativa bruta.
+// Same convention as the simulator. No income tax: a gross estimate.
 const monthlyRate = (annualRate: number) => Math.pow(1 + annualRate / 100, 1 / 12) - 1;
 
-// Aporte mensal (no fim de cada mês) para chegar em `alvo` em `meses`, partindo de `atual`.
-// Zero se o patrimônio atual já basta. Null se o prazo não for positivo.
+// Monthly contribution (end of month) to reach `target` in `months` starting from `current`.
+// Zero if `current` is already enough; null if the term is not positive.
 export function monthlyContribution({ target, current = 0, months, annualRate }: { target: number; current?: number; months: number; annualRate: number }): number | null {
   if (!(months > 0)) return null;
   const r = monthlyRate(annualRate), n = months;
@@ -239,7 +232,7 @@ export function monthlyContribution({ target, current = 0, months, annualRate }:
   return (target - currentFuture) * r / (Math.pow(1 + r, n) - 1);
 }
 
-// Meses até chegar em `alvo` com aporte fixo mensal. Zero se já atingiu. Null se nunca chega (aporte e patrimônio zerados).
+// Months to reach `target` with a fixed monthly contribution. Zero if already there; null if it never gets there.
 export function monthsToTarget({ target, current = 0, contribution, annualRate }: { target: number; current?: number; contribution: number; annualRate: number }): number | null {
   if (current >= target) return 0;
   const r = monthlyRate(annualRate);
@@ -249,8 +242,7 @@ export function monthsToTarget({ target, current = 0, contribution, annualRate }
   return Math.log(num / den) / Math.log(1 + r);
 }
 
-// Analisador de ações e FIIs
-/** Indicadores do Fundamentus (frações: 0,15 = 15%). Zero quer dizer "sem dado". */
+/** Fundamentus indicators (fractions: 0.15 = 15%). Zero means "no data". */
 export type Fundamentals = {
   pl?: number | null; pvp?: number | null; evEbitda?: number | null; roe?: number | null; roic?: number | null;
   margemLiq?: number | null; divLiqPatrim?: number | null; crescRec5a?: number | null; dy?: number | null;
@@ -264,13 +256,11 @@ type Criterion = {
   negativeScoresZero?: boolean;
 } & ({ zero: number; hundred: number; range?: undefined } | { range: [number, number, number, number]; zero?: undefined; hundred?: undefined });
 
-// Cada critério vira nota de 0 a 100 por interpolação linear entre `zero` (nota 0) e `cem` (nota 100).
-// Vale para métrica em que subir é bom (zero < cem) e para a que é ruim (zero > cem, como dívida e P/L).
-// Valor 0 ou ausente é "sem dado" (o Fundamentus usa 0 quando não tem o número): o critério sai da média e o peso se redistribui.
-// Negativo em múltiplos de preço (P/L, P/VP, EV/EBITDA) não é "barato": nota 0.
+// Each criterion scores 0–100 by linear interpolation between `zero` (score 0) and `hundred` (score 100), which works both
+// when higher is better and when lower is better (debt, P/E). 0 or missing means no data (Fundamentus uses 0 for that):
+// the criterion leaves the average and its weight is redistributed. A negative price multiple is not "cheap": score 0.
 export const linearScore = (v: number, zero: number, hundred: number): number => Math.max(0, Math.min(100, (v - zero) / (hundred - zero) * 100));
-// Nota por faixa ideal: 0 abaixo de zeroBaixo, sobe até 100 em cemBaixo, fica em 100 até cemAlto e cai a 0 em zeroAlto.
-// Para métricas em que pouco é ruim e muito é suspeito, como o P/VP e o DY de FIIs (AUVP, Módulo 4.2).
+// Score by ideal band, for metrics where too little is bad and too much is suspicious, like FII P/B and DY (AUVP, Module 4.2).
 export function bandScore(v: number, zeroLow: number, hundredLow: number, hundredHigh: number, zeroHigh: number): number {
   if (v <= zeroLow || v >= zeroHigh) return 0;
   if (v < hundredLow) return linearScore(v, zeroLow, hundredLow);
@@ -293,11 +283,10 @@ const STOCK_CRITERIA: Criterion[] = [
   { id: "dy", name: "Dividend yield", weight: 15, zero: 0, hundred: 0.10, value: f => f.dy, fmt: "%" },
 ];
 
-// FIIs de tijolo (imóveis físicos) são avaliados também por vacância, cap rate e diversificação.
-// FIIs de papel e fundos de fundos não têm imóvel próprio para medir isso.
-// P/VP e DY por faixa (AUVP, Módulo 4.2): o ideal é P/VP abaixo de 1 ou no preço justo, um pouco acima de 1 só tira margem de
-// segurança, e P/VP "extremamente baixo (0,20 ou 0,30)" costuma esconder um problema. DY de 15% a 20% ao ano é "bom demais
-// para ser verdade" até prova em contrário (calote, venda de imóveis, pagamento extraordinário).
+// Brick FIIs (physical properties) are also scored on vacancy, cap rate and diversification; paper FIIs and funds of funds
+// have no property of their own to measure. P/B and DY use bands (AUVP, Module 4.2): P/B below 1 is ideal, a little above 1
+// only removes the safety margin, and an extremely low P/B (0.20–0.30) usually hides a problem. A 15–20% DY is too good to be
+// true until proven otherwise (default, property sales, a one-off payout).
 const FII_PB_RANGE: [number, number, number, number] = [0.5, 0.8, 1.0, 1.3];
 const FII_DY_RANGE: [number, number, number, number] = [0.04, 0.08, 0.12, 0.20];
 const PAPER_FII_CRITERIA: Criterion[] = [
@@ -316,15 +305,14 @@ const PROPERTY_FII_CRITERIA: Criterion[] = [
   { id: "imoveis", name: "Número de imóveis", weight: 5, zero: 1, hundred: 10, value: f => f.imoveis, fmt: "n" },
 ];
 
-// FFO / dividendo: acima de 1 o fundo distribui menos do que gera de caixa recorrente
+// FFO / dividend: above 1 the fund pays out less than its recurring cash flow
 function ratioFfo(f: Fundamentals): number | null {
   return f.ffoYield! > 0 && f.dy! > 0 ? f.ffoYield! / f.dy! : null;
 }
 
 export type FiiType = "papel" | "tijolo";
-// Tipo de critério de um FII. O segmento do Fundamentus não basta: fundos de papel aparecem como "Multicategoria" ou "Outros"
-// (ex.: KNCR11, HCTR11). Por isso também conta como papel o fundo sem imóvel próprio (imoveis = 0) ou com nome de recebíveis.
-// Híbrido com imóveis (ex.: KNRI11, lajes e galpões) é tijolo: tem vacância e cap rate a medir.
+// The Fundamentus segment is not enough: paper funds show up as "Multicategoria" or "Outros" (e.g. KNCR11, HCTR11), so a fund
+// with no property of its own or with a receivables name also counts as paper. Hybrids with properties (e.g. KNRI11) are brick.
 export function fiiType(segment: string | null | undefined, { properties, name }: { properties?: number | null; name?: string | null } = {}): FiiType {
   const s = noAccent(segment), n = noAccent(name);
   if (/papel|\bcri\b|titulos|val\.? ?mob|fundo de fundos|fundos de fundos|\bfof\b/.test(s)) return "papel";
@@ -334,7 +322,7 @@ export function fiiType(segment: string | null | undefined, { properties, name }
 }
 
 export type CriterionRow = { id: string; name: string; weight: number; value: number | null; fmt: CriterionFormat; score: number | null };
-// Avalia um conjunto de critérios. Retorna nota ponderada (0–100), cobertura (fração do peso com dado) e as linhas.
+// Weighted score (0–100), coverage (share of the weight with data) and the rows.
 function scoreOf(criteria: Criterion[], fund: Fundamentals) {
   const rows: CriterionRow[] = criteria.map(c => {
     const v = c.value(fund);
@@ -353,7 +341,7 @@ function scoreOf(criteria: Criterion[], fund: Fundamentals) {
 }
 
 export type ScoreBand = "sem dados" | "alta" | "média" | "baixa";
-// Faixas da nota: só descrevem a pontuação, não são recomendação de compra ou venda.
+// Bands only describe the score; they are not a buy or sell recommendation.
 const scoreBand = (n: number | null): ScoreBand => n == null ? "sem dados" : n >= 70 ? "alta" : n >= 50 ? "média" : "baixa";
 
 export function analyzeStock(f: Fundamentals) {
@@ -382,22 +370,22 @@ export function analyzeFii(f: Fundamentals, { name }: { name?: string | null } =
   return { kind: "fii" as const, typeLabel: kind === "papel" ? "Papel / fundo de fundos" : "Tijolo", segment: f.segmento || null, ...r, band: scoreBand(r.score), alerts };
 }
 
-// Preço justo de Graham: √(22,5 × LPA × VPA), com LPA = preço ÷ P/L e VPA = preço ÷ P/VP (AUVP, Módulo 4.1).
-// Só faz sentido para empresa com lucro e patrimônio positivos. margem = quanto o preço justo está acima (+) ou abaixo (−) do preço.
+// Graham fair price: √(22.5 × EPS × BVPS), with EPS = price ÷ P/E and BVPS = price ÷ P/B (AUVP, Module 4.1). Only for companies
+// with positive earnings and equity. upside = how far the fair price is above (+) or below (−) the price.
 export function grahamPrice(price: number, pl: number, pvp: number): { fairPrice: number; upside: number } | null {
   if (!(price > 0 && pl > 0 && pvp > 0)) return null;
   const fair = Math.sqrt(22.5 * (price / pl) * (price / pvp));
   return { fairPrice: fair, upside: fair / price - 1 };
 }
-// Preço-teto de Bazin: dividendos dos últimos 12 meses ÷ 6% (dividendo mínimo que Bazin considera atrativo).
+// Bazin ceiling price: last 12 months' dividends ÷ 6% (the minimum yield Bazin considers attractive).
 const BAZIN_DY = 0.06;
 export function bazinPrice(price: number, dy: number): { ceilingPrice: number; upside: number } | null {
   if (!(price > 0 && dy > 0)) return null;
   const cap = price * dy / BAZIN_DY;
   return { ceilingPrice: cap, upside: cap / price - 1 };
 }
-// Número mágico de um FII: cotas necessárias para que os dividendos de um mês comprem uma cota nova (12 ÷ DY).
-// AUVP, Módulo 4.2: cota de R$ 144 pagando R$ 1 por mês pede 144 cotas.
+// FII magic number: shares needed for one month's dividends to buy a new share (12 ÷ DY).
+// AUVP, Module 4.2: a R$ 144 share paying R$ 1 a month needs 144 shares.
 export function magicNumber(dy: number, price: number): { shares: number; investment: number } | null {
   if (!(dy > 0 && price > 0)) return null;
   const shares = Math.ceil(12 / dy - 1e-9);
@@ -405,9 +393,9 @@ export function magicNumber(dy: number, price: number): { shares: number; invest
 }
 
 export type SectorType = "ciclico" | "atencao" | "perene" | "neutro";
-// Setor perene ou cíclico (AUVP, Módulo 4.1). Recomendados: financeiro, materiais básicos, saúde e utilidade pública.
-// Petróleo, gás, biocombustíveis, varejo e consumo cíclico "exigem maior atenção"; telefonia e aviação são expostas a regulação.
-// O setor "Energia" do Yahoo junta elétricas (perenes) e petróleo (cíclico), então a indústria decide.
+// Defensive or cyclical sector (AUVP, Module 4.1): financials, basic materials, health care and utilities are recommended;
+// oil, gas, biofuels, retail and consumer cyclicals need more attention; telecom and airlines are exposed to regulation.
+// Yahoo's "Energy" sector mixes power utilities (defensive) and oil (cyclical), so the industry decides.
 export function classifySector(sector: string | null | undefined, industry: string | null | undefined): { type: SectorType; text: string | null } {
   const s = noAccent(sector), i = noAccent(industry);
   if (/petroleo|\bgas\b|biocombust|combustiv/.test(i)) return { type: "ciclico", text: "Setor cíclico (petróleo, gás e combustíveis): pode ser lucrativo, mas tem mais risco e exige atenção." };
@@ -419,9 +407,8 @@ export function classifySector(sector: string | null | undefined, industry: stri
   return { type: "neutro", text: null };
 }
 
-// Comparação dentro do setor (AUVP: "é impossível avaliar se uma empresa é boa ou ruim sem compará-la com outras do mesmo setor").
-// Para cada setor com 2 ou mais empresas, diz quem tem o melhor valor de cada indicador.
-// Zero é "sem dado" (Fundamentus); P/L e P/VP só contam quando positivos.
+// Comparison within a sector (AUVP: a company can only be judged against others in its sector). For each sector with 2 or more
+// companies, who has the best value of each indicator. Zero is "no data" (Fundamentus); P/E and P/B only count when positive.
 export type SectorIndicator = { id: string; name: string; field: keyof Fundamentals & string; better: "menor" | "maior"; positiveOnly?: boolean; fmt: "x" | "%" };
 export const SECTOR_INDICATORS: SectorIndicator[] = [
   { id: "pl", name: "P/L", field: "pl", better: "menor", positiveOnly: true, fmt: "x" },
@@ -456,21 +443,20 @@ export function compareSector(items: SectorItem[]): { sector: string; tickers: s
   return out;
 }
 
-// Renda fixa da carteira: valor na curva e projeção
-// Datas "YYYY-MM-DD" no fuso local. hoje entra como parâmetro para as contas serem puras (e testáveis).
-/** Título de renda fixa da carteira (/api/carteira → rendaFixa). taxa: % do CDI, % a.a. ou o juro real do IPCA+. */
+// Dates are "YYYY-MM-DD" in local time; today is a parameter so the math stays pure and testable.
+/** Fixed income holding (/api/carteira → rendaFixa). taxa: % of CDI, % p.a. or the IPCA+ real rate. */
 export type FixedIncomeHolding = {
   id: string; nome: string; tipo: string; idx: IndexType; taxa: number; aplicado: number;
   data: string; venc?: string | null; isento?: boolean;
-  instituicao?: string | null; liquidezDiaria?: boolean; // banco ou corretora (soma do FGC) e se resgata no mesmo dia (reserva de emergência)
+  instituicao?: string | null; liquidezDiaria?: boolean; // bank or broker (FGC total) and same-day redemption (emergency reserve)
 };
-/** Séries do Banco Central (/api/rates): CDI diário (% ao dia útil) e IPCA mensal (%), ambos [data, valor]. */
+/** Central Bank series (/api/rates): daily CDI (% per business day) and monthly IPCA (%), both [date, value]. */
 export type BcbRates = { cdi: DailySeries; ipca: DailySeries };
 
 export const addDays = (iso: string, n: number): string => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 export const addMonths = (iso: string, n: number): string => { const d = new Date(iso + "T12:00:00"); d.setMonth(d.getMonth() + n); return d.toLocaleDateString("sv-SE"); };
 export const daysBetween = (a: string, b: string): number => Math.round((new Date(b + "T12:00:00").getTime() - new Date(a + "T12:00:00").getTime()) / 864e5);
-// Dias úteis (seg–sex) de a (inclusive) até b (exclusive). Não desconta feriados.
+// Business days (Mon–Fri) from a (inclusive) to b (exclusive). Holidays are not removed.
 export function weekdays(a: string, b: string): number {
   const n = daysBetween(a, b);
   if (n <= 0) return 0;
@@ -484,15 +470,15 @@ export function weekdays(a: string, b: string): number {
 }
 
 export type FixedIncomeValue = { gross: number; yieldValue: number; tax: number; taxRate: number; net: number; matured: boolean };
-// Valor estimado de um título "na curva" hoje (ou no vencimento, se já venceu), com CDI e IPCA reais do Banco Central
+// Estimated mark-to-curve value of a bond today (or at maturity, if it has matured), with the actual BCB CDI and IPCA
 export function fixedIncomeCalc(e: FixedIncomeHolding, rates: BcbRates, today: string): FixedIncomeValue {
   const end = e.venc && e.venc < today ? e.venc : today;
-  const days = rates.cdi.filter(([d]) => d >= e.data && d < end); // dias úteis com CDI
+  const days = rates.cdi.filter(([d]) => d >= e.data && d < end); // business days with a CDI rate
   const du = days.length;
   let f: number;
   if (e.idx === "cdi") f = days.reduce((acc, [, r]) => acc * (1 + (r / 100) * (e.taxa / 100)), 1);
   else if (e.idx === "pre") f = Math.pow(1 + e.taxa / 100, du / 252);
-  else { // IPCA + taxa: IPCA dos meses completos após a aplicação
+  else { // IPCA + rate: IPCA of the full months after the investment
     const m0 = e.data.slice(0, 7), m1 = end.slice(0, 7);
     const ipca = rates.ipca.filter(([d]) => d.slice(0, 7) > m0 && d.slice(0, 7) < m1).reduce((acc, [, v]) => acc * (1 + v / 100), 1);
     f = ipca * Math.pow(1 + e.taxa / 100, du / 252);
@@ -504,7 +490,7 @@ export function fixedIncomeCalc(e: FixedIncomeHolding, rates: BcbRates, today: s
   return { gross, yieldValue, tax: taxAmount, taxRate: e.isento ? 0 : taxRate, net: gross - taxAmount, matured: end !== today };
 }
 
-// Premissas atuais: CDI anualizado do último dia e IPCA acumulado em 12 meses (% a.a.)
+// Current assumptions: annualized CDI of the last day and 12-month IPCA (% p.a.)
 export function currentRates(rates: BcbRates): { cdi: number; ipca: number } {
   const lastCdi = rates.cdi[rates.cdi.length - 1]?.[1] ?? 0;
   const ipca12 = rates.ipca.slice(-12).reduce((a, [, v]) => a * (1 + v / 100), 1);
@@ -512,13 +498,13 @@ export function currentRates(rates: BcbRates): { cdi: number; ipca: number } {
 }
 
 export type FixedIncomeProjectionData = { gross: number; tax: number; net: number; maturesBefore: boolean; end: string };
-// Valor de um título numa data futura (líquido = o que você receberia resgatando nesse dia).
-// cfg: CDI e IPCA projetados (% a.a.) e se o que vencer antes é reaplicado a 100% do CDI.
+// Value of a bond on a future date (net = what a redemption on that day would pay).
+// cfg: projected CDI and IPCA (% p.a.) and whether what matures earlier is reinvested at 100% of CDI.
 export function projectOne(e: FixedIncomeHolding, target: string, cfg: { cdi: number; ipca: number; reinvest: boolean }, rates: BcbRates, today: string): FixedIncomeProjectionData {
   const c = fixedIncomeCalc(e, rates, today);
   const rCdi = Math.pow(1 + cfg.cdi / 100, 1 / 252) - 1;
   let gross: number, taxAmount: number, net: number, end: string;
-  if (e.venc && e.venc <= today) { // já venceu
+  if (e.venc && e.venc <= today) { // already matured
     end = e.venc; gross = c.gross; taxAmount = c.tax; net = c.net;
   } else {
     end = e.venc && e.venc < target ? e.venc : target;
@@ -531,7 +517,7 @@ export function projectOne(e: FixedIncomeHolding, target: string, cfg: { cdi: nu
     net = gross - taxAmount;
   }
   const maturesBefore = end < target;
-  if (maturesBefore && cfg.reinvest) { // reaplica o líquido a 100% do CDI (tributável) até a data
+  if (maturesBefore && cfg.reinvest) { // reinvest the net amount at 100% of CDI (taxable) until the date
     const base = net, b2 = base * Math.pow(1 + rCdi, weekdays(end, target));
     const taxAmount2 = Math.max(0, b2 - base) * incomeTaxRate(daysBetween(end, target));
     return { gross: b2, tax: taxAmount + taxAmount2, net: b2 - taxAmount2, maturesBefore, end };

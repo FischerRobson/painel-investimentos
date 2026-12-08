@@ -1,4 +1,4 @@
-// O valor FIPE de cada mês fica guardado no bem (hist), então o gráfico de desvalorização cresce com o tempo.
+// Each month's FIPE value is kept on the item (hist), so the depreciation chart grows over time.
 import { useEffect, useRef, useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { big, money, pct, signCls } from "../../lib/format";
@@ -17,11 +17,11 @@ const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "jul
 type Option = { code: string; name: string };
 type Select = { type: string; brand: string; model: string; year: string };
 
-// "outubro de 2026" -> número ordenável; "out/26"
+// "outubro de 2026" -> sortable number; "out/26"
 const monthKey = (m: string) => { const [name, , year] = m.split(" "); return Number(year) * 12 + MONTHS.indexOf(name); };
 const shortMonth = (m: string) => { const [name, , year] = m.split(" "); return name.slice(0, 3) + "/" + String(year).slice(2); };
 
-// Variação entre o primeiro e o último mês: "+R$ 1.300,00 (+1,77%) desde set/26"
+// Change between the first and last month: "+R$ 1.300,00 (+1,77%) desde set/26"
 function PriceChange({ history: h }: { history: { month: string; price: number }[] }) {
   if (h.length < 2) return null;
   const a = h[0].price, z = h[h.length - 1].price, d = z - a;
@@ -98,7 +98,7 @@ function FipeLookup({ belongings, canSave, onSave }: { belongings: Belonging[]; 
   const [filter, setFilter] = useState("");
   const [nickname, setNickname] = useState("");
 
-  // Cada etapa busca a lista da seguinte; a mais recente vence se o usuário trocar rápido
+  // Each step fetches the next step's list; the latest wins if the user switches quickly
   const requested = useRef(0);
   async function step<T>(fn: () => Promise<T>, apply: (v: T) => void) {
     const n = ++requested.current;

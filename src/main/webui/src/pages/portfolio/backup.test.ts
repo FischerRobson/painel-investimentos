@@ -31,8 +31,8 @@ describe("importar backup completo", () => {
     expect(calls[0].corpo).toEqual({ app: "painel-acoes" });
     expect(calls.slice(1).map(c => (c.corpo.days as unknown[]).length)).toEqual([30, 30, 5]);
     expect(localStorage.getItem("comparador")).toBe('{"valor":5}');
-    expect(localStorage.getItem("planejador")).toBe('{"meta":1}'); // fora do arquivo: fica como está
-    expect(localStorage.getItem("auth_refresh")).toBeNull(); // só as chaves conhecidas
+    expect(localStorage.getItem("planejador")).toBe('{"meta":1}'); // not in the file: left as it is
+    expect(localStorage.getItem("auth_refresh")).toBeNull(); // only the known keys
   });
 
   test("backup antigo, sem posições, faz uma requisição só", async () => {

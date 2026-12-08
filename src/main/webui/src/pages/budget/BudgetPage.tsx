@@ -41,8 +41,8 @@ export function BudgetPage() {
   const [month, setMonth] = useState(monthFromUrl);
   const [viewMode, setViewMode] = useState<ViewMode | null>(null);
   const [targets, setTargets] = useState<Targets | null>(null);
-  const [rules, setRules] = useState<Rule[] | null>(null); // null: sem regras (o painel não aparece)
-  const [recurring, setRecurring] = useState<RecurringDoc | null>(null); // null: não carregou (sem painel e sem criar lançamentos)
+  const [rules, setRules] = useState<Rule[] | null>(null); // null: no rules (the panel is hidden)
+  const [recurring, setRecurring] = useState<RecurringDoc | null>(null); // null: not loaded (no panel and no entries created)
   const [recurringOpen, setRecurringOpen] = useState(false);
   const [recurringDraft, setRecurringDraft] = useState<RecurringDraft | null>(null);
   const [recurringError, setRecurringError] = useState<string | null>(null);
@@ -67,8 +67,8 @@ export function BudgetPage() {
   const [rulesError, setRulesError] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ alvo: "regra" | "renda" | "form" | "importacao" | "recorrente"; n: number } | null>(null);
 
-  // Mês, resumo de 12 meses, metas e regras (metas e regras só na primeira vez). Passa pelo TanStack Query para o
-  // "Atualizado às" do cabeçalho, mas o estado fica aqui (ETag e edições).
+  // Month, 12-month summary, targets and rules (targets and rules only the first time). Goes through TanStack Query for the
+  // header's "Atualizado às", but the state lives here (ETag and edits).
   useEffect(() => {
     let alive = true;
     const m = month;
@@ -88,8 +88,8 @@ export function BudgetPage() {
     }).catch(e => { if (alive) setError(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
   }, [month, reload]);
-  // Lançamentos recorrentes: ao abrir o mês (atual ou anterior), cria os que faltam. O mês é gravado antes de marcar as regras
-  // como criadas; se a gravação falhar, nada é marcado e a próxima abertura tenta de novo.
+  // Recurring entries: opening a month (current or earlier) creates the missing ones. The month is saved before the rules are
+  // marked as created; if the save fails nothing is marked and the next visit tries again.
   useEffect(() => {
     if (!viewMode || !recurring) return;
     const m = viewMode.month, r = generateForMonth(m, viewMode.data, recurring, todayIso());
@@ -105,12 +105,12 @@ export function BudgetPage() {
         }
         const current = recurringRef.current ?? recurring;
         const doc: RecurringDoc = { rules: current.rules, generated: { ...current.generated, [m]: r.rules } };
-        // na demonstração nada é gravado: sem a marca, o mês criado de novo ao voltar a ele, como no resto da demonstração
+        // demo mode saves nothing: without the marker the month is created again on return, like the rest of the demo
         if (!(await api.saveRecurring(doc)) && !DEMO) { setRecurring(doc); void qc.invalidateQueries({ queryKey: ["orcamento-futuro"] }); }
       } finally { creating.current = null; }
     })();
   }, [viewMode?.month, recurring]);
-  // O Planejador (Ferramentas) usa o resumo do orçamento: ao sair daqui ele busca de novo
+  // The Planner (Tools) uses the budget summary: leaving this page makes it refetch
   useEffect(() => () => { void monthWriter.descarregar(); void qc.invalidateQueries({ queryKey: ["planejador-orcamento"] }); }, []);
 
   if (error) return <><BudgetTabs /><ErrorPanel>{error}</ErrorPanel></>;
@@ -158,7 +158,7 @@ export function BudgetPage() {
     setRecurring(doc);
     return true;
   };
-  // ↻ numa linha: abre o formulário com os dados do lançamento. A regra começa no mês seguinte, porque este lançamento já existe.
+  // ↻ on a row opens the form with the entry's data. The rule starts next month, because this entry already exists.
   const repeatMonthly = (x: ListItem) => {
     if (!recurring) return;
     setRecurringDraft({
@@ -169,7 +169,7 @@ export function BudgetPage() {
     setRecurringError(null);
     setFocus({ alvo: "recorrente", n: Date.now() });
   };
-  // Nova regra: renomeia os itens da importação em revisão e, se pedido, os lançamentos já salvos do mês
+  // New rule: renames the items of the import under review and, if asked, the month's saved entries
   const applySavedRule = (rule: Rule, inMonth: boolean) => {
     if (importData?.items) {
       setImportData({
@@ -194,7 +194,7 @@ export function BudgetPage() {
   const series = viewMode.summary.map(s => s.month === viewMode.month ? { ...s, income: t.income, expenses: t.expenses } : s);
   const hasHistory = series.some(s => s.income || s.expenses);
   const warnings = spendingAlerts(areas, ref, todayIso(), viewMode.month);
-  // Gasto pago com VR no mês (líquido de estornos): informativo, fora das metas
+  // Spending paid with the meal voucher in the month (net of refunds): informational, outside the targets
   const inVoucher = vr.doc?.contas.length ? vr.doc.movimentos.filter(m => m.data.startsWith(viewMode.month) && (m.tipo === "gasto" || m.tipo === "estorno")) : null;
   const voucherSpending = inVoucher ? inVoucher.reduce((s, m) => s + (m.tipo === "gasto" ? m.valor : -m.valor), 0) : 0;
   const inv = monthInvestments(trades, viewMode.month);
@@ -380,7 +380,7 @@ function historyChartConfig(series: MonthSummary[]): ChartConfiguration<"bar"> {
   };
 }
 
-// Estrela: meta = 100% em cada área; realizado em % da meta (até 200%)
+// Radar: target = 100% in each area; actual as % of the target (capped at 200%)
 function radarChartConfig(values: AreaValue[]): ChartConfiguration<"radar"> {
   const CAP = 200;
   const pctOf = (v: AreaValue) => v.goal > 0 ? v.spent / v.goal * 100 : 0;
@@ -430,7 +430,7 @@ function radarChartConfig(values: AreaValue[]): ChartConfiguration<"radar"> {
   };
 }
 
-// Rola até o elemento e foca o campo quando `n` muda (n = 0: nada)
+// Scrolls to the element and focuses the field when `n` changes (n = 0: nothing)
 export function useFocusRequest<T extends HTMLElement>(n: number, field?: (el: T) => HTMLElement | null) {
   const ref = useRef<T>(null);
   useEffect(() => {

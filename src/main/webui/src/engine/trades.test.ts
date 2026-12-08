@@ -1,4 +1,4 @@
-// Operações, preço médio e imposto de renda: casos conferidos à mão.
+// Trades, average price and income tax: cases checked by hand.
 import { describe, expect, test } from "vitest";
 import {
   computeForeignTax, computeIncomeTax, taxAssets, isTradingDay, processTrades, portfolioQuantities, yearIncomeOf, profitability,
@@ -18,7 +18,7 @@ describe("preço médio e lucro realizado", () => {
     ]);
     const p = positions.ITSA4;
     expect(p.qty).toBe(150);
-    expect(p.averagePrice).toBeCloseTo(2202 / 200); // 11,01
+    expect(p.averagePrice).toBeCloseTo(2202 / 200);
     expect(realizedItems).toHaveLength(1);
     expect(realizedItems[0]).toMatchObject({ qty: 50, sale: 650, net: 649, dayTrade: false });
     expect(realizedItems[0].profit).toBeCloseTo(649 - 50 * 11.01);
@@ -35,7 +35,7 @@ describe("preço médio e lucro realizado", () => {
     const { positions } = processTrades([
       op("2026-01-05", "compra", "BBAS3", 100, 50),
       { id: "d", data: "2026-02-01", tipo: "desdobramento", classe: "acao", ativo: "BBAS3", fator: 2 },
-      op("2026-03-01", "bonificacao", "BBAS3", 20, 10), // 20 ações a R$ 10 de custo atribuído
+      op("2026-03-01", "bonificacao", "BBAS3", 20, 10), // 20 shares at an assigned cost of R$ 10
       { id: "g", data: "2026-04-01", tipo: "grupamento", classe: "acao", ativo: "BBAS3", fator: 10 },
     ]);
     expect(positions.BBAS3.qty).toBeCloseTo(22);
@@ -67,7 +67,7 @@ describe("preço médio e lucro realizado", () => {
       op("2026-03-05", "compra", "BTC", 1, 300_000, { classe: "cripto" }),
       op("2026-03-05", "venda", "BTC", 0.5, 310_000, { classe: "cripto" }),
     ]);
-    expect(r.realized.find(x => x.asset === "AAPL")!.profit).toBeCloseTo(1000); // só o câmbio
+    expect(r.realized.find(x => x.asset === "AAPL")!.profit).toBeCloseTo(1000); // fx only
     expect(r.realized.find(x => x.asset === "BTC")).toMatchObject({ dayTrade: false, profit: 5000 });
   });
 });
@@ -76,7 +76,7 @@ describe("imposto de renda mensal", () => {
   test("ações: vendas até R$ 20 mil no mês são isentas; acima, 15% com IRRF abatido", () => {
     const ops = [
       op("2026-01-02", "compra", "ITSA4", 2000, 10),
-      op("2026-02-10", "venda", "ITSA4", 1000, 15), // vende R$ 15 mil: isento
+      op("2026-02-10", "venda", "ITSA4", 1000, 15), // sells R$ 15k: exempt
       op("2026-03-10", "venda", "ITSA4", 1000, 25), // vende R$ 25 mil: lucro R$ 15 mil tributado
     ];
     const [fev, mar] = computeIncomeTax(processTrades(ops).realized);
@@ -85,14 +85,14 @@ describe("imposto de renda mensal", () => {
     expect(mar.commonBase).toBe(15_000);
     expect(mar.equityTax).toBeCloseTo(2250);
     expect(mar.withholdingTax).toBeCloseTo(25_000 * 0.00005);
-    expect(mar.equityDarf).toBeCloseTo(2250 - 1.25 - 15_000 * 0.00005); // o IRRF de fevereiro (mês isento) ficou de crédito
+    expect(mar.equityDarf).toBeCloseTo(2250 - 1.25 - 15_000 * 0.00005); // February's withholding (exempt month) stays as credit
     expect(mar.dueDate).toBe("2026-04-30");
   });
 
   test("prejuízo compensa lucros futuros da mesma categoria, mesmo vindo de mês isento", () => {
     const ops = [
       op("2026-01-02", "compra", "ITSA4", 1000, 10), op("2026-01-02", "compra", "BOVA11", 100, 100, { classe: "etf" }),
-      op("2026-02-10", "venda", "ITSA4", 1000, 8),                    // prejuízo de R$ 2.000, vendas de R$ 8 mil
+      op("2026-02-10", "venda", "ITSA4", 1000, 8),                    // R$ 2,000 loss, R$ 8k of sales
       op("2026-03-10", "venda", "BOVA11", 100, 130, { classe: "etf" }), // ETF: lucro de R$ 3.000, sem isenção
     ];
     const [fev, mar] = computeIncomeTax(processTrades(ops).realized);
@@ -104,7 +104,7 @@ describe("imposto de renda mensal", () => {
   test("FII: 20% e prejuízo só de FII; imposto abaixo de R$ 10 acumula para o mês seguinte", () => {
     const ops = [
       op("2026-01-02", "compra", "KNRI11", 10, 150, { classe: "fii" }),
-      op("2026-02-10", "venda", "KNRI11", 5, 158, { classe: "fii" }), // lucro 40 → 8 de imposto (menos IRRF)
+      op("2026-02-10", "venda", "KNRI11", 5, 158, { classe: "fii" }), // profit 40 → 8 of tax (minus withholding)
       op("2026-03-10", "venda", "KNRI11", 5, 160, { classe: "fii" }), // lucro 50 → 10
     ];
     const [fev, mar] = computeIncomeTax(processTrades(ops).realized);
@@ -124,7 +124,7 @@ describe("imposto de renda mensal", () => {
   test("cripto: isenta até R$ 35 mil de vendas no mês; acima, 15% do ganho", () => {
     const ops = [
       op("2026-01-02", "compra", "BTC", 1, 200_000, { classe: "cripto" }),
-      op("2026-02-10", "venda", "BTC", 0.1, 300_000, { classe: "cripto" }), // R$ 30 mil: isento
+      op("2026-02-10", "venda", "BTC", 0.1, 300_000, { classe: "cripto" }), // R$ 30k: exempt
       op("2026-03-10", "venda", "BTC", 0.2, 300_000, { classe: "cripto" }), // R$ 60 mil: ganho de R$ 20 mil
     ];
     const [fev, mar] = computeIncomeTax(processTrades(ops).realized);
@@ -137,7 +137,7 @@ describe("imposto de renda mensal", () => {
   test("exterior: ganho anual, perdas compensam o ano seguinte", () => {
     const ext = (data: string, kind: Trade["tipo"], qty: number, price: number) => op(data, kind, "AAPL", qty, price, { classe: "exterior", cambio: 5 });
     const years = computeForeignTax(processTrades([
-      ext("2025-01-05", "compra", 10, 200), ext("2025-06-05", "venda", 5, 180), // perde R$ 500
+      ext("2025-01-05", "compra", 10, 200), ext("2025-06-05", "venda", 5, 180), // loses R$ 500
       ext("2026-06-05", "venda", 5, 300),                                       // ganha R$ 2.500
     ]).realized);
     expect(years).toEqual([
@@ -186,7 +186,7 @@ describe("proventos sugeridos, rentabilidade e datas", () => {
   });
 
   test("rentabilidade desconta aportes e retiradas", () => {
-    // 1000 → rende 10% → 1100; aporte de 900 → 2000; rende 5% → 2100
+    // 1000 → earns 10% → 1100; contribution of 900 → 2000; earns 5% → 2100
     const r = profitability(
       [{ date: "2026-01-01", value: 1000 }, { date: "2026-01-02", value: 1100 }, { date: "2026-01-03", value: 2000 }, { date: "2026-01-04", value: 2100 }],
       [{ date: "2026-01-03", amount: 900 }],
@@ -196,7 +196,7 @@ describe("proventos sugeridos, rentabilidade e datas", () => {
 
   test("dias de pregão e vencimento do DARF", () => {
     expect(isTradingDay("2026-11-20")).toBe(false);
-    expect(isTradingDay("2026-02-17")).toBe(false); // Carnaval
+    expect(isTradingDay("2026-02-17")).toBe(false); // Carnival
     expect(isTradingDay("2026-02-18")).toBe(true);
     expect(lastBusinessDay("2026-12")).toBe("2026-12-30");
     expect(lastBusinessDay("2026-05")).toBe("2026-05-29");

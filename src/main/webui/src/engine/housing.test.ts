@@ -15,7 +15,7 @@ describe("tabelaFinanciamento", () => {
     expect(t[0].interest).toBeCloseTo(120_000 * i, 8);
     expect(t[119].payment).toBeCloseTo(1000 * (1 + i), 8);
     expect(t[119].balance).toBeCloseTo(0, 6);
-    // juros do SAC = i × F × (n + 1) / 2
+    // SAC interest = i × F × (n + 1) / 2
     expect(total(t.map(p => p.interest))).toBeCloseTo(i * 120_000 * 121 / 2, 4);
   });
   it("Price: prestação constante e total de juros maior que no SAC", () => {

@@ -25,12 +25,12 @@ export type Health = {
   income: { dividends12m: number; portfolioDy: number | null };
   record: MonthRecord;
   sellables: Sellable[];
-  unquoted: string[]; // ativos sem valor agora: com eles fora da conta, o rebalanceamento sairia errado
+  unquoted: string[]; // assets without a value right now: leaving them out would make the rebalance wrong
 };
 
 export const monthOfDate = (iso: string) => iso.slice(0, 7);
 const ORDER = { high: 0, medium: 1, info: 2 } as const;
-// Reserva de emergência: Tesouro Selic ou título com liquidez diária que ainda não venceu
+// Emergency reserve: Tesouro Selic or a daily-liquidity bond that has not matured
 const countsInReserve = (t: { tipo: string; liquidezDiaria?: boolean; venc?: string | null }, today: string): boolean =>
   (t.tipo === "Tesouro Selic" || !!t.liquidezDiaria) && !(t.venc && t.venc <= today);
 
@@ -67,7 +67,7 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
     const a = crypto ? null : analyze(r.t), it = items[r.t], position = positions[r.t];
     const hasOps = trades.some(o => o.ativo === r.t);
     const assetClass = classOf(r.t, crypto ? "cripto" : fii ? "fii" : ext ? "exterior" : "acao");
-    // sem ops, o custo é desconhecido; com ops, o IR de vender hoje (sem a isenção) desconta do valor para comparar com o CDI líquido
+    // without trades the cost is unknown; with trades, the tax of selling today (no exemption) comes off the value to compare with the net CDI
     const sale = hasOps && position ? costToSell(assetClass, position.cost, r.value, Infinity) : null;
     const { cashFlows, incomplete } = assetCashFlows(trades, dividends, r.t);
     const av = hasOps && sale ? evaluateCashFlows(cashFlows, sale.net, cdi, today) : null;

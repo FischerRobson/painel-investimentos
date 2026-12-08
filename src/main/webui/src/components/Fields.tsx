@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
-// Tipos que não levam a caixa de texto (checkbox, rádio, arquivo e slider têm o visual próprio)
+// Input types that skip the text box styling (checkbox, radio, file and range have their own look)
 const NO_CASH = new Set(["checkbox", "radio", "file", "range", "hidden"]);
 
 export function Input({ className, type, ...remainder }: InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) {
@@ -37,7 +37,6 @@ const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
 };
 
-// Texto que o usuário está digitando; acompanha o valor de fora enquanto o campo não tem foco
 function useDraft(amount: string) {
   const [draft, setDraft] = useState(amount);
   const focused = useRef(false);
@@ -45,7 +44,7 @@ function useDraft(amount: string) {
   return { rascunho: draft, setRascunho: setDraft, focado: focused };
 }
 
-// O valor vale ao sair do campo ou com Enter; vazio vira null (a ferramenta volta ao padrão). Com aoDigitar, vale a cada tecla.
+// The value commits on blur or Enter; empty becomes null (the tool falls back to its default). With onTyping it commits on every key.
 export type NumberProps = BaseInput & { value: number | null | undefined; onValue: (v: number | null) => void; onTyping?: boolean };
 
 export function NumberInput({ value: amount, onValue, onTyping: handleType = false, className, ...remainder }: NumberProps) {
@@ -70,7 +69,7 @@ export function NumberField({ label, ...remainder }: NumberProps & { label: Reac
 
 export type TextProps = BaseInput & { value: string; onValue: (v: string) => void; type?: "text" | "date" };
 
-// Texto ou data: vale ao sair do campo (data: ao escolher no calendário também)
+// Text or date: commits on blur (a date also commits when picked in the calendar)
 export function TextInput({ value: amount, onValue, type = "text", className, ...remainder }: TextProps) {
   const { rascunho: draft, setRascunho: setDraft, focado: focused } = useDraft(amount);
   return (
@@ -86,7 +85,7 @@ export function TextField({ label, ...remainder }: TextProps & { label: ReactNod
   return <label>{label}<TextInput {...remainder} /></label>;
 }
 
-// Legenda dos gráficos: [nome, cor, tracejada?]
+// Chart legend: [name, color, dashed?]
 export function Legend({ items }: { items: [string, string, boolean?][] }) {
   return (
     <div className="legend">

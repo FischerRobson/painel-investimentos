@@ -1,4 +1,3 @@
-// Composição da carteira e comparativo com o mercado.
 import { describe, expect, test } from "vitest";
 import { buildComposition } from "./composition";
 import { computeComparison, comparisonRequest, valueAt } from "./comparison";
@@ -42,7 +41,7 @@ describe("montarComposicao", () => {
   test("variação do dia: change em reais, changePct quando não há change", () => {
     const c = base();
     expect(c.equities.find(r => r.t === "ITSA4")!.dayChg).toBe(50);
-    expect(c.equities.find(r => r.t === "AAPL")!.dayChg).toBe(-20); // -2 × 2 × 5
+    expect(c.equities.find(r => r.t === "AAPL")!.dayChg).toBe(-20);
     expect(c.cryptoRows[0].dayChg).toBeCloseTo(0.5 * (300_000 - 300_000 / 1.02));
   });
 

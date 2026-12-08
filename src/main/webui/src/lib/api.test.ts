@@ -1,9 +1,8 @@
-// Cliente da API: header do modo demonstração, token com renovação no 401, aviso de offline e mensagens de erro.
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 type Call = { url: string; headers: Headers; body?: string };
 
-// Carrega api.ts do zero (DEMO e o estado do login são lidos ao importar)
+// Loads api.ts from scratch (DEMO and the login state are read at import time)
 async function load({ demo = false, auth = false, refresh = "" } = {}) {
   vi.resetModules();
   localStorage.clear();
@@ -76,7 +75,7 @@ describe("apiFetch", () => {
   test("sem refresh token, manda para o login do Cognito guardando a página de volta", async () => {
     const { api, redirect } = await load({ auth: true });
     history.replaceState(null, "", "/ferramentas#comparador");
-    void api.startSession(); // não resolve: a página sai para o Cognito
+    void api.startSession(); // never resolves: the page leaves for Cognito
     await vi.waitFor(() => expect(redirect).toHaveBeenCalled());
     const destination = new URL(redirect.mock.calls[0][0]);
     expect(destination.origin + destination.pathname).toBe("https://login.exemplo/oauth2/authorize");

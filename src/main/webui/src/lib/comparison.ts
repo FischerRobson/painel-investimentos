@@ -1,5 +1,5 @@
-// Carteira × CDI, Ibovespa e IFIX (/api/benchmarks): como a composição de HOJE (cada ativo pesando pelo valor atual) teria se
-// saído no período. Bens ficam de fora; compras, vendas e aportes não entram.
+// Portfolio × CDI, Ibovespa and IFIX (/api/benchmarks): how TODAY's composition (each asset weighted by its current value) would
+// have done over the period. Belongings are left out; buys, sales and contributions do not count.
 import type { Composition, AssetItem } from "./composition";
 
 type Series = [number, number][];
@@ -12,7 +12,7 @@ export type Benchmarks = {
 };
 export type SeriesKey = "carteira" | "CDI" | "IBOV" | "IFIX";
 export type SeriesClass = "acao" | "fii" | "exterior" | "cripto" | "rf" | "moeda";
-// serie: 1 no começo do período, na mesma grade de datas da carteira
+// series: 1 at the start of the period, on the same date grid as the portfolio
 export type AssetSeries = { id: string; name: string; assetClass: SeriesClass; value: number; series: Series; ret: number };
 export type Comparison = {
   assets: AssetSeries[];
@@ -21,15 +21,15 @@ export type Comparison = {
   excluded: string[]; warnings: string[]; isEmpty: boolean;
 };
 
-// Valor da série no instante t: o último ponto até t (ou o primeiro, se t vier antes da série)
+// The series value at time t: the last point up to t (or the first, if t is before the series)
 export function valueAt(series: Series, t: number): number {
   let lo = 0, hi = series.length - 1, answer = 0;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (series[mid][0] <= t) { answer = mid; lo = mid + 1; } else hi = mid - 1; }
   return series[answer][1];
 }
 const multiply = (a: Series, b: Series): Series => a.map(([t, v]) => [t, v * valueAt(b, t)]);
-// Cada fonte marca o dia num horário diferente (Yahoo B3 13h, EUA 13h30, cripto 0h, CDI 21h UTC):
-// todos os pontos passam a valer como "fim daquele dia", para comparar dia com dia.
+// Each source stamps the day at a different hour (Yahoo B3 13h, US 13h30, crypto 0h, CDI 21h UTC):
+// every point counts as "end of that day" so days line up.
 const endOfDay = (t: number) => Math.floor(t / 864e5) * 864e5 + 864e5 - 1;
 const byDay = (s: Series | undefined): Series => (s || []).map(([t, v]) => [endOfDay(t), v]);
 
@@ -48,7 +48,7 @@ export function computeComparison(bench: Benchmarks, items: AssetItem[], c: Comp
   const dayFx = Object.fromEntries(Object.entries(bench.fx || {}).map(([k, s]) => [k, byDay(s)])) as Record<string, Series | undefined>;
   const gridLines = (cdi.length ? cdi : ind.IBOV || []).map(p => p[0]);
   if (gridLines.length < 2) throw new Error("sem dados");
-  // o CDI de hoje só sai amanhã: o período vai até o dado mais recente das outras séries
+  // today's CDI is only published tomorrow: the period ends at the latest data of the other series
   const last = Math.max(...[ind.IBOV, ind.IFIX].filter((s): s is Series => !!s?.length).map(s => s[s.length - 1][0]));
   if (last > gridLines[gridLines.length - 1]) gridLines.push(last);
   const assets: { id: string; name: string; assetClass: SeriesClass; weight: number; series: Series }[] = [], outside: string[] = [];
@@ -79,7 +79,7 @@ export function computeComparison(bench: Benchmarks, items: AssetItem[], c: Comp
       else f *= Math.pow(1 + r.taxa / 100, 1 / 252);
       if (r.idx === "ipca") {
         const month = new Date(cdi[i][0]).toISOString().slice(0, 7), prevMonth = new Date(cdi[i - 1][0]).toISOString().slice(0, 7);
-        if (month !== prevMonth && ipcaOfMonth[prevMonth] != null) f *= 1 + ipcaOfMonth[prevMonth] / 100; // IPCA do mês que terminou
+        if (month !== prevMonth && ipcaOfMonth[prevMonth] != null) f *= 1 + ipcaOfMonth[prevMonth] / 100; // IPCA of the month that ended
       }
       series.push([cdi[i][0], f]);
     }

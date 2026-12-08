@@ -22,7 +22,7 @@ import { todayIso } from "../../lib/todayIso";
 
 type MonthSummary = { month: string; expenses: number; areas?: Record<string, number> };
 
-// Custo fixo mensal: média dos até 3 últimos meses fechados com gasto em Custos fixos
+// Monthly fixed cost: average of up to the last 3 closed months with spending in Custos fixos
 async function averageFixedCost(): Promise<number | null> {
   const month = todayIso().slice(0, 7);
   const r = await apiFetch(`/api/budget/summary?to=${month}&months=4`);
@@ -48,7 +48,7 @@ export function HealthPage() {
   const crypto = useCryptoPrices(coins);
   const needsFx = !!doc?.moedas?.length || (payload.data?.items ?? []).some(it => it.currency && it.currency !== "BRL");
   const exchange = useExchangeRates(30, needsFx);
-  // CDI desde a aplicação ou operação mais antiga (para comparar cada ativo com o CDI no mesmo período)
+  // CDI since the oldest investment or trade (to compare each asset with the CDI over the same period)
   const since = [...(doc?.operacoes ?? []).map(o => o.data), ...((doc?.rendaFixa ?? []) as { data: string }[]).map(t => t.data)].sort()[0] ?? null;
   const ratesData = useQuery({
     queryKey: ["rates", "saude", since], enabled: !!since, retry: false,
@@ -68,11 +68,11 @@ export function HealthPage() {
     if (!ready || !doc || !prefs) return null;
     const composition = buildComposition({ doc, assets: items as Record<string, AssetItem>, crypto: crypto.prices ?? {}, fx: exchange.data, rates: ratesData.data ?? null, today, belongingValue: () => null });
     return computeHealth({ composition, items, rates: ratesData.data ?? null, today, fixedCost: budget.data ?? null, prefs, trades: doc.operacoes ?? [], dividends: doc.proventos ?? [] });
-    // prefs vem de doc.preferencias: muda junto com doc
+    // prefs comes from doc.preferencias: it changes with doc
   }, [ready, doc, items, crypto.prices, exchange.data, ratesData.data, budget.data, today]);
 
-  // Grava a nota do mês (uma por mês, atualizada se mudar) para o histórico e para saber há quantos meses um ativo está fraco
-  // Com alguma fonte fora do ar (ou ainda mostrando a resposta anterior), a nota sai incompleta e não pode substituir a do mês
+  // Saves the month's score (one per month, updated if it changes) for the history and to know how long an asset has been weak.
+  // With a source down (or still showing the previous answer) the score is incomplete and must not replace the month's.
   const incompleteData = payload.isError || payload.isPlaceholderData || crypto.failed || crypto.stale || ratesData.isError || budget.isError
     || (needsFx && exchange.isError) || !!health?.unquoted.length;
   useEffect(() => {
@@ -80,7 +80,7 @@ export function HealthPage() {
     const month = monthOfDate(today), current = prefs.hist[month];
     if (current && current.geral === health.record.geral && JSON.stringify(current.ativos) === JSON.stringify(health.record.ativos)) return;
     setPrefs(p => ({ ...p, hist: { ...p.hist, [month]: health.record } }));
-    // só reage a um cálculo novo; prefs é lido da mesma versão do documento
+    // only reacts to a new calculation; prefs is read from the same document version
   }, [health, incompleteData]);
 
   if (portfolio.error) return <PortfolioError message={portfolio.error} />;

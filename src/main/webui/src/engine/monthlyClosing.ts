@@ -1,16 +1,15 @@
-// Fechamento do mês: de onde veio a variação do patrimônio investido (aportes, valorização, proventos), quanto da renda foi
-// poupado e o que fugiu do padrão. Contas puras: a página busca os dados.
-//
-// O patrimônio vem das fotos das 18h (historico.json, só investimentos). A janela vai da última foto ANTES do mês até a última
-// foto do mês. Os fluxos são os mesmos da rentabilidade sem aportes (fluxosDasOperacoes), com datas depois da primeira foto e
-// até a última. A valorização é o que sobra da conta: fim − início − aportes + retiradas. Proventos não entram nas fotos (o
-// painel não acompanha o caixa), então o rendimento é valorização + proventos.
+// Month close: where the change in invested wealth came from (contributions, price change, dividends), how much of the
+// income was saved and what was out of the ordinary. Pure math: the page fetches the data.
+// Wealth comes from the 6 pm snapshots (historico.json, investments only). The window runs from the last snapshot BEFORE the
+// month to the month's last snapshot. Cash flows are the same as the time-weighted return (cashFlowsFromTrades), dated after
+// the first snapshot and up to the last. Price change is the remainder: end − start − contributions + withdrawals. Dividends
+// are not in the snapshots (the app does not track cash), so the return is price change + dividends.
 import { effectiveTrades, cashFlowsFromTrades, governed, profitability, type Trade, type Dividend } from "./trades";
 import type { FixedIncomeHolding } from "./core";
 
 export type MonthSnapshot = { i: number; takenAt?: string; stale?: { asset: string }[]; missing?: string[] };
 
-export type TimeWindow = { start: string; end: string; dates: string[]; /* não há foto antes do mês */ startsInMonth: boolean };
+export type TimeWindow = { start: string; end: string; dates: string[]; /* no snapshot before the month */ startsInMonth: boolean };
 
 export function monthWindow(dates: string[], month: string): TimeWindow | null {
   const sortedList = [...dates].sort();
@@ -24,9 +23,9 @@ export function monthWindow(dates: string[], month: string): TimeWindow | null {
 
 export type Bridge = TimeWindow & {
   startValue: number; endValue: number; contributions: number; withdrawals: number; dividends: number; appreciation: number;
-  yieldValue: number; // valorização + proventos
-  twr: number | null; // rentabilidade sem aportes (%)
-  separable: boolean; // sem operações lançadas não dá para separar aporte de rendimento
+  yieldValue: number; // price change + dividends
+  twr: number | null; // time-weighted return (%)
+  separable: boolean; // without trades, contributions cannot be told apart from returns
   alerts: string[];
 };
 
@@ -54,7 +53,7 @@ export function netWorthBridge({ snapshots, month, trades, dividends, fixedIncom
     : null;
 
   const alerts: string[] = [];
-  // Operação registrada depois da foto que já deveria contê-la (ou que ficou de fora dela) distorce o rendimento
+  // A trade recorded after the snapshot that should include it (or left out of it) distorts the return
   const before = Date.parse(snapshots[start].takenAt ?? ""), after = Date.parse(snapshots[end].takenAt ?? "");
   if (!isNaN(before) && !isNaN(after)) {
     const validOnes = effectiveTrades(trades).filter(o => ["compra", "venda", "aplicacao", "resgate"].includes(o.tipo) && o.registrado);
@@ -76,7 +75,7 @@ export function netWorthBridge({ snapshots, month, trades, dividends, fixedIncom
 
 export type PositionsOfDay = { date: string; positions: { key: string; asset: string; pnl: number | null }[] };
 export type Contribution = { key: string; asset: string; pnl: number };
-// Soma o PnL diário (só variação de preço) de cada ativo
+// Sum of each asset's daily PnL (price change only)
 export function contributions(days: PositionsOfDay[]): { altas: Contribution[]; baixas: Contribution[] } {
   const lookup = new Map<string, Contribution>();
   for (const d of days) {
@@ -96,12 +95,12 @@ export function contributions(days: PositionsOfDay[]): { altas: Contribution[]; 
 
 export type BudgetMonthData = { month: string; income: number; expenses: number; areas?: Record<string, number> };
 export const COMPARISON_MONTHS = 6;
-// Área acima do padrão: pelo menos 20% e R$ 100 acima da média
+// Area above its usual level: at least 20% and R$ 100 above the average
 export const PCT_ABOVE = 0.20, MIN_ABOVE = 100;
 
 export type AreaInMonth = { area: string; spent: number; average: number | null; above: boolean };
 export type Savings = {
-  income: number; spending: number; leftover: number; rate: number | null; // sobra ÷ renda (%)
+  income: number; spending: number; leftover: number; rate: number | null; // leftover ÷ income (%)
   comparisonData: { months: number; spending: number; rate: number | null } | null;
   series: { month: string; rate: number | null; leftover: number }[];
   areas: AreaInMonth[];
@@ -113,7 +112,7 @@ const rateOf = (income: number, expensesList: number) => income > 0 ? (income - 
 export function monthSavings(summaries: BudgetMonthData[], month: string): Savings {
   const current = summaries.find(r => r.month === month) ?? { month, income: 0, expenses: 0, areas: {} };
   const earlier = summaries.filter(r => r.month < month && (r.income > 0 || r.expenses > 0)).sort((a, b) => a.month.localeCompare(b.month)).slice(-COMPARISON_MONTHS);
-  // taxa média ponderada: só os meses com renda lançada
+  // weighted average rate: only months with income entered
   const withIncome = earlier.filter(r => r.income > 0);
   const withSpending = earlier.filter(r => r.expenses > 0);
   const comparisonData = withSpending.length ? {
@@ -124,7 +123,7 @@ export function monthSavings(summaries: BudgetMonthData[], month: string): Savin
   const areas = ids.map(area => {
     const spent = current.areas?.[area] ?? 0;
     const m = withSpending.length ? average(withSpending.map(r => r.areas?.[area] ?? 0)) : null;
-    // com um mês só de comparação não há padrão para fugir dele
+    // with a single month to compare there is no pattern to stray from
     const above = m != null && withSpending.length >= 2 && spent - m >= MIN_ABOVE && spent >= m * (1 + PCT_ABOVE);
     return { area, spent, average: m, above };
   }).filter(a => a.spent > 0 || (a.average ?? 0) > 0);
@@ -135,7 +134,7 @@ export function monthSavings(summaries: BudgetMonthData[], month: string): Savin
   };
 }
 
-// Aporte líquido do mês do calendário, pelas operações (compras e aplicações menos vendas e resgates)
+// Net contribution in the calendar month from trades (buys and investments minus sales and redemptions)
 export function investedInMonth(trades: Trade[], month: string): number {
   return cashFlowsFromTrades(trades, []).filter(f => f.date.startsWith(month)).reduce((s, f) => s + f.amount, 0);
 }

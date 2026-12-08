@@ -13,7 +13,7 @@ export type RuleDraft = { id: string | null; match: string; description: string;
 export function AreaGoals({ targets, open: isOpen, setOpen: setIsOpen, focus, onSave }: {
   targets: Targets; open: boolean; setOpen: (v: boolean) => void; focus: number; onSave: (p: Partial<Targets>) => Promise<boolean>;
 }) {
-  // Rascunho do que está nos campos (texto), até salvar
+  // Draft of the field text until saved
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const [income, setIncome] = useState<string | null>(null);
   const ref = useFocusRequest<HTMLFormElement>(focus, f => f.querySelector("[name=referenceIncome]"));

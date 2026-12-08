@@ -1,7 +1,7 @@
-// Operações e proventos ficam no documento da carteira (/api/carteira: operacoes e proventos). A carteira só muda por
-// operações: lançar acrescenta, estornar acrescenta um estorno (nada é editado ou apagado, o servidor recusa). Cada mudança
-// recalcula, na mesma gravação, as listas da carteira (acoesFiis, cripto, rendaFixa e moedas) dos ativos que têm operações,
-// então a foto diária e a página Carteira continuam lendo as listas de sempre. Ativos sem operações ficam como estão.
+// Trades and dividends live in the portfolio document (/api/carteira: operacoes and proventos). The portfolio only changes
+// through trades: recording appends, reversing appends a reversal (nothing is edited or deleted; the server refuses). Each
+// change recomputes, in the same save, the portfolio lists (acoesFiis, cripto, rendaFixa and moedas) of assets with trades,
+// so the daily snapshot and the Portfolio page keep reading the usual lists. Assets without trades stay as they are.
 import { portfolioStore, usePortfolio, type PortfolioDoc, type CurrencyHolding } from "./portfolio";
 import {
   reversal, governed, portfolioCurrencies, portfolioQuantities, portfolioBonds, tradeAmount, presentValueBefore,
@@ -12,7 +12,7 @@ import { todayIso } from "./todayIso";
 
 type Pos = { t: string; q: number };
 
-// Mantém a ordem de antes, troca o que vem das operações e põe os novos no fim
+// Keeps the previous order, replaces what comes from trades and appends new ones
 function join<T>(list: T[], key: (x: T) => string, governedItem: Set<string>, calculated: Map<string, T>): T[] {
   const out: T[] = [], posts = new Set<string>();
   for (const x of list) {
@@ -39,18 +39,18 @@ export function withTrades(doc: PortfolioDoc, trades: Trade[]): PortfolioDoc {
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
-// Compra e venda guardam o valor em reais e o valor presente da posição (logo antes) se a página não informou
+// Buys and sales store the amount in reais and the position's present value (right before) if the page did not provide them
 export function complete(o: Trade, ops: Trade[]): Trade {
   if (o.tipo !== "compra" && o.tipo !== "venda") return o;
   return { ...o, valor: o.valor ?? round2(tradeAmount(o)), valorPresente: o.valorPresente ?? (o.inicial ? 0 : presentValueBefore(ops, o)) };
 }
 
 export const tradesStore = {
-  // Acrescenta operações (na ordem dada; cada uma vê as anteriores para o valor presente)
+  // Appends trades (in the given order; each one sees the earlier ones for the present value)
   post(...newOnes: Trade[]): void {
     portfolioStore.update(d => {
       let ops = d.operacoes ?? [];
-      // registrado aqui é só para a tela: o servidor grava a hora dele
+      // registrado here is only for display: the server stores its own time
       for (const o of newOnes) ops = [...ops, { ...complete(o, ops), registrado: new Date().toISOString() }];
       return withTrades(d, ops);
     });
@@ -58,7 +58,7 @@ export const tradesStore = {
   reverse(o: Trade, reason?: string): void {
     portfolioStore.update(d => withTrades(d, [...(d.operacoes ?? []), { ...reversal(o, { id: newId(), data: todayIso(), motivo: reason }), registrado: new Date().toISOString() }]));
   },
-  // Converte os títulos antigos (idempotente: olha o documento do momento)
+  // Converts old bonds (idempotent: looks at the current document)
   migrateBonds(): void {
     const d = portfolioStore.get().doc;
     if (!d || !investmentsFromLegacyBonds(d).length) return;
@@ -69,8 +69,8 @@ export const tradesStore = {
   },
 };
 
-// Títulos de renda fixa de antes das operações viram uma aplicação (saldo inicial) com os mesmos dados: nada se perde, e
-// daí em diante o título só muda por resgate. Devolve as operações a acrescentar (vazio se não há o que migrar).
+// Fixed income bonds from before trades become an investment (opening balance) with the same data: nothing is lost, and
+// from then on the bond only changes by redemption. Returns the trades to append (empty when there is nothing to migrate).
 export function investmentsFromLegacyBonds(doc: PortfolioDoc): Trade[] {
   const g = governed(doc.operacoes ?? []);
   return ((doc.rendaFixa ?? []) as FixedIncomeHolding[])

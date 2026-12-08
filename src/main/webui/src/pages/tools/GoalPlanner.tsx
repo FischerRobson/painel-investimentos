@@ -13,7 +13,7 @@ type MonthSummaryData = { income: number; expenses: number; areas?: Record<strin
 type Budget = { months: MonthSummaryData[]; settings: { referenceIncome?: number | null } };
 type Config = { nome?: string | null; alvo?: number | null; atual?: number | null; meses?: number | null; taxa?: number | null };
 
-// AUVP, Módulo 2: "Metas (15%)" é a fatia da renda para objetivos específicos, separada da liberdade financeira (25%, aporte de longo prazo)
+// AUVP, Module 2: "Metas (15%)" is the share of income for specific goals, apart from financial freedom (25%, long-term investing)
 const TARGETS_SHARE = 0.15;
 const currentMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 
@@ -23,7 +23,7 @@ async function loadBudget(): Promise<Budget> {
   return { months: await sum.json(), settings: await set.json() };
 }
 
-// Médias mensais dos meses com movimento: renda (meses com entrada), despesas, sobra e aporte em liberdade financeira.
+// Monthly averages over months with activity: income (months with income), expenses, leftover and financial freedom contributions.
 function averages(months: MonthSummaryData[], settings: Budget["settings"]) {
   const assets = months.filter(m => m.income > 0 || m.expenses > 0 || (m.areas?.financialFreedom ?? 0) > 0);
   const average = (list: MonthSummaryData[], f: (m: MonthSummaryData) => number) => list.length ? list.reduce((a, m) => a + f(m), 0) / list.length : null;
@@ -37,7 +37,7 @@ export function GoalPlanner() {
   const budget = useQuery({ queryKey: ["planejador-orcamento"], queryFn: loadBudget, retry: false });
   const { current: cur } = useFixedIncome();
   const [plannerConfig, setPlannerConfig] = usePreference<Config>("planejador", {});
-  // "Atualizar orçamento" volta para o carregando
+  // "Atualizar orçamento" goes back to loading
   if (budget.isPending || budget.isFetching) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando o seu orçamento…" />;
   if (budget.isError) return <ErrorPanel>{budget.error.message || "Falha ao ler o orçamento."}</ErrorPanel>;
 

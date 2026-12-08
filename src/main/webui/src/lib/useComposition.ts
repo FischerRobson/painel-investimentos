@@ -15,7 +15,7 @@ export function useComposition() {
   const stocks = (doc?.acoesFiis ?? []) as Position[];
   const cryptoWeight = (doc?.cripto ?? []) as Position[];
 
-  // Cotações de 1 mês (só a brapi, a consulta mais barata). Remover um ativo não busca de novo; um ticker novo busca todos.
+  // 1-month quotes (brapi only, the cheapest call). Removing an asset does not refetch; a new ticker refetches all.
   const tickers = stocks.map(w => w.t);
   const [requestedList, setRequestedList] = useState<string[]>([]);
   const missingTicker = tickers.some(t => !requestedList.includes(t));
@@ -24,7 +24,7 @@ export function useComposition() {
     queryKey: ["data", "1mo", requestedList.join(",")],
     enabled: requestedList.length > 0,
     queryFn: () => getJson<{ items: AssetItem[] }>(`/api/data?range=1mo&symbols=${encodeURIComponent(requestedList.join(","))}`),
-    placeholderData: prev => prev, // ticker novo: os outros continuam na tela até chegar a resposta
+    placeholderData: prev => prev, // a new ticker keeps the others on screen until the answer arrives
   });
   const assets = Object.fromEntries((payload.data?.items ?? []).map(it => [it.ticker, it]));
 
@@ -40,10 +40,10 @@ export function useComposition() {
   const composition: Composition | null = doc ? buildComposition({
     doc, assets, crypto: crypto.prices ?? {}, fx: exchange.data, rates: rf.rates, today: todayIso(), belongingValue: belongings.valueOf,
   }) : null;
-  // Tudo o que entra no valor da carteira já chegou (ou falhou): só então os gráficos buscam os históricos
+  // Everything in the portfolio value has arrived (or failed): only then do the charts fetch history
   const readyOne = !(tickers.length && (!requestedList.length || payload.isPending)) && !crypto.loading
     && !(rf.bonds.length && !rf.rates && !rf.ratesErr) && !(needsFx && exchange.isPending);
 
-  // itens: as cotações de 1 mês já buscadas, que os gráficos de 30 dias reaproveitam sem gastar a brapi de novo
+  // items: the 1-month quotes already fetched, reused by the 30-day charts without another brapi call
   return { portfolio, doc, composition, ready: readyOne, cryptoError, rf, items: payload.data?.items ?? [] };
 }

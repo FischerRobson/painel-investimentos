@@ -6,8 +6,8 @@ const heading = (kind: string, maturityItem: string, buyRate: number | null, sel
   taxaCompra: buyRate, taxaVenda: sellRate, puCompra: 1000, puVenda: 999, puBase: 999,
 });
 const td: TreasuryData = { data: "2026-11-19", titulos: [
-  heading("Tesouro Prefixado", "2026-12-01", 13), // vence logo depois da data base
-  heading("Tesouro Prefixado", "2026-11-01", 99), // já venceu na data base
+  heading("Tesouro Prefixado", "2026-12-01", 13), // matures right after the base date
+  heading("Tesouro Prefixado", "2026-11-01", 99), // already matured on the base date
   heading("Tesouro Prefixado", "2029-01-01", 15.04, 15.16),
   heading("Tesouro Prefixado", "2032-01-01", 15.43, 15.55),
   heading("Tesouro IPCA+", "2035-05-15", 7.86),

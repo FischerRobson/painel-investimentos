@@ -46,9 +46,9 @@ export function MarkToMarket() {
   const valid = r && qty > 0 && unitPrice > 0;
   const best = r ? (r.difference > 0 ? "Vender e reaplicar" : "Manter até o vencimento") : "";
   const sensitivity = [-1, 0, 1, 2].map(d => { const tx = rate + d; return { t: tx, x: calc(tx) }; }).filter(o => o.x);
-  // Prefixados e IPCA+ da carteira ainda vigentes: o formulário é preenchido a partir do título
+  // Portfolio fixed rate and IPCA+ bonds still running: the form is filled from the bond
   const aliveOnes = rf.bonds.filter(x => x.venc && x.venc > today && (x.idx === "pre" || x.idx === "ipca"));
-  // Taxa de mercado de verdade: a de resgate (venda) do título do Tesouro com o vencimento mais perto
+  // Real market rate: the redemption (sell) rate of the Tesouro bond with the closest maturity
   const ref = closestTreasury(treasury, mkCfg.tipo, mkCfg.dataVenc, "venda");
   const refText = ref && `${ref.tipo} ${ref.vencimento.slice(0, 4)}${ref.vencimento === mkCfg.dataVenc ? "" : " (vencimento mais próximo)"}, taxa de resgate em ${isoBR(treasury!.data)}`;
 
@@ -57,9 +57,9 @@ export function MarkToMarket() {
     const item = rf.bonds.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
     if (!item || !item.venc) return;
     const kind = item.idx === "ipca" ? "Tesouro IPCA+" : "Tesouro Prefixado";
-    // Título do Tesouro na carteira: a taxa de mercado já vem do Tesouro Direto; outros (CDB, debênture) começam na contratada
+    // A Tesouro bond in the portfolio gets its market rate from Tesouro Direto; others (CDB, debenture) start at the contracted rate
     const fromTreasury = /tesouro/i.test(item.tipo) ? closestTreasury(treasury, kind, item.venc, "venda") : null;
-    // O título inteiro entra como 1 unidade de preço igual ao valor aplicado; as contas são lineares, então o resultado vale para o total
+    // The whole bond counts as 1 unit priced at the amount invested; the math is linear, so the result holds for the total
     setMarkConfig({ tipo: kind, qtd: 1, pu: item.aplicado, taxa: item.taxa,
       dataCompra: item.data, dataVenc: item.venc, dataAnal: todayIso(), taxaMerc: fromTreasury?.taxaVenda ?? null, carteiraId: item.id });
     setMsg(`${item.nome}: tratado como 1 título de ${money(item.aplicado)} comprado em ${isoBR(item.data)}. ` + (fromTreasury
@@ -85,7 +85,7 @@ export function MarkToMarket() {
       <form className="w-add proj-form" onSubmit={e => e.preventDefault()}>
         <label>Título<Select value={mkCfg.tipo} onChange={e => {
           const kind = e.target.value as Config["tipo"];
-          setMarkConfig({ tipo: kind, taxa: kind === "Tesouro Prefixado" ? 12 : 6, taxaMerc: null }); // taxa-padrão de cada título
+          setMarkConfig({ tipo: kind, taxa: kind === "Tesouro Prefixado" ? 12 : 6, taxaMerc: null }); // default rate for each bond
         }}>{["Tesouro IPCA+", "Tesouro Prefixado"].map(x => <option key={x}>{x}</option>)}</Select></label>
         <NumberField label="Quantidade de títulos" min="0" step="1" value={mkCfg.qtd} onValue={field("qtd")} />
         <NumberField label="Preço de compra por título (R$)" min="0" step="0.01" value={mkCfg.pu} onValue={field("pu")} />

@@ -9,7 +9,7 @@ import { ChartBox } from "../../components/ui/ChartBox";
 import { Table } from "../../components/ui/Table";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
-// Rendimento padrão de longo prazo: o CDI de hoje não vale por 30 anos
+// Default long-term return: today's CDI will not hold for 30 years
 const DEFAULT_REAL_RATE = 5;
 
 type Config = {

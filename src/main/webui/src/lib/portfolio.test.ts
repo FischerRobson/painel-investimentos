@@ -1,4 +1,4 @@
-// Persistência da carteira: ETag, PUT agrupado, conflito 412 e preservação dos campos que a página não conhece.
+// Portfolio persistence: ETag, batched PUT, 412 conflict and keeping the fields the page does not know.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { portfolioStore, sideEffects, saveText } from "./portfolio";
 
@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-// Espera o debounce de 400 ms e a gravação
+// Waits for the 400 ms debounce and the save
 async function persist() {
   await vi.advanceTimersByTimeAsync(450);
 }
@@ -126,7 +126,7 @@ describe("dados da versão antiga (localStorage)", () => {
 
     exists = false;
     await portfolioStore.reload();
-    expect(questions).toHaveLength(1); // não pergunta de novo
+    expect(questions).toHaveLength(1); // does not ask again
     expect(portfolioStore.get().doc).toEqual({});
   });
 

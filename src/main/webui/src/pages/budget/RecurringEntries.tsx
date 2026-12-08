@@ -1,5 +1,5 @@
-// Lançamentos recorrentes (aluguel, assinaturas, salário...): a regra cria o lançamento em cada mês aberto, sem duplicar, e um
-// lançamento apagado não volta. Mudar uma regra vale para os meses que ainda não foram criados.
+// Recurring entries (rent, subscriptions, salary...): the rule creates the entry in each open month without duplicates, and a
+// deleted entry does not come back. Changing a rule applies to months not created yet.
 import { useState } from "react";
 import { money } from "../../lib/format";
 import { PAYMENT_METHODS, AREAS, MANUAL_AREAS, monthOf, type AreaId, type RecurringRule, type Kind } from "../../lib/budget";

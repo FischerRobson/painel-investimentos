@@ -1,22 +1,20 @@
-// VR (e outros cartões de benefício) tratado como conta: saldo inicial + créditos e estornos − gastos ± ajustes.
-// Contas puras; a página só busca /api/budget/vr e mostra.
+// Meal voucher (and other benefit cards) as an account: opening balance + credits and refunds − spending ± adjustments.
 
 export type VoucherAccountData = { id: string; nome: string; creditoMensal?: number; diaCredito?: number; saldoInicial: number; dataInicio: string };
 export type MovementType = "credito" | "gasto" | "estorno" | "ajuste";
 export type VoucherMovement = { id: string; conta: string; data: string; tipo: MovementType; descricao?: string; valor: number; categoria?: string };
 
-// Efeito no saldo: gasto tira; crédito e estorno põem; ajuste já vem com sinal
 export const effect = (m: VoucherMovement) => m.tipo === "gasto" ? -m.valor : m.tipo === "ajuste" ? m.valor : m.valor;
 
 const ofAccount = (account: VoucherAccountData, ms: VoucherMovement[]) => ms.filter(m => m.conta === account.id && m.data >= account.dataInicio);
-// Por data; no mesmo dia, na ordem em que foram lançados
+// By date; on the same day, in the order they were entered
 const inOrder = (ms: VoucherMovement[]) => ms.map((m, i) => ({ m, i })).sort((a, b) => a.m.data.localeCompare(b.m.data) || a.i - b.i).map(x => x.m);
 
 export function balance(account: VoucherAccountData, ms: VoucherMovement[], until?: string): number {
   return ofAccount(account, ms).filter(m => !until || m.data <= until).reduce((s, m) => s + effect(m), account.saldoInicial);
 }
 
-// Extrato do mês (AAAA-MM): saldo antes do mês, lançamentos com o saldo depois de cada um e o saldo no fim
+// Month statement (YYYY-MM): balance before the month, entries with the balance after each one, and the closing balance
 export function statement(account: VoucherAccountData, ms: VoucherMovement[], month: string) {
   const before = ofAccount(account, ms).filter(m => m.data < month + "-01");
   const initial = before.reduce((s, m) => s + effect(m), account.saldoInicial);
@@ -26,7 +24,6 @@ export function statement(account: VoucherAccountData, ms: VoucherMovement[], mo
 }
 
 export type VoucherMonthSummary = { month: string; credits: number; spending: number; reversals: number; adjustments: number; balance: number };
-// Mês a mês, desde o início da conta até o mês dado
 export function monthlySummary(account: VoucherAccountData, ms: VoucherMovement[], untilMonth: string): VoucherMonthSummary[] {
   const out: VoucherMonthSummary[] = [];
   let s = account.saldoInicial;
@@ -39,7 +36,7 @@ export function monthlySummary(account: VoucherAccountData, ms: VoucherMovement[
   return out;
 }
 
-// Data do crédito no mês (dia configurado, ou o último dia se o mês for mais curto)
+// Credit date in the month (the configured day, or the last day of a shorter month)
 export function creditDate(account: VoucherAccountData, month: string): string | null {
   if (!account.diaCredito) return null;
   const [y, m] = month.split("-").map(Number);
@@ -47,7 +44,7 @@ export function creditDate(account: VoucherAccountData, month: string): string |
   return `${month}-${String(day).padStart(2, "0")}`;
 }
 
-// O crédito do mês já devia ter caído e não foi lançado: devolve a data sugerida
+// The month's credit should have arrived and was not entered: returns the expected date
 export function pendingCredit(account: VoucherAccountData, ms: VoucherMovement[], today: string): string | null {
   if (!account.creditoMensal) return null;
   const data = creditDate(account, today.slice(0, 7));
@@ -61,8 +58,8 @@ export function nextCredit(account: VoucherAccountData, today: string): string |
   return thisOne > today ? thisOne : creditDate(account, addMonthTo(today.slice(0, 7), 1));
 }
 
-// Do crédito deste mês, quanto sobra e quanto dá para gastar por dia (dias corridos até o próximo crédito, contando hoje)
-// sem mexer no saldo acumulado dos meses anteriores
+// Of this month's credit, what is left and how much can be spent per day (calendar days until the next credit,
+// counting today), leaving the balance carried from earlier months alone
 export function monthPace(account: VoucherAccountData, ms: VoucherMovement[], today: string) {
   const month = today.slice(0, 7);
   const ofMonth = ofAccount(account, ms).filter(m => m.data.startsWith(month) && m.data <= today);
@@ -74,7 +71,7 @@ export function monthPace(account: VoucherAccountData, ms: VoucherMovement[], to
   return { cameIn, spent: didSpend, leftover: surplus, nextCredit: nextItem, days, perDay: days ? Math.max(0, surplus) / days : null };
 }
 
-// Ajuste para o saldo do painel bater com o do app do cartão
+// Adjustment that makes the balance match the card's app
 export const adjustmentForBalance = (current: number, inApp: number) => Math.round((inApp - current) * 100) / 100;
 
 const addMonthTo = (month: string, n: number) => {

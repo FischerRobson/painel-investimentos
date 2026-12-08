@@ -1,4 +1,3 @@
-// A carteira sai das operações: quantidades, títulos de renda fixa e moedas; estorno no lugar de apagar
 import { describe, expect, test } from "vitest";
 import { investmentsFromLegacyBonds, withTrades, complete } from "./trades";
 import { reversal, type Trade, type FixedIncomeHolding } from "../engine";
@@ -36,7 +35,7 @@ describe("comOperacoes", () => {
     expect((d2.rendaFixa as FixedIncomeHolding[])[0].aplicado).toBe(7_500);
     const remainder: Trade = { id: "r2", data: "2026-07-01", tipo: "resgate", classe: "rf", ativo: "cdb1", qtd: 7_500, valor: 8_200, valorPresente: 8_200 };
     expect(withTrades(d2, [applies, partial, remainder]).rendaFixa).toEqual([]);
-    // estornar o resgate parcial devolve o principal
+    // reversing the partial redemption gives the principal back
     expect((withTrades(d2, [applies, partial, reversal(partial, { id: "e", data: "2026-06-02" })]).rendaFixa as FixedIncomeHolding[])[0].aplicado).toBe(10_000);
   });
 
@@ -52,10 +51,10 @@ describe("comOperacoes", () => {
     const c1 = complete({ id: "1", data: "2026-01-05", tipo: "compra", classe: "acao", ativo: "ITSA4", qtd: 100, preco: 10, taxas: 1.5 }, []);
     expect(c1).toMatchObject({ valor: 1001.5, valorPresente: 0 });
     const v = complete({ id: "2", data: "2026-03-01", tipo: "venda", classe: "acao", ativo: "ITSA4", qtd: 40, preco: 12, taxas: 1 }, [c1]);
-    expect(v).toMatchObject({ valor: 479, valorPresente: 1200 }); // 100 ações a R$ 12
+    expect(v).toMatchObject({ valor: 479, valorPresente: 1200 }); // 100 shares at R$ 12
     const usd = complete({ id: "3", data: "2026-03-01", tipo: "compra", classe: "moeda", ativo: "USD", qtd: 100, valor: 560 },
       [{ id: "0", data: "2026-01-01", tipo: "compra", classe: "moeda", ativo: "USD", qtd: 50, valor: 270 }]);
-    expect(usd.valorPresente).toBe(280); // 50 dólares a R$ 5,60
+    expect(usd.valorPresente).toBe(280); // 50 dollars at R$ 5.60
   });
 
   test("títulos de antes das operações viram uma aplicação de saldo inicial com os mesmos dados", () => {

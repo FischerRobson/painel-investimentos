@@ -1,4 +1,4 @@
-// Operação lançada não se edita: para corrigir, estorne no histórico; o formulário volta preenchido (inicialDe).
+// A recorded trade is never edited: to fix it, reverse it in the history; the form comes back filled in (initial).
 import { useEffect, useRef, useState } from "react";
 import { brl, parseTickers } from "../../lib/format";
 import { CLASS_NAME, TYPE_NAME, processTrades, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../engine";
@@ -29,7 +29,7 @@ const fromTrade = (o: Trade): Partial<Fields> => ({
   taxas: o.taxas ? String(o.taxas) : "", cambio: o.cambio ? String(o.cambio) : "", fator: o.fator ? String(o.fator) : "", obs: o.obs ?? "",
 });
 
-// O formulário preenchido com uma operação estornada (moedas se lançam de novo na página Moedas)
+// The form filled with a reversed trade (currencies are recorded again on the Currencies page)
 export function initialOf(o: Trade): Initial | null {
   if (o.classe === "moeda" || o.tipo === "estorno") return null;
   if (o.classe === "rf") return o.tipo === "aplicacao" ? { grupo: "rf", mov: "entrada", rf: fromInvestment(o) } : { grupo: "rf", mov: "saida", campos: { ativo: o.ativo, data: o.data } };
@@ -39,12 +39,12 @@ export function initialOf(o: Trade): Initial | null {
 type Props = {
   initial?: Initial | null;
   trades: Trade[];
-  bonds: FixedIncomeHolding[];                                  // renda fixa na carteira (para o resgate)
+  bonds: FixedIncomeHolding[];                                  // portfolio fixed income (for redemptions)
   rates: BcbRates | null;
-  pending: { t: string; crypto: boolean }[];          // na carteira sem histórico: pedem saldo inicial antes
-  classOf: (asset: string) => AssetClass | undefined;      // classe que o ativo já tem (operações anteriores ou cotação)
-  fxRateOf: (asset: string) => number | undefined;      // câmbio de hoje para ativos do exterior
-  priceOf: (assetClass: AssetClass, asset: string) => number | null; // preço de hoje em reais (sugestão)
+  pending: { t: string; crypto: boolean }[];          // held without history: they ask for an opening balance first
+  classOf: (asset: string) => AssetClass | undefined;      // class the asset already has (earlier trades or quote)
+  fxRateOf: (asset: string) => number | undefined;      // today's fx for foreign assets
+  priceOf: (assetClass: AssetClass, asset: string) => number | null; // today's price in reais (suggestion)
   onSave: (o: Trade) => void; onCancel: () => void;
 };
 
@@ -78,7 +78,7 @@ function AssetTradeForm({ group, movement, initial, trades, pending: pendingItem
 }) {
   const crypto = group === "cripto";
   const initialKind: TradeType = movement === "entrada" ? "compra" : movement === "saida" ? "venda" : EVENTS.includes(initial?.tipo as TradeType) ? initial!.tipo! : "desdobramento";
-  // O que dá para vender (ou ter evento): as posições de hoje, da classe escolhida
+  // What can be sold (or have an event): today's positions in the chosen class
   const positions = Object.values(processTrades(trades).positions).filter(x => x.qty > 0 && (x.assetClass === "cripto") === crypto).sort((a, b) => a.asset.localeCompare(b.asset));
   const noHistory = pendingItems.filter(x => x.crypto === crypto);
   const empty: Fields = {

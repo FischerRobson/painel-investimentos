@@ -12,7 +12,7 @@ const TAX_EXEMPT_TYPES = ["LCI", "LCA", "CRI", "CRA"];
 export type FixedIncomeFields = { nome: string; tipo: string; idx: IndexType; taxa: string; aplicado: string; data: string; venc: string; isento: boolean; instituicao: string; liquidez: boolean };
 const EMPTY: FixedIncomeFields = { nome: "", tipo: FIXED_INCOME_TYPES[0], idx: "cdi", taxa: "", aplicado: "", data: "", venc: "", isento: false, instituicao: "", liquidez: false };
 
-// Campos de uma aplicação já lançada (para lançar de novo, corrigida, depois do estorno)
+// Fields of an investment already recorded (to record it again, corrected, after the reversal)
 export const fromInvestment = (o: Trade): Partial<FixedIncomeFields> => o.titulo ? {
   nome: o.titulo.nome, tipo: o.titulo.tipo, idx: o.titulo.idx, taxa: String(o.titulo.taxa), aplicado: String(o.qtd ?? ""), data: o.data,
   venc: o.titulo.venc ?? "", isento: !!o.titulo.isento, instituicao: o.titulo.instituicao ?? "", liquidez: !!o.titulo.liquidezDiaria,
@@ -22,7 +22,7 @@ export function InvestmentForm({ initial, onSave, buttons }: { initial?: Partial
   const [f, setF] = useState<FixedIncomeFields>(() => ({ ...EMPTY, data: todayIso(), ...initial }));
   const changes = (p: Partial<FixedIncomeFields>) => setF(x => ({ ...x, ...p }));
 
-  // O tipo sugere a isenção e o indexador (Tesouro Selic = 100% do CDI)
+  // The type suggests the exemption and the index (Tesouro Selic = 100% of CDI)
   const changeType = (kind: string) => {
     const p: Partial<FixedIncomeFields> = { tipo: kind, isento: TAX_EXEMPT_TYPES.includes(kind), liquidez: kind === "Tesouro Selic" };
     if (kind === "Tesouro Selic") { p.idx = "cdi"; p.taxa = "100"; }
@@ -66,8 +66,8 @@ export function InvestmentForm({ initial, onSave, buttons }: { initial?: Partial
   </>;
 }
 
-// Resgate de um título da carteira. O valor presente (o título líquido na curva, no dia) vem calculado e pode ser trocado
-// pelo do extrato; no parcial, sai do principal a mesma fração que o valor recebido é do valor presente.
+// Redemption of a portfolio bond. The present value (net curve value on the day) is computed and can be replaced by the
+// statement's; on a partial redemption, the principal drops by the same fraction the amount received is of the present value.
 export function RedemptionForm({ bonds, rates, initial, onSave, buttons }: {
   bonds: FixedIncomeHolding[]; rates: BcbRates | null; initial?: { ativo?: string; data?: string };
   onSave: (o: Trade) => void; buttons?: React.ReactNode;
@@ -76,7 +76,7 @@ export function RedemptionForm({ bonds, rates, initial, onSave, buttons }: {
   const [data, setDate] = useState(initial?.data ?? todayIso());
   const [total, setTotal] = useState(true);
   const [present, setPresent] = useState(""), [amount, setAmount] = useState("");
-  const title = bonds.find(t => t.id === id) ?? bonds[0]; // o escolhido pode ter saído (resgate total)
+  const title = bonds.find(t => t.id === id) ?? bonds[0]; // the chosen one may be gone (full redemption)
   if (!title) return <div className="hint">Nenhum título de renda fixa na carteira para resgatar.</div>;
 
   const estimated = rates && data >= title.data ? +fixedIncomeCalc(title, rates, data).net.toFixed(2) : null;

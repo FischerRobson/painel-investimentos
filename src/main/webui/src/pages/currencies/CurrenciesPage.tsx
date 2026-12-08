@@ -1,4 +1,4 @@
-// A quantidade de moeda só muda por operação (compra ou venda), que aparece em Operações.
+// A currency quantity only changes through a trade (buy or sale), which shows up in Trades.
 import { useState } from "react";
 import { usePageTitle } from "../../lib/usePageTitle";
 import { arrow, brl, money, pct, signCls } from "../../lib/format";
@@ -94,8 +94,8 @@ function CurrencyCard({ code: c, index: i, fx, owned, noHistory }: { code: strin
   );
 }
 
-// Compra ou venda da moeda; o valor em reais vem sugerido pela cotação de hoje (troque pelo que você pagou ou recebeu).
-// Moeda que já estava na carteira sem histórico pede antes o saldo inicial (quanto custou o que você tem).
+// Buy or sell the currency; the amount in reais is suggested from today's quote (replace it with what you actually paid or got).
+// A currency already held without history first asks for the opening balance (what it cost).
 function CurrencyTradeForm({ code: c, bid, owned, noHistory }: { code: string; bid: number; owned: number; noHistory: boolean }) {
   const [kind, setKind] = useState<"compra" | "venda">("compra");
   const [qty, setQty] = useState(""), [amount, setAmount] = useState(""), [data, setDate] = useState(todayIso());

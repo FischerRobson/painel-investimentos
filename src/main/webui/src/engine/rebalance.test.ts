@@ -23,7 +23,7 @@ describe("impostoDasVendas", () => {
   });
   it("soma o que já foi vendido no mês", () => {
     const before: Trade = { id: "v", data: "2026-11-02", tipo: "venda", classe: "acao", ativo: "AAAA3", qtd: 400, preco: 40 };
-    // com os 400 já vendidos (isentos), mais 200 passam de R$ 20 mil e os 600 passam a ser tributados
+    // with the 400 already sold (exempt), 200 more go over R$ 20k and the 600 become taxable
     expect(salesTax([...ops, before], sale(200), today)).toBeCloseTo(600 * 20 * 0.15);
   });
   it("FII paga 20% sem isenção", () => {
@@ -70,7 +70,7 @@ describe("planejarRebalanceamento", () => {
     expect(p.sales).toHaveLength(1);
     expect(p.sales[0]).toMatchObject({ id: "Selic", value: 10_000, qty: null });
     expect(p.withheldTax).toBeCloseTo(100);
-    expect(p.taxToPay).toBe(0); // o IR da renda fixa já está descontado do valor
+    expect(p.taxToPay).toBe(0); // fixed income tax is already taken off the value
     expect(p.unsold[0].value).toBeCloseTo(20_000);
     expect(p.unsold[0].reason).toContain("liquidez");
     expect(p.unsold[0].reason).toContain("reserva");

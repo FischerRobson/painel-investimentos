@@ -1,5 +1,4 @@
-// @ts-nocheck: suíte portada do JavaScript (motor.test.mjs) sem mudanças; a tipagem que importa é a do motor.ts.
-// Testes do motor financeiro (motor.ts). Rodar: npm test (em src/main/webui).
+// @ts-nocheck: suite ported unchanged from JavaScript (motor.test.mjs); the typing that matters is core.ts's.
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import * as Motor from "./core";
@@ -123,7 +122,7 @@ test("comparador: vencimento depois do prazo não é comparável; antes reaplica
   assert.equal(l.status, "depois");
   assert.equal(l.net, null);
   assert.equal(c.status, "antes");
-  near(c.gross, 10000 * 1.12 ** 2 * 1.099 ** 3, 0.01); // reaplica a 100% do CDI (Selic − 0,10)
+  near(c.gross, 10000 * 1.12 ** 2 * 1.099 ** 3, 0.01); // reinvested at 100% of CDI (Selic − 0.10)
 });
 
 test("cenário Focus: média do prazo e o último ano vale para os seguintes", () => {
@@ -143,11 +142,11 @@ test("cenário Focus: média do prazo e o último ano vale para os seguintes", (
   assert.equal(Motor.focusScenario(focus, 2026, 2, "inflacao-sobe").ipca, 6.5);
 });
 
-// ---------- Marcação a mercado ----------
+// ---------- Mark to market ----------
 const base = { quantity: 1, purchaseDate: "2025-01-02", analysisDate: "2026-01-02", maturityDate: "2030-01-01", cdiRate: 12, reinvestPct: 100 };
 
 test("dias úteis e corridos", () => {
-  assert.equal(Motor.businessDays("2026-11-13", "2026-11-20"), 5); // sex 13 (excl.) a sex 20
+  assert.equal(Motor.businessDays("2026-11-13", "2026-11-20"), 5); // Fri 13 (excl.) to Fri 20
   assert.equal(Motor.calendarDaysBetween("2026-01-01", "2026-01-31"), 30);
 });
 
@@ -180,7 +179,7 @@ test("IPCA+: correção pelo IPCA entra no valor na curva e no vencimento", () =
 test("IR da venda: lucro tributado pela alíquota do tempo de compra até hoje", () => {
   const r = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 12 });
   const profit = r.marketValue - 900;
-  near(r.saleTax, profit * 0.175, 1e-6); // 365 dias corridos: faixa de 17,5% (361 a 720 dias)
+  near(r.saleTax, profit * 0.175, 1e-6); // 365 calendar days: 17.5% bracket (361 to 720 days)
   near(r.netSale, r.marketValue - r.saleTax, 1e-9);
 });
 
@@ -196,25 +195,25 @@ test("data de análise depois do vencimento não é calculada", () => {
 test("fator de IPCA: meses realizados e projeção para os demais", () => {
   const monthly = [{ date: "2025-01-01", value: 1 }, { date: "2025-02-01", value: 2 }];
   const f = Motor.ipcaPeriodFactor(monthly, "2025-01-15", "2025-04-01", 12);
-  // jan (1%) e fev (2%) realizados; mar projetado a 12% a.a. (≈ 0,949% no mês)
+  // Jan (1%) and Feb (2%) actual; Mar projected at 12% p.a. (≈ 0.949% in the month)
   near(f, 1.01 * 1.02 * 1.12 ** (1 / 12), 1e-9);
   near(Motor.ipcaPeriodFactor([], "2025-01-01", "2026-01-01", 10), 1.10, 1e-9);
 });
 
-// ---------- Analisador de ações e FIIs ----------
+// ---------- Stock and FII analyzer ----------
 const stock = o => ({ kind: "acao", ...o });
 const fii = o => ({ kind: "fii", ...o });
 
 test("nota linear: interpola entre zero e cem nos dois sentidos e limita entre 0 e 100", () => {
   assert.equal(Motor.linearScore(0.10, 0, 0.20), 50);
-  assert.equal(Motor.linearScore(8, 25, 8), 100);      // P/L baixo é bom
+  assert.equal(Motor.linearScore(8, 25, 8), 100);      // low P/E is good
   assert.equal(Motor.linearScore(25, 25, 8), 0);
   assert.equal(Motor.linearScore(99, 0, 0.2), 100);
   assert.equal(Motor.linearScore(-5, 0, 0.2), 0);
 });
 
 test("ação com dados completos: cobertura total e nota dentro de 0–100", () => {
-  // PETR4 como veio do Fundamentus
+  // PETR4 as it came from Fundamentus
   const r = Motor.analyzeStock(stock({ pl: 4.04, pvp: 1.12, dy: 0.0829, roe: 0.2782, roic: 0.2141, margemLiq: 0.2385, evEbitda: 2.47, divLiqPatrim: 0.59, crescRec5a: -0.0175, liquidez: 2664320000 }));
   near(r.coverage, 1, 1e-9);
   assert.ok(r.score >= 0 && r.score <= 100);
@@ -222,7 +221,7 @@ test("ação com dados completos: cobertura total e nota dentro de 0–100", () 
 });
 
 test("banco: zeros do Fundamentus (EV/EBITDA, ROIC, margem, dívida) saem da média e a cobertura cai", () => {
-  // ITUB4: sem dívida líquida, EV/EBITDA, ROIC e margem no formato do Fundamentus
+  // ITUB4: no net debt, EV/EBITDA, ROIC and margin in the Fundamentus format
   const r = Motor.analyzeStock(stock({ pl: 9.64, pvp: 2.06, dy: 0.0762, roe: 0.2137, roic: 0, margemLiq: 0, evEbitda: 0, divLiqPatrim: 0, crescRec5a: 0.0359, liquidez: 1635970000 }));
   const used = r.criteria.filter(c => c.score != null).map(c => c.id);
   assert.deepEqual(used, ["pl", "pvp", "roe", "cresc", "dy"]);
@@ -256,7 +255,7 @@ test("tipo de FII pelo segmento: tijolo x papel, fundos de fundos e híbridos", 
   assert.equal(Motor.fiiType("Papel"), "papel");
   assert.equal(Motor.fiiType("Títulos e Val. Mob."), "papel");
   assert.equal(Motor.fiiType("Fundo de Fundos"), "papel");
-  assert.equal(Motor.fiiType("Híbrido"), "tijolo"); // híbrido com imóveis (ex.: KNRI11) tem vacância a medir
+  assert.equal(Motor.fiiType("Híbrido"), "tijolo"); // hybrid with properties (e.g. KNRI11) has vacancy to measure
   assert.equal(Motor.fiiType(null), "tijolo");
 });
 
@@ -270,10 +269,10 @@ test("FII de papel não é avaliado por vacância nem cap rate", () => {
 test("FII de tijolo usa vacância e cap rate; vacância zero (sem dado) fica de fora", () => {
   const r = Motor.analyzeFii(fii({ segmento: "Logística", dy: 0.1361, pvp: 0.94, ffoYield: 0.1019, liquidez: 28518200, vacancia: 0, capRate: 0, imoveis: 18 }));
   assert.equal(r.typeLabel, "Tijolo");
-  assert.equal(r.criteria.find(c => c.id === "vacancia").score, null);   // listado como "sem dado", fora da média
+  assert.equal(r.criteria.find(c => c.id === "vacancia").score, null);   // listed as "no data", out of the average
   assert.equal(r.criteria.find(c => c.id === "capRate").score, null);
   assert.notEqual(r.criteria.find(c => c.id === "imoveis").score, null);
-  near(r.coverage, 0.75, 1e-9);   // sem vacância (15) e cap rate (10) de 100
+  near(r.coverage, 0.75, 1e-9);   // no vacancy (15) and cap rate (10) out of 100
 });
 
 test("FII com vacância alta e dividendo acima do FFO gera alertas", () => {
@@ -290,7 +289,7 @@ test("aporte mensal: sem juro, o aporte é alvo ÷ meses", () => {
 
 test("aporte mensal: com juro, o aporte acumulado chega no alvo", () => {
   const contribution = Motor.monthlyContribution({ target: 100000, current: 5000, months: 60, annualRate: 12 });
-  // conferência por simulação mês a mês
+  // checked by a month-by-month simulation
   const r = Math.pow(1.12, 1 / 12) - 1;
   let balance = 5000;
   for (let m = 0; m < 60; m++) balance = balance * (1 + r) + contribution;
@@ -313,7 +312,7 @@ test("meses até a meta: sem aporte e sem patrimônio nunca chega; já atingido 
   assert.equal(Motor.monthsToTarget({ target: 1000, current: 2000, contribution: 0, annualRate: 10 }), 0);
 });
 
-// ---------- Investimento que você já tem ----------
+// ---------- Existing investment ----------
 test("valor atual de prefixado: aplicado × (1 + taxa)^(dias ÷ 365)", () => {
   const r = Motor.fixedIncomeCurrentValue({ invested: 10000, idx: "pre", rate: 12, date: "2025-01-01", today: "2026-01-01" });
   near(r.value, 11200, 1e-6);
@@ -322,7 +321,7 @@ test("valor atual de prefixado: aplicado × (1 + taxa)^(dias ÷ 365)", () => {
 test("valor atual de CDI: rende o % do CDI de cada dia da série", () => {
   const series = [["2025-01-02", 0.04], ["2025-01-03", 0.04], ["2025-01-06", 0.04], ["2025-01-10", 0.5]];
   const r = Motor.fixedIncomeCurrentValue({ invested: 1000, idx: "cdi", rate: 100, date: "2025-01-02", today: "2025-01-07", cdiSeries: series });
-  // três dias com 0,04% (o de 10/01 é depois de hoje e fica de fora)
+  // three days at 0.04% (Jan 10 is after today and stays out)
   near(r.value, 1000 * Math.pow(1.0004, 3), 1e-6);
   assert.equal(r.coverage, true);
 });
@@ -341,7 +340,7 @@ test("valor atual de IPCA+: IPCA dos meses realizados × juro real", () => {
 });
 
 test("comparador: investimento que já existe paga IR pelo prazo total desde a aplicação", () => {
-  // valor atual 11.200 (aplicado 10.000), 1 ano restante; prazo total de 1.000 dias → alíquota de 15%
+  // current value 11,200 (invested 10,000), 1 year left; whole term of 1,000 days → 15% rate
   const [r] = Motor.compareFixedIncome({ amount: 11200, years: 1, selic: 10, ipca: 4, products: [
     { id: 1, idx: "pre", taxa: 12, anosVenc: 1, isento: false, irBase: 10000, irDias: 1000 }] });
   near(r.gross, 12544, 1e-6);
@@ -349,7 +348,7 @@ test("comparador: investimento que já existe paga IR pelo prazo total desde a a
   near(r.net, 12544 - (12544 - 10000) * 0.15, 1e-6);
 });
 
-// ---------- Regras do AUVP (material da AUVP Escola) ----------
+// ---------- AUVP rules (AUVP Escola material) ----------
 test("AUVP M7: R$ 200 mil + R$ 1.250/mês por 28 anos a 8% real chegam a R$ 3.207.211,51", () => {
   const s = Motor.simulate({ initial: 200000, contribution: 1250, rate: 8, inflation: 0, real: false });
   near(s.rows[28 * 12].balance, 3207211.51, 0.01);
@@ -389,7 +388,7 @@ test("marcação: parte do ganho até o vencimento que a venda de hoje já entre
   const na = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 12 });
   assert.ok(na.earnedShare > 0 && na.earnedShare < 1);
   const fell = Motor.markToMarket({ ...base, buyUnitPrice: 900, contractRate: 12, marketRate: 6 });
-  assert.ok(fell.earnedShare > na.earnedShare); // taxa de mercado cai, preço sobe, antecipa mais
+  assert.ok(fell.earnedShare > na.earnedShare); // market rate falls, price rises, more is anticipated
 });
 
 test("nota por faixa: zero fora, sobe até a faixa ideal, cai depois dela", () => {
@@ -437,7 +436,7 @@ test("AUVP M4.2: número mágico do KNRI11 (cota de R$ 144 pagando R$ 1/mês) é
 });
 
 test("preço justo de Graham: √(22,5 × LPA × VPA)", () => {
-  const g = Motor.grahamPrice(10, 5, 1); // LPA 2, VPA 10
+  const g = Motor.grahamPrice(10, 5, 1); // EPS 2, BVPS 10
   near(g.fairPrice, Math.sqrt(22.5 * 2 * 10), 1e-9);
   near(g.upside, Math.sqrt(450) / 10 - 1, 1e-9);
   assert.equal(Motor.grahamPrice(10, -3, 1), null);
@@ -475,5 +474,5 @@ test("comparação no setor: melhor indicador entre empresas do mesmo setor, ign
   assert.deepEqual(g.best.pl, ["BBAS3"]);
   assert.deepEqual(g.best.roe, ["ITUB4"]);
   assert.deepEqual(g.best.margem, ["ITUB4"]);
-  assert.equal(g.best.divida, undefined); // bancos: dívida líquida não se aplica (zero = sem dado)
+  assert.equal(g.best.divida, undefined); // banks: net debt does not apply (zero = no data)
 });

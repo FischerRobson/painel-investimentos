@@ -24,7 +24,7 @@ import { Legend } from "../../components/Fields";
 import { todayIso } from "../../lib/todayIso";
 
 const areaName = (id: string) => AREAS.find(a => a.id === id)?.name ?? id;
-// parcela de uma soma: sempre com o sinal, inclusive no zero
+// share of a sum: always signed, zero included
 const installment = (v: number) => (v <= -0.005 ? "− " : "+ ") + money(Math.abs(v));
 const percentValue = (v: number) => brl(v, 1) + "%";
 const RECENT_MONTHS = 12;
@@ -38,7 +38,7 @@ async function fetchBudget(month: string): Promise<{ summaries: BudgetMonthData[
   return { summaries: r, targets, data: payload };
 }
 
-// Endereço antigo (/fechamento#AAAA-MM): leva para o mês dentro do Orçamento. Sem mês, abre o último mês fechado.
+// Old URL (/fechamento#YYYY-MM): redirects to the month inside the Budget. Without a month, opens the last closed month.
 export function LegacyClosingRedirect() {
   const { hash } = useLocation();
   const currentMonth = todayIso().slice(0, 7);
@@ -132,7 +132,7 @@ function ClosingContent({ month, snapshots, historyFailed, today }: { month: str
   const highlights = buildHighlights({ bridge, cdi: cdi.data ?? null, savings: hasBudget ? savings : null, budget: budget.data, month, partial, fixedIncome, today,
     health: health[month]?.geral ?? null, healthBefore: health[addMonthsTo(month, -1)]?.geral ?? null });
 
-  // Os 12 meses terminando em `mes`: a parte de cada origem do patrimônio (meses sem fotos ou sem operações ficam de fora)
+  // The 12 months ending in `month`: each source's share of the wealth change (months without snapshots or trades are left out)
   const months = Array.from({ length: RECENT_MONTHS }, (_, i) => addMonthsTo(month, i - RECENT_MONTHS + 1));
   const monthlyNetWorth = months.map(m => netWorthBridge({ snapshots, month: m, trades, dividends, fixedIncome }));
 
@@ -193,7 +193,7 @@ const bar = (label: string, values: (number | null)[], color: string) => ({
   label, data: values, backgroundColor: css(color), borderRadius: 3, maxBarThickness: 18,
 });
 
-// Aportes líquidos, valorização e proventos empilhados por mês (valorização negativa desce abaixo de zero)
+// Net contributions, price change and dividends stacked by month (a negative price change goes below zero)
 function netWorthChartConfig(months: string[], bridges: (Bridge | null)[]): ChartConfiguration<"bar"> {
   const sep = bridges.map(p => p?.separable ? p : null);
   return {
@@ -362,7 +362,7 @@ function buildHighlights({ bridge, cdi, savings, budget, month, partial, fixedIn
   }
   if (savings?.rate != null) {
     const average = savings.comparisonData?.rate;
-    // no mês em andamento a taxa ainda vai mudar: não compara com meses fechados
+    // the month in progress will still change: no comparison with closed months
     if (!partial && average != null && Math.abs(savings.rate - average) >= 1) {
       out.push({ id: "poupanca", title: `Você poupou ${percentValue(savings.rate)} da renda, ${savings.rate > average ? "acima" : "abaixo"} da sua média de ${percentValue(average)}.`, detail: `${savings.leftover >= 0 ? "Sobraram" : "Faltaram"} ${money(Math.abs(savings.leftover))}.` });
     }
@@ -379,7 +379,7 @@ function buildHighlights({ bridge, cdi, savings, budget, month, partial, fixedIn
   }
   if (health != null) out.push({ id: "saude", title: `Nota de saúde da carteira: ${health}${healthBefore != null && healthBefore !== health ? ` (era ${healthBefore} no mês anterior)` : ""}.`,
     detail: "É a última nota registrada no mês.", link: { to: "/saude", text: "Ver saúde" } });
-  // Vencimentos olham para a frente a partir de hoje, então só aparecem nos dois meses mais recentes
+  // Maturities look ahead from today, so they only show in the two most recent months
   if (month >= addMonthsTo(today.slice(0, 7), -1)) {
     const maturing = fixedIncome.filter(t => t.venc && t.venc >= today && daysBetween(today, t.venc) <= 90).sort((a, b) => a.venc!.localeCompare(b.venc!));
     if (maturing.length) out.push({ id: "vencimentos", title: `${maturing.length === 1 ? "Um título vence" : `${maturing.length} títulos vencem`} nos próximos 90 dias.`,

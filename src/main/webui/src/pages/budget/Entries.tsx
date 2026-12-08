@@ -143,7 +143,7 @@ function EntryForm({ data: payload, month, formType: kind, editing, setEditing, 
     const exists = current && payload[key].some(x => x.id === current.id);
     onChangeItem({ ...payload, [key]: exists ? payload[key].map(x => x.id === current.id ? { ...x, ...entry } : x) : [...payload[key], { id: newId(), ...entry } as Entry] });
     setEditing(null);
-    // continua no formulário para o próximo lançamento, com a mesma data e área
+    // stays in the form for the next entry, with the same date and area
     setV({ ...initial(), date: isExpense ? v.date : fallback, area: v.area, description: "", amount: "", method: "" });
     ref.current?.querySelector<HTMLInputElement>("[name=description]")?.focus();
   };

@@ -1,5 +1,5 @@
-// Operação lançada não se edita nem se apaga: estornar deixa as duas no histórico. Ativos que já estavam na carteira
-// antes das operações pedem um saldo inicial (data e preço médio).
+// A recorded trade is never edited or deleted: reversing keeps both in the history. Assets held before trades were recorded
+// ask for an opening balance (date and average price).
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -31,14 +31,14 @@ type ItemWithDividends = AssetItem & { dividends?: { date: number; amount: numbe
 export function TradesPage() {
   usePageTitle("Operações");
   const { doc, error, operacoes: trades, proventos: dividends } = useTrades();
-  // Vindo da Carteira (?classe=rf&mov=saida&ativo=...) o formulário já abre no caso certo
+  // Coming from the Portfolio (?classe=rf&mov=saida&ativo=...) the form opens on the right case
   const [params, setParams] = useSearchParams();
   const fromLink = (): Initial | null => {
     const g = params.get("classe") as Group | null, m = params.get("mov") as Movement | null;
     return g && m && ["rv", "cripto", "rf"].includes(g) && ["entrada", "saida", "evento"].includes(m)
       ? { grupo: g, mov: m, campos: params.get("ativo") ? { ativo: params.get("ativo")! } : undefined } : null;
   };
-  const [redo, setRedo] = useState<Initial | null>(fromLink); // operação estornada (para lançar corrigida) ou link
+  const [redo, setRedo] = useState<Initial | null>(fromLink); // reversed trade (to record it corrected) or link
   const [reversed, setReversed] = useState(false);
   const rf = useFixedIncome();
   const [listYear, setListYear] = useState<number | "todos">("todos");
@@ -80,8 +80,8 @@ export function TradesPage() {
     tradesStore.post(o);
     clearAll();
   };
-  // Estornar: pede o motivo (opcional); cancelar a pergunta desiste. A operação volta preenchida no formulário
-  // (menos moedas, que se lançam na página Moedas).
+  // Reverse: asks for the reason (optional); cancelling the prompt gives up. The trade comes back filled in the form
+  // (except currencies, which are recorded on the Currencies page).
   const reverse = (o: Trade) => {
     const reason = prompt(`Estornar ${TYPE_NAME[o.tipo].toLowerCase()} de ${assetName(o)} de ${isoBR(o.data)}?\n\nA operação continua no histórico, marcada como estornada. Motivo (opcional):`, "");
     if (reason === null) return;
@@ -196,12 +196,12 @@ export function TradesPage() {
   </>;
 }
 
-// Quando o servidor recebeu a operação (dd/mm/aaaa hh:mm); operações antigas não têm
+// When the server received the trade (dd/mm/yyyy hh:mm); old trades do not have it
 const registeredBR = (iso?: string) => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
 const qty = (q: number) => brl(q, q % 1 ? Math.min(8, String(q).split(".")[1]?.length ?? 2) : 0);
 
-// Ativos que já estavam na carteira: um "saldo inicial" com a data e o preço médio de hoje em diante
+// Assets already in the portfolio: an opening balance with the date and the average price from then on
 function OpeningBalances({ pending: pendingItems, classOf }: { pending: (Pos & { crypto: boolean })[]; classOf: (a: string) => AssetClass | undefined }) {
   const [fields, setFields] = useState<Record<string, { date: string; averagePrice: string; assetClass: AssetClass }>>({});
   const de = (p: Pos & { crypto: boolean }) => fields[p.t] ?? { date: todayIso(), averagePrice: "", assetClass: p.crypto ? "cripto" : classOf(p.t) ?? "acao" };

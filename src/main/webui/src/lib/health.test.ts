@@ -45,7 +45,7 @@ describe("calcularSaude", () => {
     const s = run();
     const t = s.swaps.find(x => x.from === "FRACO3");
     expect(t?.to).toBe("FORTE3");
-    expect(t!.cost.tax === 0 || t!.cost.exempt || t!.cost.loss).toBe(true); // 100 × 10,50 = R$ 1.050 de ganho pequeno, dentro da isenção
+    expect(t!.cost.tax === 0 || t!.cost.exempt || t!.cost.loss).toBe(true); // 100 × 10.50 = a small R$ 1,050 gain, within the exemption
   });
   it("divide o aporte e só compra ativo que passa nos filtros", () => {
     const s = run("10000");

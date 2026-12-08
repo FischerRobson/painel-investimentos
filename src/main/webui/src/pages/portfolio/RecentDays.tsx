@@ -1,6 +1,6 @@
-// Mapa da carteira e desempenho por ativo, os dois sobre os últimos 30 dias. As cotações de ações e FIIs são as que a página
-// já buscou (nenhuma consulta a mais na brapi); o /api/benchmarks traz cripto, câmbio, CDI e IPCA.
-// A busca (useComparativo) fica na página da Carteira, que espera o resultado antes de mostrar tudo.
+// Heat map and performance by asset, both over the last 30 days. Stock and FII quotes are the ones the page already fetched
+// (no extra brapi call); /api/benchmarks brings crypto, fx, CDI and IPCA. The fetch (useComparison) lives on the Portfolio
+// page, which waits for the result before showing everything.
 import type { Comparison } from "../../lib/comparison";
 import { HeatMap } from "./HeatMap";
 import { Performance } from "./Performance";

@@ -54,7 +54,7 @@ function ProjectionPanel({ fixedIncomeWeight, rates, currentRates: cur, config: 
   const per = rf.map(r => ({ r, p: projectOne(r, cfg.target, cfg, rates, today) }));
   const totalNet = per.reduce((a, x) => a + x.p.net, 0);
   const totalTax = per.reduce((a, x) => a + x.p.tax, 0);
-  // pontos do gráfico: semanal até 4 meses, mensal até 10 anos, trimestral acima
+  // chart points: weekly up to 4 months, monthly up to 10 years, quarterly beyond
   const span = daysBetween(today, cfg.target);
   const pts: string[] = [];
   for (let i = 0, d = today; d < cfg.target; i++) {

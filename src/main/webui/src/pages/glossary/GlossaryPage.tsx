@@ -1,5 +1,5 @@
-// Glossário: o conteúdo vem de /glossario.json (arquivo estático); aqui só buscamos, filtramos e mostramos.
-// /glossario#selic (e os links "Veja também") rolam até o termo e o destacam; "/" leva para a busca.
+// Content comes from /glossario.json (a static file); this page only fetches, filters and renders it.
+// /glossario#selic (and the "Veja também" links) scroll to the term and highlight it; "/" jumps to search.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -52,7 +52,7 @@ function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary;
   const words = noAccent(search).split(/\s+/).filter(Boolean);
   const matches = termList.filter(t => (!cat || t.categoria === cat) && words.every(p => t.text.includes(p)));
 
-  // Rola até o termo do #hash; se o filtro o esconde, limpa o filtro antes
+  // Scrolls to the #hash term; if the filter hides it, clears the filter first
   useEffect(() => {
     const id = decodeURIComponent(hash.slice(1));
     if (!id || !byId[id]) return;
@@ -77,7 +77,7 @@ function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary;
     return () => removeEventListener("keydown", fn);
   }, []);
 
-  const withCategory = words.length > 0 && !cat; // agrupado por categoria, a etiqueta seria repetida
+  const withCategory = words.length > 0 && !cat; // grouped by category, the tag would repeat
   const card = (t: IndexedTerm) => {
     const rel = (t.relacionados || []).map(id => byId[id]).filter(Boolean);
     return (
@@ -89,7 +89,7 @@ function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary;
         {t.importa && <div className="g-bloco"><b>Por que importa</b>{t.importa}</div>}
         {rel.length > 0 && (
           <div className="g-rel">Veja também {rel.map(r => (
-            // navega sem recarregar e guarda no histórico (o voltar funciona)
+            // navigates without reloading and keeps history (back works)
             <a key={r.id} href={"#" + r.id} onClick={e => { e.preventDefault(); navigate({ hash: r.id }); }}>{r.nome}</a>
           ))}</div>
         )}
@@ -105,7 +105,7 @@ function GlossaryContent({ glossary: g, terms: termList }: { glossary: Glossary;
       </div>
     );
   } else if (words.length) {
-    // na busca, quem bate no nome (ou sigla) vem antes de quem só cita a palavra no texto
+    // when searching, matches on the name (or acronym) come before matches in the text
     const inName = (t: IndexedTerm) => words.every(p => t.key.includes(p)) ? 0 : 1;
     const sortedItems = [...matches].sort((a, b) => inName(a) - inName(b) || byName(a, b));
     list = <>

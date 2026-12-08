@@ -21,8 +21,8 @@ export function withPrice(b: Belonging, d: FipePrice): Belonging {
   return { ...b, hist, info: { brand: d.brand, model: d.model, modelYear: d.modelYear, fuel: d.fuel, codeFipe: d.codeFipe }, last: { month: d.month, price: d.price } };
 }
 
-// Preço FIPE do mês de cada bem salvo, uma vez por página aberta; se mudou algo,
-// grava na carteira. Sem resposta da FIPE, vale o último preço salvo no bem.
+// The month's FIPE price of each saved item, once per page load; changes are written to the portfolio.
+// Without a FIPE answer, the item's last saved price is used.
 export function useBelongingPrices() {
   const portfolio = usePortfolio();
   const [prices, setPrices] = useState<Record<string, FipePrice>>({});

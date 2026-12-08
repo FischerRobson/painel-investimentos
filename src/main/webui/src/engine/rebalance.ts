@@ -1,20 +1,21 @@
-// Rebalanceamento com venda: vende o que passa da meta além da tolerância, calcula o IR e distribui o dinheiro nas classes abaixo.
-// O IR sai das mesmas apurações da página Operações (apurarIR e apurarExterior): as vendas viram operações simuladas e o
-// imposto é a diferença entre apurar com e sem elas (entram a isenção do mês, as vendas já feitas e os prejuízos acumulados).
+// Rebalancing by selling: sells what is above target beyond the tolerance, computes the tax and spreads the money over the
+// classes below target. The tax comes from the same calculations as the Trades page (computeIncomeTax and computeForeignTax):
+// the sales become simulated trades and the tax is the difference with and without them (so the monthly exemption, sales
+// already made and carried losses all count).
 import { TARGET_CLASSES, computeAllocation, type TargetClass } from "./health";
 import { computeForeignTax, computeIncomeTax, STOCKS_LIMIT, processTrades, type AssetClass, type Trade } from "./trades";
 
-export const DEFAULT_BAND = 5; // pontos percentuais acima da meta que ainda não justificam vender
+export const DEFAULT_BAND = 5; // percentage points above target that do not justify selling yet
 
 export type Sellable = {
   id: string; name: string; assetClass: TargetClass; value: number; score: number | null;
-  units: number | null;  // null na renda fixa (resgata por valor)
-  fractional: boolean;     // cripto
-  taxClass: AssetClass | null;  // null na renda fixa: o IR é retido no resgate e o valor já vem líquido
-  cost: number | null;     // custo de aquisição; null = sem operações, o IR não dá para calcular
-  withheldTax: number;         // renda fixa: IR retido ao resgatar tudo
-  reserve: boolean;         // conta como reserva de emergência
-  block: string | null;  // por que não dá para vender agora
+  units: number | null;  // null for fixed income (redeemed by value)
+  fractional: boolean;
+  taxClass: AssetClass | null;  // null for fixed income: tax is withheld on redemption and the value is already net
+  cost: number | null;     // acquisition cost; null = no trades, so the tax cannot be computed
+  withheldTax: number;         // fixed income: tax withheld when redeeming everything
+  reserve: boolean;         // counts as emergency reserve
+  block: string | null;  // why it cannot be sold now
   warning: string | null;
 };
 export type PlannedSale = {
@@ -23,13 +24,13 @@ export type PlannedSale = {
 };
 export type Plan = {
   sales: PlannedSale[]; purchases: { assetClass: TargetClass; value: number }[];
-  sold: number; withheldTax: number; taxToPay: number; taxFree: string[]; /* vendas sem operações: IR desconhecido */
+  sold: number; withheldTax: number; taxToPay: number; taxFree: string[]; /* sales without trades: unknown tax */
   cash: number; after: ReturnType<typeof computeAllocation>; before: ReturnType<typeof computeAllocation>;
   unsold: { assetClass: TargetClass; value: number; reason: string }[];
   contributionWithoutSelling: number; exemptionNotice: string | null;
 };
 
-// IR do mês (ações, ETF, BDR, FII e cripto) mais o do ano no exterior
+// The month's tax (stocks, ETF, BDR, FII and crypto) plus the year's foreign tax
 function tax(ops: Trade[], today: string): number {
   const { realized: realizedItems } = processTrades(ops);
   const month = computeIncomeTax(realizedItems).find(m => m.month === today.slice(0, 7));
@@ -44,7 +45,7 @@ export function salesTax(ops: Trade[], sales: { asset: string; assetClass: Asset
   return tax([...ops, ...simulated], today) - tax(ops, today);
 }
 
-// Dentro da classe, vende primeiro: quem tem o IR conhecido, depois a menor nota (sem nota = 60) e o menor ganho (menos imposto)
+// Within a class, sell first: known tax, then the lowest score (no score = 60), then the smallest gain (less tax)
 function order(a: Sellable, b: Sellable): number {
   const gain = (v: Sellable) => v.taxClass == null ? v.withheldTax / v.value : v.cost == null ? 0 : (v.value - v.cost) / v.value;
   const noCost = (v: Sellable) => v.taxClass != null && v.cost == null ? 1 : 0;
@@ -89,7 +90,7 @@ export function planRebalance({ assets, values, targets, contribution = 0, band 
         profit: a.taxClass != null && a.cost != null ? amount - a.cost * fraction : null, withheldTax: a.withheldTax * fraction, warning: a.warning,
       });
     }
-    // sobra de arredondamento (menos de 0,5 p.p.) não é problema
+    // rounding leftovers (under 0.5 p.p.) are fine
     if (rest / total * 100 > 0.5) unsold.push({ assetClass, value: rest, reason: [...reasons].join("; ") || "não há ativo para vender" });
   }
 
@@ -98,7 +99,7 @@ export function planRebalance({ assets, values, targets, contribution = 0, band 
   const sold = sales.reduce((s, v) => s + v.value, 0);
   const cash = Math.max(0, sold - taxToPay + newItem);
 
-  // o dinheiro vai para quem está abaixo da meta, na proporção da falta; o que passar disso segue as metas
+  // the money goes to classes below target, in proportion to the gap; anything beyond that follows the targets
   const leftover = Object.fromEntries(TARGET_CLASSES.map(c => [c, (values[c] || 0) - sales.filter(v => v.assetClass === c).reduce((s, v) => s + v.value, 0)])) as Record<TargetClass, number>;
   const missingAmount = Object.fromEntries(TARGET_CLASSES.map(c => [c, Math.max(0, target[c] - leftover[c])])) as Record<TargetClass, number>;
   const missingSum = TARGET_CLASSES.reduce((s, c) => s + missingAmount[c], 0);
