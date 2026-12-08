@@ -310,7 +310,7 @@ export function maturities(bonds: { venc?: string | null; valor: number }[]) {
   const withValue = bonds.filter(t => t.venc), total = withValue.reduce((s, t) => s + t.valor, 0);
   const lookup = new Map<number, number>();
   for (const t of withValue) lookup.set(+t.venc!.slice(0, 4), (lookup.get(+t.venc!.slice(0, 4)) ?? 0) + t.valor);
-  const byYear = [...lookup.entries()].sort((a, b) => a[0] - b[0]).map(([year, amount]) => ({ ano: year, valor: amount, pct: total ? amount / total : 0 }));
+  const byYear = [...lookup.entries()].sort((a, b) => a[0] - b[0]).map(([year, amount]) => ({ year, value: amount, pct: total ? amount / total : 0 }));
   return { byYear, total, largest: Math.max(0, ...byYear.map(a => a.pct)), bonds: withValue.length, withoutMaturity: bonds.length - withValue.length };
 }
 

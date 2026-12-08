@@ -83,8 +83,8 @@ export function ImportStatus({ importState, didImport }: { importState: ImportSt
   return didImport ? <div className="up" style={{ marginTop: 8 }}>{didImport}</div> : null;
 }
 
-export function StatementImport({ importState, setImportState, month: _mes, focus, onRule, onDone }: {
-  importState: ImportState; setImportState: (e: ImportState | null) => void; month: string; focus: number;
+export function StatementImport({ importState, setImportState, focus, onRule, onDone }: {
+  importState: ImportState; setImportState: (e: ImportState | null) => void; focus: number;
   onRule: (d: Omit<RuleDraft, "id" | "apply">) => void; onDone: (r: Result) => Promise<void>;
 }) {
   const ref = useFocusRequest<HTMLDivElement>(focus);

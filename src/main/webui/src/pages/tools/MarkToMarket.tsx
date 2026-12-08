@@ -35,12 +35,12 @@ export function MarkToMarket() {
   const yearsLeft = Math.max(1, Math.ceil(calendarDaysBetween(today, mkCfg.dataVenc) / 365));
   const scenario = thermometerScenario(t, yearsLeft, mkCfg.modo);
   const monthly = (t?.ipca || []).map(([date, value]) => ({ date, value }));
-  const accrHoje = ipca ? ipcaPeriodFactor(monthly, mkCfg.dataCompra, analysisDate, scenario.ipca ?? 0) : 1;
-  const accrVenc = ipca ? ipcaPeriodFactor(monthly, mkCfg.dataCompra, mkCfg.dataVenc, scenario.ipca ?? 0) : 1;
+  const accrualToday = ipca ? ipcaPeriodFactor(monthly, mkCfg.dataCompra, analysisDate, scenario.ipca ?? 0) : 1;
+  const accrualAtMaturity = ipca ? ipcaPeriodFactor(monthly, mkCfg.dataCompra, mkCfg.dataVenc, scenario.ipca ?? 0) : 1;
   const marketRate = mkCfg.taxaMerc ?? rate;
   const calc = (tm: number) => (scenario.selic == null || scenario.ipca == null) ? null : markToMarket({
     quantity: qty, buyUnitPrice: unitPrice, contractRate: rate, marketRate: tm, purchaseDate: mkCfg.dataCompra,
-    analysisDate, maturityDate: mkCfg.dataVenc, accrualToday: accrHoje, accrualAtMaturity: accrVenc, cdiRate: cdiFromSelic(scenario.selic), reinvestPct: reinvest });
+    analysisDate, maturityDate: mkCfg.dataVenc, accrualToday, accrualAtMaturity, cdiRate: cdiFromSelic(scenario.selic), reinvestPct: reinvest });
   const r = calc(marketRate);
   const rateText = (x: number) => ipca ? `IPCA + ${brl(x)}%` : `${brl(x)}% a.a.`;
   const valid = r && qty > 0 && unitPrice > 0;

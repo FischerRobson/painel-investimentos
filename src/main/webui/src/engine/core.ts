@@ -169,14 +169,14 @@ export type MarkToMarketConfig = {
 // Valor de um título comprado a PU puCompra e taxa contratada taxaCont (% a.a.; real no IPCA+).
 // accrHoje/accrVenc: fator de correção pelo IPCA (1 no prefixado). Mercado: taxaMerc (mesma convenção).
 // Vender agora: IR pelo tempo da compra até hoje. Manter: IR pelo prazo total. Reaplicar: taxa = reinvestPct% do CDI (cdiTaxa), IR pelo prazo restante.
-export function markToMarket({ quantity: qty, buyUnitPrice, contractRate, marketRate, purchaseDate, analysisDate, maturityDate, accrualToday: accrHoje = 1, accrualAtMaturity: accrVenc = 1, cdiRate, reinvestPct = 100 }: MarkToMarketConfig) {
+export function markToMarket({ quantity: qty, buyUnitPrice, contractRate, marketRate, purchaseDate, analysisDate, maturityDate, accrualToday = 1, accrualAtMaturity = 1, cdiRate, reinvestPct = 100 }: MarkToMarketConfig) {
   if (analysisDate >= maturityDate) return null;
   const r = contractRate / 100, rm = marketRate / 100;
   const elapsedBusinessDays = businessDays(purchaseDate, analysisDate), remainingBusinessDays = businessDays(analysisDate, maturityDate), totalBusinessDays = businessDays(purchaseDate, maturityDate);
   const elapsedCalendarDays = calendarDaysBetween(purchaseDate, analysisDate), remainingCalendarDays = calendarDaysBetween(analysisDate, maturityDate), totalCalendarDays = calendarDaysBetween(purchaseDate, maturityDate);
-  const theoreticalUnitPrice = buyUnitPrice * accrHoje * Math.pow(1 + r, elapsedBusinessDays / 252);          // valor na curva, à taxa contratada
+  const theoreticalUnitPrice = buyUnitPrice * accrualToday * Math.pow(1 + r, elapsedBusinessDays / 252);          // valor na curva, à taxa contratada
   const marketUnitPrice = theoreticalUnitPrice * Math.pow((1 + r) / (1 + rm), remainingBusinessDays / 252);       // preço se a taxa de mercado for taxaMerc
-  const maturityUnitPrice = buyUnitPrice * Math.pow(1 + r, totalBusinessDays / 252) * accrVenc;             // valor de vencimento (face)
+  const maturityUnitPrice = buyUnitPrice * Math.pow(1 + r, totalBusinessDays / 252) * accrualAtMaturity;             // valor de vencimento (face)
   const cost = qty * buyUnitPrice;
   const grossSale = qty * marketUnitPrice;
   const saleTax = Math.max(0, grossSale - cost) * incomeTaxRate(elapsedCalendarDays);

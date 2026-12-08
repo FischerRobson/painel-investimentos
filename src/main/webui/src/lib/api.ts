@@ -22,7 +22,7 @@ function jwtPayload(t: string): Record<string, unknown> {
 }
 const never = () => new Promise<never>(() => {}); // a página vai sair daqui (redirecionamento)
 // Saída da página para o Cognito (separada para os testes, já que o jsdom não deixa trocar location.assign)
-export const navigation = { ir: (url: string) => location.assign(url) };
+export const navigation = { go: (url: string) => location.assign(url) };
 
 function cognito(): { domain: string; clientId: string } {
   if (!auth.enabled) throw new Error("login desligado");
@@ -48,7 +48,7 @@ async function login(): Promise<never> {
   const verifier = randomStr(48), state = randomStr(16);
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   sessionStorage.setItem("pkce", JSON.stringify({ verifier, state, back: location.pathname + location.search + location.hash }));
-  navigation.ir(domain + "/oauth2/authorize?" + new URLSearchParams({
+  navigation.go(domain + "/oauth2/authorize?" + new URLSearchParams({
     response_type: "code", client_id: clientId, redirect_uri: redirectUri(), identity_provider: "Google",
     scope: "openid email profile", state, code_challenge: challenge, code_challenge_method: "S256",
   }));
@@ -60,7 +60,7 @@ export function logout(): void {
   store.set("auth_email", "");
   navigator.serviceWorker?.controller?.postMessage("limpar-dados");
   if (!auth.enabled) return location.reload();
-  navigation.ir(auth.domain + "/logout?" + new URLSearchParams({ client_id: auth.clientId, logout_uri: redirectUri() }));
+  navigation.go(auth.domain + "/logout?" + new URLSearchParams({ client_id: auth.clientId, logout_uri: redirectUri() }));
 }
 
 function refreshTokens(): Promise<void> {

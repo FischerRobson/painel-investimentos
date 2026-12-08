@@ -23,15 +23,15 @@ async function load({ demo = false, auth = false, refresh = "" } = {}) {
     return r ? r(c) : Response.json({ ok: true });
   }));
   const api = await import("./api");
-  const taxAmount = vi.spyOn(api.navigation, "ir").mockImplementation(() => {});
-  return { api, chamadas: calls, respostas: responses, ir: taxAmount };
+  const redirect = vi.spyOn(api.navigation, "go").mockImplementation(() => {});
+  return { api, calls, responses, redirect };
 }
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("apiFetch", () => {
   test("sem login, chama direto e sem Authorization", async () => {
-    const { api, chamadas: calls } = await load();
+    const { api, calls } = await load();
     expect(await api.startSession()).toEqual({ loggedIn: false, email: "" });
     await api.apiFetch("/api/carteira");
     const c = calls.at(-1)!;
@@ -41,7 +41,7 @@ describe("apiFetch", () => {
   });
 
   test("modo demonstração manda X-Painel-Demo: 1", async () => {
-    const { api, chamadas: calls } = await load({ demo: true });
+    const { api, calls } = await load({ demo: true });
     await api.startSession();
     await api.apiFetch("/api/carteira", { headers: { Accept: "application/json" } });
     const c = calls.at(-1)!;
@@ -50,7 +50,7 @@ describe("apiFetch", () => {
   });
 
   test("com login: renova pelo refresh token guardado e manda o Bearer", async () => {
-    const { api, chamadas: calls } = await load({ auth: true, refresh: "rt1" });
+    const { api, calls } = await load({ auth: true, refresh: "rt1" });
     expect((await api.startSession()).loggedIn).toBe(true);
     const token = calls.find(c => c.url.endsWith("/oauth2/token"))!;
     expect(token.body).toContain("grant_type=refresh_token");
@@ -60,7 +60,7 @@ describe("apiFetch", () => {
   });
 
   test("401: renova o token e tenta de novo uma vez", async () => {
-    const { api, chamadas: calls, respostas: responses } = await load({ auth: true, refresh: "rt1" });
+    const { api, calls, responses } = await load({ auth: true, refresh: "rt1" });
     await api.startSession();
     let first = true;
     responses["/api/carteira"] = () => {
@@ -74,11 +74,11 @@ describe("apiFetch", () => {
   });
 
   test("sem refresh token, manda para o login do Cognito guardando a página de volta", async () => {
-    const { api, ir: taxAmount } = await load({ auth: true });
+    const { api, redirect } = await load({ auth: true });
     history.replaceState(null, "", "/ferramentas#comparador");
     void api.startSession(); // não resolve: a página sai para o Cognito
-    await vi.waitFor(() => expect(taxAmount).toHaveBeenCalled());
-    const destination = new URL(taxAmount.mock.calls[0][0]);
+    await vi.waitFor(() => expect(redirect).toHaveBeenCalled());
+    const destination = new URL(redirect.mock.calls[0][0]);
     expect(destination.origin + destination.pathname).toBe("https://login.exemplo/oauth2/authorize");
     expect(destination.searchParams.get("redirect_uri")).toBe(location.origin + "/");
     expect(destination.searchParams.get("code_challenge_method")).toBe("S256");
@@ -88,7 +88,7 @@ describe("apiFetch", () => {
 
 describe("aviso de offline", () => {
   test("liga com X-Painel-Offline e desliga na próxima resposta normal", async () => {
-    const { api, respostas: responses } = await load();
+    const { api, responses } = await load();
     await api.startSession();
     const warnings: unknown[] = [];
     api.offlineStore.subscribe(() => warnings.push(api.offlineStore.get()));
@@ -114,7 +114,7 @@ describe("textoDoErro", () => {
 
 describe("getJson", () => {
   test("{error} com status 200 (fonte externa fora do ar) vira ErroApi", async () => {
-    const { api, respostas: responses } = await load();
+    const { api, responses } = await load();
     responses["/api/fx?days=2"] = () => Response.json({ error: "Câmbio indisponível agora: 429" });
     await expect(api.getJson("/api/fx?days=2")).rejects.toMatchObject({ message: "Câmbio indisponível agora: 429", status: 200 });
     responses["/api/x"] = () => Response.json({ prices: {}, error: "parcial" });

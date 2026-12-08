@@ -241,7 +241,7 @@ export function BudgetPage() {
       </div>
     </div>
 
-    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} month={viewMode.month} focus={focus?.alvo === "importacao" ? focus.n : 0}
+    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} focus={focus?.alvo === "importacao" ? focus.n : 0}
       onRule={openRule}
       onDone={async (res) => {
         setImportData(null);
