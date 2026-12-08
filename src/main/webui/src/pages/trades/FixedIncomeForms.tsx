@@ -82,7 +82,7 @@ export function RedemptionForm({ bonds, rates, initial, onSave, buttons }: {
   const estimated = rates && data >= title.data ? +fixedIncomeCalc(title, rates, data).net.toFixed(2) : null;
   const vp = present !== "" ? Number(present) : estimated ?? 0;
   const received = amount !== "" ? Number(amount) : total ? vp : 0;
-  const swapTitle = (newItem: string) => { setId(newItem); setPresent(""); setAmount(""); };
+  const swapTitle = (id: string) => { setId(id); setPresent(""); setAmount(""); };
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();

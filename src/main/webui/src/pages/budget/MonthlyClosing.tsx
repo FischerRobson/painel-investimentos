@@ -116,13 +116,6 @@ function ClosingContent({ month, snapshots, historyFailed, today }: { month: str
       return j.cdi?.length ? (cdiFactor(j.cdi, bridge!.start, bridge!.end) - 1) * 100 : null;
     },
   });
-  const positionDates = usePositionDates();
-  const days = bridge ? (positionDates.data ?? []).filter(d => d > bridge.start && d <= bridge.end) : [];
-  const positions = useQueries({
-    queries: days.map(d => ({ queryKey: ["positions", d], retry: false, staleTime: Infinity, queryFn: () => getJson<DayPositionsData>(`/api/positions/${d}`) })),
-  });
-  const loadedItems = positions.flatMap(p => p.data ? [p.data] : []);
-  const readyPositions = !positionDates.isPending && positions.every(p => !p.isPending);
 
   const savings = budget.data ? monthSavings(budget.data.summaries, month) : null;
   const hasBudget = !!savings && (savings.income > 0 || savings.spending > 0);
@@ -159,12 +152,7 @@ function ClosingContent({ month, snapshots, historyFailed, today }: { month: str
       </>}
     </div>}
 
-    {bridge && <div className="panel">
-      <h2>Quem puxou o resultado</h2>
-      {!readyPositions ? <RowsSkeleton n={5} text="Somando as posições de cada dia…" />
-        : !loadedItems.length ? <div className="hint" style={{ margin: 0 }}>Não há posições por ativo salvas neste período.</div>
-        : <Contributions contributions={contributions(loadedItems)} withData={loadedItems.length} total={bridge.dates.length - 1} />}
-    </div>}
+    {bridge && <ResultDrivers start={bridge.start} end={bridge.end} snapshotCount={bridge.dates.length} />}
 
     <div className="panel">
       <h2>Renda e gastos</h2>
@@ -385,4 +373,23 @@ function buildHighlights({ bridge, cdi, savings, budget, month, partial, fixedIn
       detail: maturing.map(t => `${t.nome} em ${isoBR(t.venc)}`).join("; ") + "." });
   }
   return out;
+}
+
+// Each asset's share of the month's result, summed from the daily position files between the first and last snapshot
+function ResultDrivers({ start, end, snapshotCount }: { start: string; end: string; snapshotCount: number }) {
+  const positionDates = usePositionDates();
+  const days = (positionDates.data ?? []).filter(d => d > start && d <= end);
+  const positions = useQueries({
+    queries: days.map(d => ({ queryKey: ["positions", d], retry: false, staleTime: Infinity, queryFn: () => getJson<DayPositionsData>(`/api/positions/${d}`) })),
+  });
+  const loaded = positions.flatMap(p => p.data ? [p.data] : []);
+  const ready = !positionDates.isPending && positions.every(p => !p.isPending);
+  return (
+    <div className="panel">
+      <h2>Quem puxou o resultado</h2>
+      {!ready ? <RowsSkeleton n={5} text="Somando as posições de cada dia…" />
+        : !loaded.length ? <div className="hint" style={{ margin: 0 }}>Não há posições por ativo salvas neste período.</div>
+        : <Contributions contributions={contributions(loaded)} withData={loaded.length} total={snapshotCount - 1} />}
+    </div>
+  );
 }

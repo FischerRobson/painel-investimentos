@@ -19,15 +19,15 @@ type Config = {
 const EXAMPLE = { tipo: "Tesouro IPCA+", qtd: 1, pu: 1000, taxa: 6, dataCompra: "2024-01-02", dataVenc: "2035-05-15", dataAnal: null, taxaMerc: null, reinv: 100 } as const;
 
 export function MarkToMarket() {
-  const termItem = useThermometer();
+  const thermometer = useThermometer();
   const rf = useFixedIncome();
   const treasury = useTreasury().data;
   const [mkCfg, setMarkConfig] = usePreference<Config>("marcacao", { ...EXAMPLE, modo: "base" });
   const [msg, setMsg] = useState("");
-  const [chosenItem, setChosenItem] = useState("");
-  if (termItem.isPending) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando as taxas do Banco Central…" />;
+  const [chosenBond, setChosenBond] = useState("");
+  if (thermometer.isPending) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando as taxas do Banco Central…" />;
 
-  const t = termItem.data;
+  const t = thermometer.data;
   const today = todayIso();
   const ipca = mkCfg.tipo === "Tesouro IPCA+";
   const qty = mkCfg.qtd ?? 0, unitPrice = mkCfg.pu ?? 0, rate = mkCfg.taxa ?? 0, reinvest = mkCfg.reinv ?? 0;
@@ -47,14 +47,14 @@ export function MarkToMarket() {
   const best = r ? (r.difference > 0 ? "Vender e reaplicar" : "Manter até o vencimento") : "";
   const sensitivity = [-1, 0, 1, 2].map(d => { const tx = rate + d; return { t: tx, x: calc(tx) }; }).filter(o => o.x);
   // Portfolio fixed rate and IPCA+ bonds still running: the form is filled from the bond
-  const aliveOnes = rf.bonds.filter(x => x.venc && x.venc > today && (x.idx === "pre" || x.idx === "ipca"));
+  const activeBonds = rf.bonds.filter(x => x.venc && x.venc > today && (x.idx === "pre" || x.idx === "ipca"));
   // Real market rate: the redemption (sell) rate of the Tesouro bond with the closest maturity
   const ref = closestTreasury(treasury, mkCfg.tipo, mkCfg.dataVenc, "venda");
   const refText = ref && `${ref.tipo} ${ref.vencimento.slice(0, 4)}${ref.vencimento === mkCfg.dataVenc ? "" : " (vencimento mais próximo)"}, taxa de resgate em ${isoBR(treasury!.data)}`;
 
   const field = (n: keyof Config) => (v: number | null) => setMarkConfig({ [n]: v } as Partial<Config>);
   const useMine = () => {
-    const item = rf.bonds.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
+    const item = rf.bonds.find(x => String(x.id) === (chosenBond || String(activeBonds[0]?.id)));
     if (!item || !item.venc) return;
     const kind = item.idx === "ipca" ? "Tesouro IPCA+" : "Tesouro Prefixado";
     // A Tesouro bond in the portfolio gets its market rate from Tesouro Direto; others (CDB, debenture) start at the contracted rate
@@ -72,10 +72,10 @@ export function MarkToMarket() {
       <h2>Marcação a mercado</h2>
       <div className="hint">Quanto você receberia vendendo o título hoje, e se compensa mais que manter até o vencimento. A taxa de mercado é a que um título equivalente paga hoje; se ela subir, o preço do título cai.</div>
       <h3>Seu investimento</h3>
-      {aliveOnes.length
+      {activeBonds.length
         ? <div style={{ display: "flex", flexWrap: "wrap", gap: 8, maxWidth: "100%" }}>
-            <Select style={{ flex: "1 1 260px", minWidth: 0, maxWidth: "100%" }} value={chosenItem || String(aliveOnes[0].id)} onChange={e => setChosenItem(e.target.value)} aria-label="Título da carteira">
-              {aliveOnes.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo} · {RATE_TEXT(x)} · vence {isoBR(x.venc)}</option>)}
+            <Select style={{ flex: "1 1 260px", minWidth: 0, maxWidth: "100%" }} value={chosenBond || String(activeBonds[0].id)} onChange={e => setChosenBond(e.target.value)} aria-label="Título da carteira">
+              {activeBonds.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo} · {RATE_TEXT(x)} · vence {isoBR(x.venc)}</option>)}
             </Select>
             <button type="button" onClick={useMine}>Usar este título</button>
           </div>

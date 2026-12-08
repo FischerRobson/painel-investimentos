@@ -126,8 +126,8 @@ export function evaluateCashFlows(cashFlows: CashFlowEntry[], netAmount: number,
   const fl = cashFlows.filter(f => f.date <= today && f.amount !== 0);
   const outflows = fl.filter(f => f.amount < 0), inflows = fl.filter(f => f.amount > 0);
   const investedAmount = outflows.reduce((s, f) => s - f.amount, 0), received = inflows.reduce((s, f) => s + f.amount, 0);
-  const firstItem = fl.map(f => f.date).sort()[0];
-  const days = firstItem ? daysBetween(firstItem, today) : 0;
+  const first = fl.map(f => f.date).sort()[0];
+  const days = first ? daysBetween(first, today) : 0;
   const empty: Evaluation = { invested: investedAmount, received, netValue: netAmount, gain: received + netAmount - investedAmount, returnPct: null, days, annual: null, annualCdi: null, spread: null, vsCdi: null, verdict: "sem-dados" };
   if (!(investedAmount > 0) || !cdi.length) return empty;
   const gain = received + netAmount - investedAmount;

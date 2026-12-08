@@ -94,7 +94,7 @@ export function StatementImport({ importState, setImportState, focus, onRule, on
   const out = chosen.filter(i => i.type === "expense").reduce((t, i) => t + i.amount, 0);
   const inc = chosen.filter(i => i.type === "income").reduce((t, i) => t + i.amount, 0);
   const future = chosen.filter(i => i.type === "expense").reduce((t, i) => t + i.future.filter(f => !f.duplicate).length, 0);
-  const changeItem = (idx: number, p: Partial<ImportedItem>) => setImportState({ ...importState, items: items.map((x, j) => j === idx ? { ...x, ...p } : x) });
+  const updateItem = (idx: number, p: Partial<ImportedItem>) => setImportState({ ...importState, items: items.map((x, j) => j === idx ? { ...x, ...p } : x) });
   const sub = (i: ImportedItem) => [
     i.category, i.installment && `parcela ${i.installment}`, i.month !== i.date.slice(0, 7) && `entra em ${shortMonth(i.month)}`,
     i.originalDescription && `era: ${i.originalDescription}`,
@@ -131,10 +131,10 @@ export function StatementImport({ importState, setImportState, focus, onRule, on
         <thead><tr><th></th><th>Data</th><th>Descrição</th><th className="b-left">Área</th><th>Valor</th><th></th></tr></thead>
         <tbody>{sortedItems.map(i => (
           <tr key={i.idx} className={i.selected ? undefined : "off"}>
-            <td className="b-check"><Input type="checkbox" checked={i.selected} aria-label={`Importar ${i.description}`} onChange={e => changeItem(i.idx, { selected: e.target.checked })} /></td>
+            <td className="b-check"><Input type="checkbox" checked={i.selected} aria-label={`Importar ${i.description}`} onChange={e => updateItem(i.idx, { selected: e.target.checked })} /></td>
             <td>{isoBR(i.date)}</td>
             <td className="b-desc">{i.description}<PaymentMethodBadge m={i.method} />{sub(i) && <span className="b-sub">{sub(i)}</span>}{i.note && <span className="b-sub warn">{i.note}</span>}</td>
-            <td className="b-left">{i.type === "expense" ? <AreaSelect value={i.area} onChange={a => changeItem(i.idx, { area: a })} /> : <span className="muted">Entrada</span>}</td>
+            <td className="b-left">{i.type === "expense" ? <AreaSelect value={i.area} onChange={a => updateItem(i.idx, { area: a })} /> : <span className="muted">Entrada</span>}</td>
             <td className={i.type === "income" ? "up" : undefined}>{i.type === "income" ? "+" : ""}{money(i.amount)}</td>
             <td><IconButton title="Criar regra para esta descrição" onClick={() => onRule({ match: i.originalDescription || i.description, description: "", area: i.type === "expense" ? i.area ?? "" : "" })}>⇄</IconButton></td>
           </tr>

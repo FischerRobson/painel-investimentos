@@ -58,9 +58,9 @@ export function BudgetPage() {
   if (!viewMode || !targets) return <><BudgetTabs /><PanelSkeleton tiles={4} chart rows={6} text="Carregando o orçamento…" /></>;
   const { data: payload } = viewMode;
 
-  const changeData = (newItem: Month) => {
-    setViewMode(v => v && { ...v, data: newItem });
-    monthWriter.schedule(viewMode.month, newItem);
+  const changeData = (next: Month) => {
+    setViewMode(v => v && { ...v, data: next });
+    monthWriter.schedule(viewMode.month, next);
   };
   const goToMonth = async (k: string) => {
     await monthWriter.flush();
@@ -121,8 +121,8 @@ export function BudgetPage() {
       });
     }
     if (inMonth) {
-      const { month: newItem, changed } = applyRule(payload, rule);
-      if (changed) changeData(newItem);
+      const { month: updated, changed } = applyRule(payload, rule);
+      if (changed) changeData(updated);
     }
   };
 

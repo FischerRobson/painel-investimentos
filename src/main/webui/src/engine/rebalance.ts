@@ -56,9 +56,9 @@ export function planRebalance({ assets, values, targets, contribution = 0, band 
   assets: Sellable[]; values: Record<TargetClass, number>; targets: Record<TargetClass, number>;
   contribution?: number; band?: number; reserveTarget?: number; trades: Trade[]; today: string;
 }): Plan {
-  const newItem = Math.max(0, contribution);
+  const fresh = Math.max(0, contribution);
   const before = computeAllocation(values, targets);
-  const total = before.total + newItem;
+  const total = before.total + fresh;
   const target = Object.fromEntries(before.rows.map(l => [l.assetClass, total * l.target / 100])) as Record<TargetClass, number>;
   let reserveSlack = Math.max(0, assets.filter(a => a.reserve).reduce((s, a) => s + a.value, 0) - reserveTarget);
 
@@ -97,7 +97,7 @@ export function planRebalance({ assets, values, targets, contribution = 0, band 
   const withTax = sales.filter(v => v.taxClass != null && v.profit != null);
   const taxToPay = Math.max(0, salesTax(trades, withTax.map(v => ({ asset: v.id, assetClass: v.taxClass!, qty: v.qty!, value: v.value })), today));
   const sold = sales.reduce((s, v) => s + v.value, 0);
-  const cash = Math.max(0, sold - taxToPay + newItem);
+  const cash = Math.max(0, sold - taxToPay + fresh);
 
   // the money goes to classes below target, in proportion to the gap; anything beyond that follows the targets
   const leftover = Object.fromEntries(TARGET_CLASSES.map(c => [c, (values[c] || 0) - sales.filter(v => v.assetClass === c).reduce((s, v) => s + v.value, 0)])) as Record<TargetClass, number>;

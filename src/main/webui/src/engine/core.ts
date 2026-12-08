@@ -430,15 +430,15 @@ export function compareSector(items: SectorItem[]): { sector: string; tickers: s
   const out: { sector: string; tickers: string[]; best: Record<string, string[]> }[] = [];
   for (const [sector, list] of groups) {
     if (list.length < 2) continue;
-    const bestOnes: Record<string, string[]> = {};
+    const leaders: Record<string, string[]> = {};
     for (const ind of SECTOR_INDICATORS) {
       const validItems = list.map(it => ({ t: it.ticker, v: it.fund[ind.field] }))
         .filter((x): x is { t: string; v: number } => typeof x.v === "number" && isFinite(x.v) && x.v !== 0 && (!ind.positiveOnly || x.v > 0));
       if (validItems.length < 2) continue;
       const target = ind.better === "menor" ? Math.min(...validItems.map(x => x.v)) : Math.max(...validItems.map(x => x.v));
-      bestOnes[ind.id] = validItems.filter(x => x.v === target).map(x => x.t);
+      leaders[ind.id] = validItems.filter(x => x.v === target).map(x => x.t);
     }
-    out.push({ sector, tickers: list.map(it => it.ticker), best: bestOnes });
+    out.push({ sector, tickers: list.map(it => it.ticker), best: leaders });
   }
   return out;
 }

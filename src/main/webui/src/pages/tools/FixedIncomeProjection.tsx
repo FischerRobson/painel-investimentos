@@ -28,13 +28,13 @@ export function FixedIncomeProjection() {
     <div className="panel"><h2>Projeção da renda fixa</h2>
       <div className="hint" style={{ marginTop: 8 }}>Você ainda não cadastrou títulos de renda fixa. Cadastre na página <Link to="/carteira">Carteira</Link> (aba "Renda fixa") para ver a projeção deles.</div></div>
   );
-  if (!rf.rates && !rf.ratesErr) return <PanelSkeleton fields={3} tiles={3} chart text="Carregando as taxas do Banco Central…" />;
+  if (!rf.rates && !rf.ratesError) return <PanelSkeleton fields={3} tiles={3} chart text="Carregando as taxas do Banco Central…" />;
   if (!rf.rates) return (
     <div className="panel"><h2>Projeção da renda fixa</h2>
-      <div className="err" style={{ marginTop: 8 }}>{rf.ratesErr}</div></div>
+      <div className="err" style={{ marginTop: 8 }}>{rf.ratesError}</div></div>
   );
   return <>
-    {rf.ratesErr && <ErrorPanel>{rf.ratesErr}</ErrorPanel>}
+    {rf.ratesError && <ErrorPanel>{rf.ratesError}</ErrorPanel>}
     <ProjectionPanel fixedIncomeWeight={fixedIncomeWeight} rates={rf.rates} currentRates={rf.current!} config={projectionConfig} setConfig={setProjectionConfig} />
   </>;
 }

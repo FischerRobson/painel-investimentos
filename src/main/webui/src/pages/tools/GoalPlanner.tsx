@@ -61,7 +61,7 @@ export function GoalPlanner() {
   else if (contribution != null) { verdictText = "Não há renda e despesas registradas no orçamento para comparar."; }
 
   const terms = [6, 12, 24, 36, 60, 120].map(p => ({ p, a: monthlyContribution({ target: cfg.alvo, current: cfg.atual, months: p, annualRate: cfg.taxa }) }));
-  const movementItem = med.months
+  const averagesText = med.months
     ? `Médias dos últimos 12 meses com movimento (${med.months} ${med.months > 1 ? "meses" : "mês"}): renda ${money(med.income)}, despesas ${money(med.spending)}, sobra ${money(med.leftover)}, aporte em liberdade financeira ${money(hist)}.`
     : "Ainda não há lançamentos no orçamento dos últimos 12 meses. Lance renda e despesas no Orçamento para a comparação.";
   const field = (n: keyof Config) => (v: number | null) => setPlannerConfig({ [n]: v });
@@ -94,7 +94,7 @@ export function GoalPlanner() {
           <tr key={p}><td>{formatTerm(p)}</td><td>{monthYear(p)}</td><td><b>{money(a)}</b></td><td>{a != null && med.income ? brl(a / med.income * 100, 1) + "%" : "—"}</td></tr>
         ))}</tbody>
       </table></div>
-      <div className="status">{movementItem}</div>
+      <div className="status">{averagesText}</div>
     </div>
   );
 }

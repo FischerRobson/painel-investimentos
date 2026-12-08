@@ -75,8 +75,8 @@ const inBrl = (o: Trade) => (o.preco ?? 0) * (o.cambio ?? 1);
 // Walks the trades by date and returns the positions, the realized sales and warnings (selling more than held).
 // until: only trades up to that date (inclusive), for the position on Dec 31.
 // Stocks, FIIs, ETFs, BDRs, foreign assets and crypto only; reversals and reversed trades are left out.
-export function processTrades(allOnes: Trade[], until?: string): { positions: Record<string, Position>; realized: Realized[]; alerts: string[] } {
-  const ops = effectiveTrades(allOnes).filter(isEquity) as EquityTrade[];
+export function processTrades(all: Trade[], until?: string): { positions: Record<string, Position>; realized: Realized[]; alerts: string[] } {
+  const ops = effectiveTrades(all).filter(isEquity) as EquityTrade[];
   const positions: Record<string, Position> = {};
   const realizedItems: Realized[] = [];
   const alerts: string[] = [];
@@ -290,8 +290,8 @@ export function suggestDividends(ops: Trade[], history: Record<string, { date: s
 // Fixed income investments count on their own date even when entered as opening balance (that is the real date).
 // bondsWithoutTrades: old bonds not yet turned into trades (they count as invested on their date).
 export type CashFlow = { date: string; amount: number };
-export function cashFlowsFromTrades(allOnes: Trade[], dividends: Dividend[], bondsWithoutTrade: { data: string; aplicado: number }[] = []): CashFlow[] {
-  const ops = effectiveTrades(allOnes);
+export function cashFlowsFromTrades(all: Trade[], dividends: Dividend[], bondsWithoutTrade: { data: string; aplicado: number }[] = []): CashFlow[] {
+  const ops = effectiveTrades(all);
   return [
     ...ops.filter(o => (o.tipo === "compra" && !o.inicial) || o.tipo === "venda" || o.tipo === "resgate" || o.tipo === "aplicacao").map(o => ({
       date: o.data, amount: (o.tipo === "compra" || o.tipo === "aplicacao" ? 1 : -1) * tradeAmount(o),

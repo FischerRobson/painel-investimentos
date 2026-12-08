@@ -13,11 +13,11 @@ import { todayIso } from "./todayIso";
 type Pos = { t: string; q: number };
 
 // Keeps the previous order, replaces what comes from trades and appends new ones
-function join<T>(list: T[], key: (x: T) => string, governedItem: Set<string>, calculated: Map<string, T>): T[] {
+function join<T>(list: T[], key: (x: T) => string, governed: Set<string>, calculated: Map<string, T>): T[] {
   const out: T[] = [], posts = new Set<string>();
   for (const x of list) {
     const k = key(x);
-    if (!governedItem.has(k)) out.push(x);
+    if (!governed.has(k)) out.push(x);
     else if (calculated.has(k) && !posts.has(k)) { out.push(calculated.get(k)!); posts.add(k); }
   }
   for (const [k, v] of calculated) if (!posts.has(k)) out.push(v);
@@ -47,11 +47,11 @@ export function complete(o: Trade, ops: Trade[]): Trade {
 
 export const tradesStore = {
   // Appends trades (in the given order; each one sees the earlier ones for the present value)
-  post(...newOnes: Trade[]): void {
+  post(...trades: Trade[]): void {
     portfolioStore.update(d => {
       let ops = d.operacoes ?? [];
       // registrado here is only for display: the server stores its own time
-      for (const o of newOnes) ops = [...ops, { ...complete(o, ops), registrado: new Date().toISOString() }];
+      for (const o of trades) ops = [...ops, { ...complete(o, ops), registrado: new Date().toISOString() }];
       return withTrades(d, ops);
     });
   },

@@ -53,9 +53,9 @@ export function pendingCredit(account: VoucherAccountData, ms: VoucherMovement[]
 }
 
 export function nextCredit(account: VoucherAccountData, today: string): string | null {
-  const thisOne = creditDate(account, today.slice(0, 7));
-  if (!thisOne) return null;
-  return thisOne > today ? thisOne : creditDate(account, addMonthTo(today.slice(0, 7), 1));
+  const thisMonth = creditDate(account, today.slice(0, 7));
+  if (!thisMonth) return null;
+  return thisMonth > today ? thisMonth : creditDate(account, addMonthTo(today.slice(0, 7), 1));
 }
 
 // Of this month's credit, what is left and how much can be spent per day (calendar days until the next credit,
@@ -65,10 +65,10 @@ export function monthPace(account: VoucherAccountData, ms: VoucherMovement[], to
   const ofMonth = ofAccount(account, ms).filter(m => m.data.startsWith(month) && m.data <= today);
   const cameIn = ofMonth.filter(m => m.tipo !== "gasto" && m.tipo !== "ajuste").reduce((s, m) => s + m.valor, 0);
   const didSpend = ofMonth.filter(m => m.tipo === "gasto").reduce((s, m) => s + m.valor, 0);
-  const nextItem = nextCredit(account, today);
-  const days = nextItem ? Math.max(1, Math.round((new Date(nextItem + "T12:00:00").getTime() - new Date(today + "T12:00:00").getTime()) / 864e5)) : null;
+  const next = nextCredit(account, today);
+  const days = next ? Math.max(1, Math.round((new Date(next + "T12:00:00").getTime() - new Date(today + "T12:00:00").getTime()) / 864e5)) : null;
   const surplus = cameIn - didSpend;
-  return { cameIn, spent: didSpend, leftover: surplus, nextCredit: nextItem, days, perDay: days ? Math.max(0, surplus) / days : null };
+  return { cameIn, spent: didSpend, leftover: surplus, nextCredit: next, days, perDay: days ? Math.max(0, surplus) / days : null };
 }
 
 // Adjustment that makes the balance match the card's app

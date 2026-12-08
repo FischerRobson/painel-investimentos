@@ -45,8 +45,8 @@ export function RecurringEntries({ rules, open: isOpen, setOpen: setIsOpen, draf
       id: d.id ?? newId().replace(/[^A-Za-z0-9]/g, ""), kind: d.kind, description: d.description.trim(), amount, day, start: d.start,
       ...(d.kind === "expense" ? { area: d.area } : {}), ...(d.method ? { method: d.method } : {}), ...(d.end ? { end: d.end } : {}),
     };
-    const newOne = rules.some(r => r.id === rule.id) ? rules.map(r => r.id === rule.id ? rule : r) : [...rules, rule];
-    if (await onSave(newOne)) setDraft(null);
+    const next = rules.some(r => r.id === rule.id) ? rules.map(r => r.id === rule.id ? rule : r) : [...rules, rule];
+    if (await onSave(next)) setDraft(null);
   };
   const remove = (r: RecurringRule) => {
     if (!confirm(`Remover "${r.description}" dos recorrentes? Os lançamentos que ela já criou continuam como estão.`)) return;

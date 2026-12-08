@@ -41,9 +41,9 @@ export function useComposition() {
     doc, assets, crypto: crypto.prices ?? {}, fx: exchange.data, rates: rf.rates, today: todayIso(), belongingValue: belongings.valueOf,
   }) : null;
   // Everything in the portfolio value has arrived (or failed): only then do the charts fetch history
-  const readyOne = !(tickers.length && (!requestedList.length || payload.isPending)) && !crypto.loading
-    && !(rf.bonds.length && !rf.rates && !rf.ratesErr) && !(needsFx && exchange.isPending);
+  const ready = !(tickers.length && (!requestedList.length || payload.isPending)) && !crypto.loading
+    && !(rf.bonds.length && !rf.rates && !rf.ratesError) && !(needsFx && exchange.isPending);
 
   // items: the 1-month quotes already fetched, reused by the 30-day charts without another brapi call
-  return { portfolio, doc, composition, ready: readyOne, cryptoError, rf, items: payload.data?.items ?? [] };
+  return { portfolio, doc, composition, ready, cryptoError, rf, items: payload.data?.items ?? [] };
 }

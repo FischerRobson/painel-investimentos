@@ -8,7 +8,7 @@ import { ChartSkeleton } from "../../components/Skeletons";
 
 // Color saturates at ±10% over the period: larger changes keep the same intensity
 const SOLID_COLOR = 10;
-const fundItem = (ret: number) => {
+const background = (ret: number) => {
   if (Math.abs(ret) < 0.05) return "var(--grid)";
   const force = 14 + Math.min(1, Math.abs(ret) / SOLID_COLOR) * 41;
   return `color-mix(in srgb, var(${ret > 0 ? "--good" : "--bad"}) ${force.toFixed(0)}%, var(--surface))`;
@@ -28,7 +28,7 @@ export function HeatMap({ d, error }: { d: Comparison | null; error: string | nu
 function HeatMapTiles({ d }: { d: Comparison }) {
   const cash = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 380 });
-  const [chosenItem, setChosenItem] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => {
     const el = cash.current;
     if (!el || typeof ResizeObserver !== "function") return;
@@ -38,15 +38,15 @@ function HeatMapTiles({ d }: { d: Comparison }) {
   }, []);
   const total = d.assets.reduce((s, a) => s + a.value, 0);
   const part = (a: AssetSeries) => brl(a.value / total * 100, 1) + "% da carteira";
-  const sel = d.assets.find(a => a.id === chosenItem);
+  const sel = d.assets.find(a => a.id === selected);
   return <>
     <div className="mapa" ref={cash}>
       {treemap(d.assets, a => a.value, size.w, size.h).map(r => (
-        <button key={r.item.id} type="button" className={"mapa-item" + (chosenItem === r.item.id ? " on" : "")}
-          style={{ left: `${r.x / size.w * 100}%`, top: `${r.y / size.h * 100}%`, width: `${r.w / size.w * 100}%`, height: `${r.h / size.h * 100}%`, background: fundItem(r.item.ret) }}
+        <button key={r.item.id} type="button" className={"mapa-item" + (selected === r.item.id ? " on" : "")}
+          style={{ left: `${r.x / size.w * 100}%`, top: `${r.y / size.h * 100}%`, width: `${r.w / size.w * 100}%`, height: `${r.h / size.h * 100}%`, background: background(r.item.ret) }}
           aria-label={`${r.item.name}: ${money(r.item.value)}, ${part(r.item)}, ${pct(r.item.ret, 1)} em 30 dias`}
           title={`${r.item.name} · ${SERIES_NAME[r.item.assetClass]}\n${money(r.item.value)} · ${part(r.item)}\n${pct(r.item.ret, 1)} em 30 dias`}
-          onClick={() => setChosenItem(e => e === r.item.id ? null : r.item.id)}>
+          onClick={() => setSelected(e => e === r.item.id ? null : r.item.id)}>
           <span className="mapa-texto"><b>{r.item.name}</b><span>{pct(r.item.ret, 1)}</span><small>{money(r.item.value)}</small></span>
         </button>
       ))}

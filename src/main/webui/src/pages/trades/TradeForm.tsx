@@ -92,15 +92,15 @@ function AssetTradeForm({ group, movement, initial, trades, pending: pendingItem
   });
   const changes = (x: Partial<Fields>) => setF(v => ({ ...v, ...x }));
 
-  const chosenItem = movement !== "entrada";
-  const asset = crypto || chosenItem ? f.ativo : parseTickers(f.ativo)[0] ?? "";
+  const pickExisting = movement !== "entrada";
+  const asset = crypto || pickExisting ? f.ativo : parseTickers(f.ativo)[0] ?? "";
   const pending = noHistory.some(x => x.t === asset);
-  const eventItem = f.tipo === "desdobramento" || f.tipo === "grupamento";
-  const available = chosenItem && asset ? processTrades(trades.filter(o => o.ativo === asset), f.data).positions[asset]?.qty ?? 0 : 0;
+  const isEvent = f.tipo === "desdobramento" || f.tipo === "grupamento";
+  const available = pickExisting && asset ? processTrades(trades.filter(o => o.ativo === asset), f.data).positions[asset]?.qty ?? 0 : 0;
   const today = priceOf(f.classe, asset);
 
   const changeAsset = (text: string) => {
-    if (chosenItem) {
+    if (pickExisting) {
       const position = positions.find(x => x.asset === text);
       return changes({ ativo: text, qtd: "", ...(position ? { classe: position.assetClass } : {}) });
     }
@@ -119,18 +119,18 @@ function AssetTradeForm({ group, movement, initial, trades, pending: pendingItem
     e.preventDefault();
     if (!asset || pending || exceeds) return;
     const num = (s: string) => s === "" ? undefined : Number(s);
-    const exchange = f.classe === "exterior" && !eventItem ? num(f.cambio) ?? fxRateOf(asset) : undefined;
+    const exchange = f.classe === "exterior" && !isEvent ? num(f.cambio) ?? fxRateOf(asset) : undefined;
     onSave({
       id: newId(), data: f.data, tipo: f.tipo, classe: f.classe, ativo: asset,
-      ...(eventItem ? { fator: num(f.fator) } : { qtd: num(f.qtd), preco: num(f.preco) }),
+      ...(isEvent ? { fator: num(f.fator) } : { qtd: num(f.qtd), preco: num(f.preco) }),
       ...(f.tipo === "compra" || f.tipo === "venda" ? { taxas: num(f.taxas) } : {}),
       ...(exchange ? { cambio: exchange } : {}),
       ...(f.obs.trim() ? { obs: f.obs.trim() } : {}),
     });
-    setF({ ...empty, tipo: f.tipo, classe: f.classe, data: f.data, ativo: chosenItem ? f.ativo : empty.ativo });
+    setF({ ...empty, tipo: f.tipo, classe: f.classe, data: f.data, ativo: pickExisting ? f.ativo : empty.ativo });
   };
 
-  if (chosenItem && !positions.length) {
+  if (pickExisting && !positions.length) {
     return <div className="hint">{noHistory.length
       ? `${noHistory.map(x => x.t).join(", ")} ainda sem histórico: informe o saldo inicial acima para poder ${movement === "saida" ? "vender" : "lançar eventos"}.`
       : `Você não tem ${crypto ? "cripto" : "ações, FIIs ou ativos do exterior"} na carteira para ${movement === "saida" ? "vender" : "lançar eventos"}.`}</div>;
@@ -141,7 +141,7 @@ function AssetTradeForm({ group, movement, initial, trades, pending: pendingItem
     <form className="w-add rf-form" onSubmit={save} aria-label={`${TYPE_NAME[f.tipo]} de ${crypto ? "cripto" : "ações e FIIs"}`}>
       {movement === "evento" && <label>Evento<Select name="tipo" value={f.tipo} onChange={e => changes({ tipo: e.target.value as TradeType })}>
         {EVENTS.map(t => <option key={t} value={t}>{TYPE_NAME[t]}</option>)}</Select></label>}
-      <label>Ativo{chosenItem
+      <label>Ativo{pickExisting
         ? <Select name="ativo" value={f.ativo} onChange={e => changeAsset(e.target.value)}>
             {positions.map(x => <option key={x.asset} value={x.asset}>{x.asset} — {formattedQty(x.qty)} {crypto ? "" : CLASS_NAME[x.assetClass]}</option>)}
           </Select>
@@ -149,13 +149,13 @@ function AssetTradeForm({ group, movement, initial, trades, pending: pendingItem
           ? <Select name="ativo" value={f.ativo} onChange={e => changeAsset(e.target.value)}>{COINS.map(c => <option key={c}>{c}</option>)}</Select>
           : <Input name="ativo" required placeholder="Ex.: ITSA4" autoComplete="off" spellCheck={false} style={{ textTransform: "uppercase" }}
               list="ativos-carteira" value={f.ativo} onChange={e => changeAsset(e.target.value)} />}</label>
-      {!crypto && !chosenItem && <>
+      {!crypto && !pickExisting && <>
         <datalist id="ativos-carteira">{positions.map(x => <option key={x.asset} value={x.asset} />)}</datalist>
         <label>Classe<Select name="classe" value={f.classe} onChange={e => changeClass(e.target.value as AssetClass)}>
           {EQUITY_CLASSES.map(c => <option key={c} value={c}>{CLASS_NAME[c]}</option>)}</Select></label>
       </>}
       <label>Data<Input name="data" type="date" required max={todayIso()} value={f.data} onChange={e => changes({ data: e.target.value })} /></label>
-      {eventItem
+      {isEvent
         ? <label>Fator ({f.tipo === "desdobramento" ? "1 vira quantas" : "quantas viram 1"})<Input name="fator" type="number" step="any" min="0" required placeholder="Ex.: 2" value={f.fator} onChange={e => changes({ fator: e.target.value })} /></label>
         : <>
           <label>Quantidade{f.tipo === "venda" && <> <span className="muted">(você tem {formattedQty(available)})</span></>}

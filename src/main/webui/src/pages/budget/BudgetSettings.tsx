@@ -18,14 +18,14 @@ export function AreaGoals({ targets, open: isOpen, setOpen: setIsOpen, focus, on
   const [income, setIncome] = useState<string | null>(null);
   const ref = useFocusRequest<HTMLFormElement>(focus, f => f.querySelector("[name=referenceIncome]"));
   const amount = (id: AreaId) => draft?.[id] ?? String(targets.targets[id] ?? 0);
-  const readOnes = Object.fromEntries(AREAS.map(a => [a.id, Number(amount(a.id)) || 0])) as Record<AreaId, number>;
-  const total = targetsTotal(readOnes), ok = Math.abs(total - 100) < 0.01;
+  const parsed = Object.fromEntries(AREAS.map(a => [a.id, Number(amount(a.id)) || 0])) as Record<AreaId, number>;
+  const total = targetsTotal(parsed), ok = Math.abs(total - 100) < 0.01;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const v = Math.round(Number(income ?? targets.referenceIncome ?? "") * 100) / 100;
     setIncome(null);
-    if (await onSave({ targets: readOnes, referenceIncome: v > 0 ? v : undefined })) setDraft(null);
+    if (await onSave({ targets: parsed, referenceIncome: v > 0 ? v : undefined })) setDraft(null);
   };
   return (
     <div className="panel"><Accordion open={isOpen} onOpenChange={setIsOpen} summary={<summary><span className="acc-t">Metas por área</span>
@@ -47,7 +47,7 @@ export function AreaGoals({ targets, open: isOpen, setOpen: setIsOpen, focus, on
   );
 }
 
-const EMPTY_ONE: RuleDraft = { id: null, match: "", description: "", area: "", apply: true };
+const EMPTY_DRAFT: RuleDraft = { id: null, match: "", description: "", area: "", apply: true };
 
 export function Rules({ rules, month, open: isOpen, setOpen: setIsOpen, draft, setDraft, error, setError, focus, onSave, onUse }: {
   rules: Rule[]; month: string; open: boolean; setOpen: (v: boolean) => void;
@@ -56,7 +56,7 @@ export function Rules({ rules, month, open: isOpen, setOpen: setIsOpen, draft, s
 }) {
   const ref = useFocusRequest<HTMLFormElement>(focus, f => f.querySelector("[name=description]"));
   const list = [...rules].sort((a, b) => a.description.localeCompare(b.description, "pt-BR") || a.match.localeCompare(b.match, "pt-BR"));
-  const d = draft ?? EMPTY_ONE;
+  const d = draft ?? EMPTY_DRAFT;
   const changes = (p: Partial<RuleDraft>) => setDraft({ ...d, ...p });
   const areaName = (id: string) => AREAS.find(a => a.id === id)?.name;
   const edit = (r: Rule) => { setDraft({ id: r.id, match: r.match, description: r.description, area: r.area || "", apply: true }); setIsOpen(true); setError(null); };
@@ -67,8 +67,8 @@ export function Rules({ rules, month, open: isOpen, setOpen: setIsOpen, draft, s
     if (normText(match).length < 3 || !description) return;
     const id = d.id || newId();
     const rule: Rule = { id, match, description, ...(d.area ? { area: d.area as AreaId } : {}) };
-    const newOne = rules.some(r => r.id === id) ? rules.map(r => r.id === id ? rule : r) : [...rules, rule];
-    if (await onSave(newOne)) onUse(rule, d.apply);
+    const next = rules.some(r => r.id === id) ? rules.map(r => r.id === id ? rule : r) : [...rules, rule];
+    if (await onSave(next)) onUse(rule, d.apply);
   };
   const remove = (r: Rule) => {
     if (!confirm(`Remover a regra "${r.match}" → "${r.description}"? Os lançamentos já renomeados continuam como estão.`)) return;

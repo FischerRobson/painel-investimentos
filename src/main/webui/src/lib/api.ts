@@ -106,9 +106,9 @@ export const offlineStore = {
 };
 function markOffline(r: Response): void {
   const savedAt = r.headers.get("X-Painel-Offline");
-  const newItem: Offline = savedAt === null ? null : { savedAt: savedAt ? new Date(savedAt) : null };
-  if (newItem === null && offline === null) return;
-  offline = newItem;
+  const next: Offline = savedAt === null ? null : { savedAt: savedAt ? new Date(savedAt) : null };
+  if (next === null && offline === null) return;
+  offline = next;
   listeners.forEach(fn => fn());
 }
 

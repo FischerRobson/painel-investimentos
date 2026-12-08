@@ -57,7 +57,7 @@ function VoucherAccount({ account, doc, accounts, onAccount }: { account: Vouche
   const pending = pendingCredit(account, ms, today);
   const ext = statement(account, ms, month);
   const summary = monthlySummary(account, ms, today.slice(0, 7));
-  const lastOnes = summary.slice(-12);
+  const recent = summary.slice(-12);
   const average = (xs: VoucherMonthSummary[]) => xs.length ? xs.reduce((s, x) => s + x.spending - x.reversals, 0) / xs.length : 0;
   const closed = summary.filter(r => r.month < today.slice(0, 7)).slice(-3);
 
@@ -126,13 +126,13 @@ function VoucherAccount({ account, doc, accounts, onAccount }: { account: Vouche
         onSave={m => { post(m); setEditing(null); }} onCancel={() => setEditing(null)} />
     </div>
 
-    {lastOnes.length > 1 && <div className="panel">
+    {recent.length > 1 && <div className="panel">
       <h2>Últimos meses</h2>
       <Legend items={[["Créditos", "var(--s3)"], ["Gastos", "var(--s2)"], ["Saldo no fim do mês", "var(--s1)"]]} />
-      <ChartBox deps={[JSON.stringify(lastOnes)]} config={() => monthsChartConfig(lastOnes)} label="Créditos, gastos e saldo por mês" />
+      <ChartBox deps={[JSON.stringify(recent)]} config={() => monthsChartConfig(recent)} label="Créditos, gastos e saldo por mês" />
       <Table>
         <thead><tr><th>Mês</th><th>Créditos</th><th>Gastos</th><th>Estornos e ajustes</th><th>Sobrou</th><th>Saldo</th></tr></thead>
-        <tbody>{[...lastOnes].reverse().map(r => (
+        <tbody>{[...recent].reverse().map(r => (
           <tr key={r.month}><td>{monthTitle(r.month)}</td><td>{money(r.credits)}</td><td>{money(r.spending)}</td><td><SignedMoney value={r.reversals + r.adjustments} /></td>
             <td><SignedMoney value={r.credits + r.reversals + r.adjustments - r.spending} /></td><td>{money(r.balance)}</td></tr>
         ))}</tbody>
@@ -225,11 +225,11 @@ function AccountSettings({ account }: { account: VoucherAccountData }) {
   });
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const newOne: VoucherAccountData = {
+    const updated: VoucherAccountData = {
       id: account.id, nome: f.nome.trim() || account.nome, saldoInicial: Number(f.saldoInicial) || 0, dataInicio: f.dataInicio,
       ...(Number(f.creditoMensal) > 0 ? { creditoMensal: Number(f.creditoMensal), diaCredito: Math.min(31, Math.max(1, Number(f.diaCredito) || 1)) } : {}),
     };
-    voucherStore.update(d => ({ ...d, contas: d.contas.map(c => c.id === account.id ? newOne : c) }));
+    voucherStore.update(d => ({ ...d, contas: d.contas.map(c => c.id === account.id ? updated : c) }));
   };
   const remove = () => {
     if (!confirm(`Remover o cartão "${account.nome}" e todos os lançamentos dele?`)) return;

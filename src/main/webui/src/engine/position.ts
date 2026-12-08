@@ -21,8 +21,8 @@ export type PositionPoint = {
 };
 
 // B3 assets with trades: those still held first, then alphabetical
-export function assetsWithTrades(allOnes: Trade[]): { asset: string; assetClass: string; qty: number; firstDate: string }[] {
-  const ops = effectiveTrades(allOnes).filter(onB3);
+export function assetsWithTrades(all: Trade[]): { asset: string; assetClass: string; qty: number; firstDate: string }[] {
+  const ops = effectiveTrades(all).filter(onB3);
   const first = new Map<string, string>();
   for (const o of ops) if (!first.has(o.ativo) || o.data < first.get(o.ativo)!) first.set(o.ativo, o.data);
   const { positions } = processTrades(ops);
@@ -32,8 +32,8 @@ export function assetsWithTrades(allOnes: Trade[]): { asset: string; assetClass:
 }
 
 // One row per session from the asset's first trade. Closing prices come from Yahoo (daily series).
-export function positionSeries(allOnes: Trade[], dividends: Dividend[], closingPrices: ClosingPrice[], asset: string): PositionPoint[] {
-  const ops = effectiveTrades(allOnes).filter(o => onB3(o) && o.ativo === asset);
+export function positionSeries(all: Trade[], dividends: Dividend[], closingPrices: ClosingPrice[], asset: string): PositionPoint[] {
+  const ops = effectiveTrades(all).filter(o => onB3(o) && o.ativo === asset);
   if (!ops.length) return [];
   const first = ops.reduce((m, o) => (o.data < m ? o.data : m), ops[0].data);
   const receivedItems = dividends.filter(p => p.ativo === asset).sort((a, b) => a.data.localeCompare(b.data));

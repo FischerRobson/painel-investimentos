@@ -9,9 +9,9 @@ export function usePreference<T extends object>(key: string, fallback: T): [T, (
   const [amount, setAmount] = useState<T>(() => ({ ...fallback, ...store.json<Partial<T>>(key, {}) }));
   const change = useCallback((m: Change<T>) => {
     setAmount(current => {
-      const newItem = apply(current, m);
-      store.set(key, JSON.stringify(newItem));
-      return newItem;
+      const next = apply(current, m);
+      store.set(key, JSON.stringify(next));
+      return next;
     });
   }, [key]);
   return [amount, change];

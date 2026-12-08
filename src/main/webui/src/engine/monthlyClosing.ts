@@ -56,13 +56,13 @@ export function netWorthBridge({ snapshots, month, trades, dividends, fixedIncom
   // A trade recorded after the snapshot that should include it (or left out of it) distorts the return
   const before = Date.parse(snapshots[start].takenAt ?? ""), after = Date.parse(snapshots[end].takenAt ?? "");
   if (!isNaN(before) && !isNaN(after)) {
-    const validOnes = effectiveTrades(trades).filter(o => ["compra", "venda", "aplicacao", "resgate"].includes(o.tipo) && o.registrado);
+    const effective = effectiveTrades(trades).filter(o => ["compra", "venda", "aplicacao", "resgate"].includes(o.tipo) && o.registrado);
     const between = (o: Trade) => Date.parse(o.registrado!) > before && Date.parse(o.registrado!) <= after;
-    const initials = validOnes.filter(o => o.tipo === "compra" && o.inicial && between(o));
+    const initials = effective.filter(o => o.tipo === "compra" && o.inicial && between(o));
     if (initials.length) alerts.push(`Saldo inicial lançado neste período (${names(initials.map(o => o.ativo))}). Se o ativo ainda não aparecia no painel, o valor dele entrou como valorização.`);
-    const retroactive = validOnes.filter(o => !(o.tipo === "compra" && o.inicial) && o.data <= start && between(o));
+    const retroactive = effective.filter(o => !(o.tipo === "compra" && o.inicial) && o.data <= start && between(o));
     if (retroactive.length) alerts.push(`Operações com data até ${dateBR(start)} lançadas depois da foto desse dia (${names(retroactive.map(o => o.ativo))}). Se elas mudaram a carteira, a diferença aparece como valorização.`);
-    const late = validOnes.filter(o => inWindow(o.data) && Date.parse(o.registrado!) > after);
+    const late = effective.filter(o => inWindow(o.data) && Date.parse(o.registrado!) > after);
     if (late.length) alerts.push(`Operações do período lançadas depois da foto de ${dateBR(end)} (${names(late.map(o => o.ativo))}): elas entram na conta de aportes, mas ainda não estão no valor final.`);
   }
   for (const d of [start, end]) {

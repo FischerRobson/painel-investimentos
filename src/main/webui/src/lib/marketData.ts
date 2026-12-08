@@ -28,7 +28,7 @@ export function useFixedIncome() {
   const ratesError = q.error ? q.error.message
     : rates?.stale ? `Banco Central fora do ar agora: usando as taxas salvas em ${rates.stale}.` : null;
   return {
-    loaded: !!portfolio.doc, portfolioError: portfolio.error, bonds, rates, ratesErr: ratesError,
+    loaded: !!portfolio.doc, portfolioError: portfolio.error, bonds, rates, ratesError,
     current: rates ? currentRates(rates) : null, // current CDI and IPCA (% p.a.); null without fixed income
   };
 }

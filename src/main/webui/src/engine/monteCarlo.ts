@@ -50,7 +50,7 @@ export function monteCarlo(c: MonteCarloConfig) {
   const values = Object.fromEntries(STRATEGIES.map(e => [e, Array.from({ length: years }, () => new Array<number>(n))])) as Record<Strategy, number[][]>;
   const averageInflation: number[] = [], averageCdi: number[] = [];
   const realInvested = c.initial + c.monthlyContribution * 12 * years;
-  const bestOnes = { pos: 0, ipca: 0, pre: 0 }, losses = { pos: 0, ipca: 0, pre: 0 }, targets = { pos: 0, ipca: 0, pre: 0 };
+  const wins = { pos: 0, ipca: 0, pre: 0 }, losses = { pos: 0, ipca: 0, pre: 0 }, targets = { pos: 0, ipca: 0, pre: 0 };
   for (let s = 0; s < n; s++) {
     let inf = c.inflation.today, real = c.realInterest.today, price = 1, inflationSum = 0, cdiSum = 0;
     const balance = { pos: c.initial, ipca: c.initial, pre: c.initial };
@@ -76,7 +76,7 @@ export function monteCarlo(c: MonteCarloConfig) {
     averageInflation.push(inflationSum / years); averageCdi.push(cdiSum / years);
     const finals = STRATEGIES.map(e => values[e][years - 1][s]), max = Math.max(...finals);
     STRATEGIES.forEach((e, k) => {
-      if (finals[k] === max) bestOnes[e]++;
+      if (finals[k] === max) wins[e]++;
       if (finals[k] < realInvested - 0.005) losses[e]++;
       if (c.target && finals[k] >= c.target) targets[e]++;
     });
@@ -85,7 +85,7 @@ export function monteCarlo(c: MonteCarloConfig) {
   const strategies = Object.fromEntries(STRATEGIES.map(e => {
     const byYear = values[e].map((v, a) => ({ year: a + 1, ...band(v) }));
     const { p10, p50, p90 } = byYear[years - 1];
-    return [e, { years: byYear, end: { p10, p50, p90 }, goalChance: c.target ? targets[e] / n : null, lossChance: losses[e] / n, bestChance: bestOnes[e] / n }];
+    return [e, { years: byYear, end: { p10, p50, p90 }, goalChance: c.target ? targets[e] / n : null, lossChance: losses[e] / n, bestChance: wins[e] / n }];
   })) as Record<Strategy, StrategyResult>;
   return { years, simulations: n, realInvested, strategies, inflation: band(averageInflation), cdi: band(averageCdi) };
 }

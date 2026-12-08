@@ -44,7 +44,7 @@ export function TradeHistory({ trades, assetName, onReverse }: TradeHistoryProps
               </tr>
             );
           }
-          const eventItem = o.tipo === "desdobramento" || o.tipo === "grupamento";
+          const isEvent = o.tipo === "desdobramento" || o.tipo === "grupamento";
           const reversed = reversedIds.has(o.id), est = reversalOf.get(o.id);
           const label = o.inicial ? "Saldo inicial" : TYPE_NAME[o.tipo];
           return (
@@ -52,10 +52,10 @@ export function TradeHistory({ trades, assetName, onReverse }: TradeHistoryProps
               <td>{isoBR(o.data)}</td>
               <td>{label}{reversed && <> <span className="muted">(estornada{est ? ` em ${isoBR(est.data)}` : ""})</span></>}</td>
               <td><span className="tk">{assetName(o)}</span> <span className="muted">{TRADE_CLASS_NAME[o.classe]}</span></td>
-              <td>{eventItem ? `fator ${brl(o.fator ?? 0, (o.fator ?? 0) % 1 ? 2 : 0)}` : o.classe === "rf" ? <span className="muted">principal {money(o.qtd)}</span> : quantity(o.qtd ?? 0)}</td>
-              <td>{eventItem || o.classe === "rf" ? "—" : o.classe === "moeda" ? (o.qtd ? "R$ " + brl(tradeAmount(o) / o.qtd, 4) : "—") : o.cambio ? `${brl(o.preco ?? 0)} × ${brl(o.cambio, 4)}` : money(o.preco)}</td>
+              <td>{isEvent ? `fator ${brl(o.fator ?? 0, (o.fator ?? 0) % 1 ? 2 : 0)}` : o.classe === "rf" ? <span className="muted">principal {money(o.qtd)}</span> : quantity(o.qtd ?? 0)}</td>
+              <td>{isEvent || o.classe === "rf" ? "—" : o.classe === "moeda" ? (o.qtd ? "R$ " + brl(tradeAmount(o) / o.qtd, 4) : "—") : o.cambio ? `${brl(o.preco ?? 0)} × ${brl(o.cambio, 4)}` : money(o.preco)}</td>
               <td>{o.taxas ? money(o.taxas) : "—"}</td>
-              <td>{eventItem ? "—" : money(tradeAmount(o))}</td>
+              <td>{isEvent ? "—" : money(tradeAmount(o))}</td>
               <td>{o.valorPresente != null ? money(o.valorPresente) : <span className="muted">—</span>}</td>
               <td className="muted">{registeredBR(o.registrado)}</td>
               <td>{!reversed && <IconButton title="Estornar" aria-label={`Estornar operação de ${assetName(o)} de ${isoBR(o.data)}`} onClick={() => onReverse(o)}>↺</IconButton>}</td>

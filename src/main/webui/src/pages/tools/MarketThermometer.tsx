@@ -20,8 +20,8 @@ export function MarketThermometer() {
   return <ThermometerContent thermometer={q.data} />;
 }
 
-function ThermometerContent({ thermometer: termItem }: { thermometer: ThermometerData }) {
-  const ipca = termItem.ipca, selic = termItem.selic || [], cdi = termItem.cdi || [];
+function ThermometerContent({ thermometer }: { thermometer: ThermometerData }) {
+  const ipca = thermometer.ipca, selic = thermometer.selic || [], cdi = thermometer.cdi || [];
   const ipca12 = trailing12(ipca.map(([date, value]) => ({ date, value })));
   const ult = ipca[ipca.length - 1], ult12 = ipca12[ipca12.length - 1];
   const lastSelic = selic[selic.length - 1], lastCdi = cdi[cdi.length - 1];
@@ -37,7 +37,7 @@ function ThermometerContent({ thermometer: termItem }: { thermometer: Thermomete
   const monthlyCdi: [string, number][] = [...byMonth.values()].map(a => [a.d, a.s / a.n]);
   const ipca12Pairs: [string, number][] = ipca12.map(p => [p.date, p.value]);
 
-  const focus = termItem.focus || [];
+  const focus = thermometer.focus || [];
   const years = [...new Set(focus.map(f => String(f.ano)))].sort();
   const match = (ind: string, year: string) => focus.find(f => f.indicador === ind && String(f.ano) === year);
   const band = (f?: { mediana: number; minimo: number; maximo: number }) => f
@@ -73,8 +73,8 @@ function ThermometerContent({ thermometer: termItem }: { thermometer: Thermomete
 
       <div className="focus-box">
         <h3>Expectativas do mercado <span className="focus-tag">projeção</span></h3>
-        <div className="hint" style={{ marginBottom: 8 }}>Boletim Focus{termItem.focusData ? " de " + isoBR(termItem.focusData) : ""}: o que analistas esperam para o fim de cada ano. Não é o que aconteceu. Mostra a mediana e a faixa de respostas (mínima a máxima).</div>
-        {termItem.focusErro ? <div className="err">{termItem.focusErro}</div>
+        <div className="hint" style={{ marginBottom: 8 }}>Boletim Focus{thermometer.focusData ? " de " + isoBR(thermometer.focusData) : ""}: o que analistas esperam para o fim de cada ano. Não é o que aconteceu. Mostra a mediana e a faixa de respostas (mínima a máxima).</div>
+        {thermometer.focusErro ? <div className="err">{thermometer.focusErro}</div>
           : !years.length ? <div className="muted">Nenhuma expectativa publicada agora.</div>
           : <Table>
               <thead><tr><th>Ano</th><th>IPCA</th><th>Selic (fim do ano)</th></tr></thead>

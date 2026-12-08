@@ -27,14 +27,14 @@ export function AssetPositionPage() {
   usePageTitle("Posição");
   const portfolio = usePortfolio();
   const hist = useHistory();
-  const [chosenItem, setChosenItem] = useState<string | null>(null);
+  const [chosenAsset, setChosenAsset] = useState<string | null>(null);
   const [period, setPeriod] = useState("12");
 
   if (portfolio.error) return <PortfolioError message={portfolio.error} />;
   if (!portfolio.doc) return <PanelSkeleton tiles={0} rows={4} />;
   const ops = portfolio.doc.operacoes ?? [], dividends = portfolio.doc.proventos ?? [];
   const assets = assetsWithTrades(ops);
-  const asset = chosenItem && assets.some(a => a.asset === chosenItem) ? chosenItem : assets.find(a => a.qty > 0)?.asset ?? assets[0]?.asset ?? null;
+  const asset = chosenAsset && assets.some(a => a.asset === chosenAsset) ? chosenAsset : assets.find(a => a.qty > 0)?.asset ?? assets[0]?.asset ?? null;
   const kinds = Object.fromEntries(assets.map(a => [a.asset, CLASS_NAME[a.assetClass as keyof typeof CLASS_NAME] ?? a.assetClass]));
 
   return <>
@@ -46,7 +46,7 @@ export function AssetPositionPage() {
         : <div className="legend leg-ativos" role="group" aria-label="Ativos">
           {assets.map(a => (
             <button key={a.asset} type="button" className={a.asset === asset ? undefined : "off"} aria-pressed={a.asset === asset}
-              onClick={() => setChosenItem(a.asset)}>
+              onClick={() => setChosenAsset(a.asset)}>
               <b>{a.asset}</b> <span className="muted">{a.qty > 0 ? `${a.qty.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} un.` : "zerado"}</span>
             </button>
           ))}

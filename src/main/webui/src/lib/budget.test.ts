@@ -54,10 +54,10 @@ describe("orçamento", () => {
     const rules = [{ id: "a", match: "posto", description: "Posto" }, { id: "b", match: "Auto Posto Major", description: "Combustível", area: "fixedCosts" as const }];
     expect(ruleFor("auto posto major 123", rules)?.id).toBe("b");
     expect(ruleFor("mercado", rules)).toBeNull();
-    const { month: newItem, changed } = applyRule(month, rules[1]);
+    const { month: updated, changed } = applyRule(month, rules[1]);
     expect(changed).toBe(1);
-    expect(newItem.expenses[1]).toMatchObject({ description: "Combustível", area: "fixedCosts" });
-    expect(applyRule(newItem, rules[1]).changed).toBe(0);
+    expect(updated.expenses[1]).toMatchObject({ description: "Combustível", area: "fixedCosts" });
+    expect(applyRule(updated, rules[1]).changed).toBe(0);
   });
 });
 

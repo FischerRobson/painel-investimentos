@@ -42,20 +42,20 @@ const sampleProducts = (): Product[] => [
 ];
 
 export function FixedIncomeComparator() {
-  const termItem = useThermometer();
+  const thermometer = useThermometer();
   const rf = useFixedIncome();
   const treasury = useTreasury().data;
   // The first time it opens with the sample products (demo mode too)
   const [compareConfig, setCompareConfig] = usePreference<Config>("comparador", { valor: 10000, anos: 5, modo: "base", ordem: "liquido", produtos: sampleProducts() });
   const [msg, setMsg] = useState("");
-  const [chosenItem, setChosenItem] = useState<string>("");
-  if (termItem.isPending) return <PanelSkeleton fields={4} tiles={3} rows={4} text="Carregando as expectativas do Banco Central…" />;
+  const [chosenBond, setChosenBond] = useState<string>("");
+  if (thermometer.isPending) return <PanelSkeleton fields={4} tiles={3} rows={4} text="Carregando as expectativas do Banco Central…" />;
 
-  const t = termItem.data;
+  const t = thermometer.data;
   const amount = compareConfig.valor ?? 0, years = compareConfig.anos ?? 0;
   const scenario = thermometerScenario(t, years, compareConfig.modo);
   const today = todayIso();
-  const aliveOnes = rf.bonds.filter(x => x.venc && x.venc > today);
+  const activeBonds = rf.bonds.filter(x => x.venc && x.venc > today);
 
   const products = compareConfig.produtos.map(p => {
     const tp = FIXED_INCOME_KINDS[p.tipo] || FIXED_INCOME_KINDS["CDB"];
@@ -71,7 +71,7 @@ export function FixedIncomeComparator() {
 
   const changeProduct = (id: number, m: Partial<Product>) => setCompareConfig(c => ({ ...c, produtos: c.produtos.map(p => p.id === id ? { ...p, ...m } : p) }));
   const compareMine = () => {
-    const item = rf.bonds.find(x => String(x.id) === (chosenItem || String(aliveOnes[0]?.id)));
+    const item = rf.bonds.find(x => String(x.id) === (chosenBond || String(activeBonds[0]?.id)));
     if (!item || !item.venc) return;
     const cdiSeries = (t?.cdi || []).map(([date, value]) => [date, value] as [string, number]);
     const monthlyIpca = (t?.ipca || []).map(([date, value]) => ({ date, value }));
@@ -80,8 +80,8 @@ export function FixedIncomeComparator() {
     const v = fixedIncomeCurrentValue({ invested: item.aplicado, idx: item.idx, rate: item.taxa, date: item.data, today, cdiSeries, monthlyIpca, projectedIpca: scenario.ipca ?? 0 });
     if (v.value == null) { setMsg("Sem a série do CDI agora para estimar o valor de hoje. Tente de novo mais tarde."); return; }
     // comparison type: the first type with the same index (and exemption), or the bond's own type if it exists
-    const sameOnes = Object.keys(FIXED_INCOME_KINDS).filter(k => FIXED_INCOME_KINDS[k].idx === item.idx);
-    const kind = sameOnes.includes(item.tipo) ? item.tipo : sameOnes[0];
+    const sameIndex = Object.keys(FIXED_INCOME_KINDS).filter(k => FIXED_INCOME_KINDS[k].idx === item.idx);
+    const kind = sameIndex.includes(item.tipo) ? item.tipo : sameIndex[0];
     const product: Product = { id: newItemId(), nome: item.nome, tipo: kind, taxa: item.taxa, anosVenc: Math.round(yearsLeft * 100) / 100,
       minha: true, carteiraId: item.id, isento: !!item.isento, irBase: item.aplicado, irDias: taxDays };
     const valueToday = Math.round(v.value * 100) / 100;
@@ -141,10 +141,10 @@ export function FixedIncomeComparator() {
 
       <h3>Seu investimento</h3>
       <div className="hint">Escolha um título da sua carteira. O valor de hoje é estimado pela série do CDI e pelo IPCA desde a aplicação; o prazo passa a ser o que falta, e o IR é calculado pelo prazo total.</div>
-      {aliveOnes.length
+      {activeBonds.length
         ? <div style={{ display: "flex", flexWrap: "wrap", gap: 8, maxWidth: "100%" }}>
-            <Select style={{ flex: "1 1 260px", minWidth: 0, maxWidth: "100%" }} value={chosenItem || String(aliveOnes[0].id)} onChange={e => setChosenItem(e.target.value)} aria-label="Título da carteira">
-              {aliveOnes.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo} · {RATE_TEXT(x)} · vence {isoBR(x.venc)}</option>)}
+            <Select style={{ flex: "1 1 260px", minWidth: 0, maxWidth: "100%" }} value={chosenBond || String(activeBonds[0].id)} onChange={e => setChosenBond(e.target.value)} aria-label="Título da carteira">
+              {activeBonds.map(x => <option key={x.id} value={x.id}>{x.nome} · {x.tipo} · {RATE_TEXT(x)} · vence {isoBR(x.venc)}</option>)}
             </Select>
             <button type="button" onClick={compareMine}>Comparar este investimento</button>
           </div>

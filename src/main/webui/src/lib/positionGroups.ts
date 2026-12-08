@@ -6,7 +6,7 @@ import type { PositionRow } from "./marketData";
 export type Group = { id: string; name: string; rows: PositionRow[]; pv: number; ppv: number; pnl: number | null };
 const GROUPS: [string, string][] = [["rf", "Renda fixa"], ["acao", "Ações"], ["fii", "FIIs"], ["etf", "ETFs e BDRs"], ["exterior", "Exterior"], ["cripto", "Cripto"], ["moeda", "Moedas"]];
 
-export function groupOfItem(l: PositionRow, classes: Record<string, AssetClass | undefined>, kinds: Record<string, string | undefined>): string {
+export function groupOf(l: PositionRow, classes: Record<string, AssetClass | undefined>, kinds: Record<string, string | undefined>): string {
   if (l.kind === "fixedIncome") return "rf";
   if (l.kind === "crypto") return "cripto";
   if (l.kind === "fx") return "moeda";
@@ -18,7 +18,7 @@ export function groupOfItem(l: PositionRow, classes: Record<string, AssetClass |
 
 export function groupPositions(rows: PositionRow[], classes: Record<string, AssetClass | undefined>, kinds: Record<string, string | undefined>): Group[] {
   return GROUPS.flatMap(([id, name]) => {
-    const g = rows.filter(l => groupOfItem(l, classes, kinds) === id).sort((a, b) => b.pv - a.pv);
+    const g = rows.filter(l => groupOf(l, classes, kinds) === id).sort((a, b) => b.pv - a.pv);
     if (!g.length) return [];
     const withPnl = g.filter(l => l.pnl != null);
     return [{ id, name, rows: g, pv: g.reduce((s, l) => s + l.pv, 0), ppv: g.reduce((s, l) => s + l.ppv, 0),

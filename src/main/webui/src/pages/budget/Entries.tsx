@@ -21,9 +21,9 @@ const SORT_ORDERS: [string, string][] = [["date-desc", "Data: mais recente"], ["
 
 export const PaymentMethodBadge = ({ m }: { m?: string }) => m && PAYMENT_METHODS[m] ? <span className={"b-method " + m}>{PAYMENT_METHODS[m]}</span> : null;
 
-export function AreaSelect({ value: amount, onChange: onChangeItem }: { value?: string; onChange: (a: AreaId) => void }) {
+export function AreaSelect({ value, onChange }: { value?: string; onChange: (a: AreaId) => void }) {
   return (
-    <Select aria-label="Área" value={amount} onChange={e => onChangeItem(e.target.value as AreaId)}>
+    <Select aria-label="Área" value={value} onChange={e => onChange(e.target.value as AreaId)}>
       {MANUAL_AREAS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
     </Select>
   );
@@ -71,7 +71,7 @@ function SortButton({ label, direction, onClick }: { label: string; direction: s
   return <button type="button" className={direction === null ? "sort" : "sort on"} onClick={onClick}>{label}{direction}</button>;
 }
 
-function EntriesTable({ data: payload, filter: f, setFilter, showAll, setShowAll, editing, setEditing, setFormType, requestFormFocus, onChange: onChangeItem, onRule, onRecurring }: Props) {
+function EntriesTable({ data: payload, filter: f, setFilter, showAll, setShowAll, editing, setEditing, setFormType, requestFormFocus, onChange, onRule, onRecurring }: Props) {
   const all = payload.incomes.length + payload.expenses.length;
   if (!all) return <div className="hint" style={{ marginTop: 8 }}>Nenhum lançamento neste mês.</div>;
   const list = filterEntries(payload, f);
@@ -87,7 +87,7 @@ function EntriesTable({ data: payload, filter: f, setFilter, showAll, setShowAll
     const e = find(k, id), key = keyOf(k);
     if (e && !confirm(`Remover "${e.description}" (${money(e.amount)})?`)) return;
     if (editing?.id === id) setEditing(null);
-    onChangeItem({ ...payload, [key]: payload[key].filter(x => x.id !== id) });
+    onChange({ ...payload, [key]: payload[key].filter(x => x.id !== id) });
   };
 
   return <>
@@ -102,7 +102,7 @@ function EntriesTable({ data: payload, filter: f, setFilter, showAll, setShowAll
           <td>{isoBR(x.date)}</td>
           <td className="b-desc">{x.description}{x.installment && <> <span className="muted">{x.installment}</span></>}{isRecurring(x.id) && <> <span className="muted" title="Criado por um lançamento recorrente">recorrente</span></>}<PaymentMethodBadge m={x.method} /></td>
           <td className="b-left">{x.kind === "expense"
-            ? <AreaSelect value={x.area} onChange={a => onChangeItem({ ...payload, expenses: payload.expenses.map(e => e.id === x.id ? { ...e, area: a } : e) })} />
+            ? <AreaSelect value={x.area} onChange={a => onChange({ ...payload, expenses: payload.expenses.map(e => e.id === x.id ? { ...e, area: a } : e) })} />
             : <span className="b-kind">Entrada</span>}</td>
           <td className={x.kind === "income" ? "b-in" : undefined}>{x.kind === "income" ? "+ " : ""}{money(x.amount)}</td>
           <td style={{ whiteSpace: "nowrap" }}>
@@ -118,7 +118,7 @@ function EntriesTable({ data: payload, filter: f, setFilter, showAll, setShowAll
   </>;
 }
 
-function EntryForm({ data: payload, month, formType: kind, editing, setEditing, formFocus, onChange: onChangeItem, lastOutflow, setLastOutflow }: Props & {
+function EntryForm({ data: payload, month, formType: kind, editing, setEditing, formFocus, onChange, lastOutflow, setLastOutflow }: Props & {
   lastOutflow: { date: string; area: AreaId } | null; setLastOutflow: (v: { date: string; area: AreaId }) => void;
 }) {
   const isExpense = kind === "expense";
@@ -142,7 +142,7 @@ function EntryForm({ data: payload, month, formType: kind, editing, setEditing, 
     if (!entry.description || !(entry.amount! > 0)) return;
     const key = keyOf(kind);
     const exists = current && payload[key].some(x => x.id === current.id);
-    onChangeItem({ ...payload, [key]: exists ? payload[key].map(x => x.id === current.id ? { ...x, ...entry } : x) : [...payload[key], { id: newId(), ...entry } as Entry] });
+    onChange({ ...payload, [key]: exists ? payload[key].map(x => x.id === current.id ? { ...x, ...entry } : x) : [...payload[key], { id: newId(), ...entry } as Entry] });
     setEditing(null);
     // stays in the form for the next entry, with the same date and area
     setV({ ...initial(), date: isExpense ? v.date : fallback, area: v.area, description: "", amount: "", method: "" });
