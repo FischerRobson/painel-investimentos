@@ -41,7 +41,7 @@ function useDraft(amount: string) {
   const [draft, setDraft] = useState(amount);
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setDraft(amount); }, [amount]);
-  return { rascunho: draft, setRascunho: setDraft, focado: focused };
+  return { draft, setDraft, focused };
 }
 
 // The value commits on blur or Enter; empty becomes null (the tool falls back to its default). With onTyping it commits on every key.
@@ -49,7 +49,7 @@ export type NumberProps = BaseInput & { value: number | null | undefined; onValu
 
 export function NumberInput({ value: amount, onValue, onTyping: handleType = false, className, ...remainder }: NumberProps) {
   const text = amount == null || !isFinite(amount) ? "" : String(amount);
-  const { rascunho: draft, setRascunho: setDraft, focado: focused } = useDraft(text);
+  const { draft, setDraft, focused } = useDraft(text);
   const apply = (t: string) => {
     const v = t === "" ? null : Number(t);
     onValue(v != null && isFinite(v) ? v : null);
@@ -71,7 +71,7 @@ export type TextProps = BaseInput & { value: string; onValue: (v: string) => voi
 
 // Text or date: commits on blur (a date also commits when picked in the calendar)
 export function TextInput({ value: amount, onValue, type = "text", className, ...remainder }: TextProps) {
-  const { rascunho: draft, setRascunho: setDraft, focado: focused } = useDraft(amount);
+  const { draft, setDraft, focused } = useDraft(amount);
   return (
     <input {...remainder} className={cls("campo", className)} type={type} value={draft}
       onFocus={() => { focused.current = true; }}

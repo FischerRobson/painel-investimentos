@@ -25,7 +25,7 @@ export type ImportState = { fileName: string; busy?: boolean; err?: string | nul
 type Result = { imported: number; skipped: number; months: string[] };
 
 // Sends the file for the server to read; true when there is a preview to review
-async function read(file: File, set: (e: ImportState) => void): Promise<boolean> {
+export async function readStatement(file: File, set: (e: ImportState) => void): Promise<boolean> {
   if (file.size > MAX_BYTES) { set({ fileName: file.name, err: "O arquivo passa de 5 MB." }); return false; }
   set({ fileName: file.name, busy: true });
   try {
@@ -105,7 +105,7 @@ export function StatementImport({ importState, setImportState, focus, onRule, on
     if (!chosen.length) return;
     setImportState({ ...importState, busy: true, err: null });
     try {
-      await monthWriter.descarregar();
+      await monthWriter.flush();
       const r = await apiFetch("/api/budget/import/commit", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: chosen, includeFutureInstallments: importState.includeFuture, source: preview.source, fileName: importState.fileName }),
@@ -153,4 +153,3 @@ export function StatementImport({ importState, setImportState, focus, onRule, on
     </div>
   );
 }
-StatementImport.ler = read;

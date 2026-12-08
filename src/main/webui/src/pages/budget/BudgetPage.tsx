@@ -15,7 +15,7 @@ import {
   DEFAULT_FILTER, VALID_MONTH, api, applyRule, spendingAlerts, generateForMonth, monthWriter, ruleFor, shortMonth, monthOf, reference, addMonthsTo, monthInvestments, monthTitle, totalsOf, areaValues, type AreaId, type Notice, type RecurringDoc, type Filter, type ListItem, type Month, type Targets, type Reference, type RecurringRule, type Rule, type MonthSummary, type Kind, type AreaValue
 } from "../../lib/budget";
 import { Entries } from "./Entries";
-import { StatementImport, ImportButton, LastImportLine, ImportStatus, type ImportState } from "./StatementImport";
+import { StatementImport, readStatement, ImportButton, LastImportLine, ImportStatus, type ImportState } from "./StatementImport";
 import { AreaGoals, Rules, type RuleDraft } from "./BudgetSettings";
 import { BudgetTabs } from "./BudgetTabs";
 import { RecurringEntries, emptyDraft, type RecurringDraft } from "./RecurringEntries";
@@ -47,7 +47,7 @@ export function BudgetPage() {
   const [recurringDraft, setRecurringDraft] = useState<RecurringDraft | null>(null);
   const [recurringError, setRecurringError] = useState<string | null>(null);
   const vr = useMealVoucher();
-  const { operacoes: trades } = useTrades();
+  const { trades } = useTrades();
   const recurringRef = useRef(recurring);
   recurringRef.current = recurring;
   const creating = useRef<string | null>(null);
@@ -65,7 +65,7 @@ export function BudgetPage() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [ruleDraft, setRuleDraft] = useState<RuleDraft | null>(null);
   const [rulesError, setRulesError] = useState<string | null>(null);
-  const [focus, setFocus] = useState<{ alvo: "regra" | "renda" | "form" | "importacao" | "recorrente"; n: number } | null>(null);
+  const [focus, setFocus] = useState<{ target: "rule" | "income" | "form" | "import" | "recurring"; n: number } | null>(null);
 
   // Month, 12-month summary, targets and rules (targets and rules only the first time). Goes through TanStack Query for the
   // header's "Atualizado às", but the state lives here (ETag and edits).
@@ -100,8 +100,8 @@ export function BudgetPage() {
       try {
         if (r.created) {
           setViewMode(v => v && v.month === m ? { ...v, data: r.month } : v);
-          monthWriter.agendar(m, r.month);
-          if ((await monthWriter.descarregar()) !== true) return;
+          monthWriter.schedule(m, r.month);
+          if ((await monthWriter.flush()) !== true) return;
         }
         const current = recurringRef.current ?? recurring;
         const doc: RecurringDoc = { rules: current.rules, generated: { ...current.generated, [m]: r.rules } };
@@ -111,7 +111,7 @@ export function BudgetPage() {
     })();
   }, [viewMode?.month, recurring]);
   // The Planner (Tools) uses the budget summary: leaving this page makes it refetch
-  useEffect(() => () => { void monthWriter.descarregar(); void qc.invalidateQueries({ queryKey: ["planejador-orcamento"] }); }, []);
+  useEffect(() => () => { void monthWriter.flush(); void qc.invalidateQueries({ queryKey: ["planejador-orcamento"] }); }, []);
 
   if (error) return <><BudgetTabs /><ErrorPanel>{error}</ErrorPanel></>;
   if (!viewMode || !targets) return <><BudgetTabs /><PanelSkeleton tiles={4} chart rows={6} text="Carregando o orçamento…" /></>;
@@ -119,10 +119,10 @@ export function BudgetPage() {
 
   const changeData = (newItem: Month) => {
     setViewMode(v => v && { ...v, data: newItem });
-    monthWriter.agendar(viewMode.month, newItem);
+    monthWriter.schedule(viewMode.month, newItem);
   };
   const goToMonth = async (k: string) => {
-    await monthWriter.descarregar();
+    await monthWriter.flush();
     setEditing(null);
     setFilter(f => ({ ...f, from: "", to: "" }));
     setShowAll(false);
@@ -139,7 +139,7 @@ export function BudgetPage() {
     setRuleDraft({ id: null, apply: true, ...d });
     setRulesOpen(true);
     setRulesError(null);
-    setFocus({ alvo: "regra", n: Date.now() });
+    setFocus({ target: "rule", n: Date.now() });
   };
   const saveRules = async (list: Rule[]) => {
     setRulesError(null);
@@ -167,7 +167,7 @@ export function BudgetPage() {
     });
     setRecurringOpen(true);
     setRecurringError(null);
-    setFocus({ alvo: "recorrente", n: Date.now() });
+    setFocus({ target: "recurring", n: Date.now() });
   };
   // New rule: renames the items of the import under review and, if asked, the month's saved entries
   const applySavedRule = (rule: Rule, inMonth: boolean) => {
@@ -228,7 +228,7 @@ export function BudgetPage() {
       <h2>Meta × realizado</h2>
       <div className="hint">{ref.income ? "Cada ponta da estrela é uma área. A linha tracejada é a meta (100%); a área azul é o realizado. Pontas vermelhas passaram da meta." : "As metas são uma porcentagem da renda. Informe a sua renda para ver os valores em reais e o gráfico."}</div>
       <ReferenceNotice reference={ref} month={viewMode.month} onSave={v => void saveTargets({ referenceIncome: v })}
-        onEdit={() => { setTargetsOpen(true); setFocus({ alvo: "renda", n: Date.now() }); }} />
+        onEdit={() => { setTargetsOpen(true); setFocus({ target: "income", n: Date.now() }); }} />
       <div className={"b-meta" + (ref.income ? "" : " solo")}>
         {ref.income > 0 && <div>
           <div className="legend"><span><i className="dash" />Meta</span><span><i style={{ background: "var(--s1)" }} />Realizado</span></div>
@@ -241,7 +241,7 @@ export function BudgetPage() {
       </div>
     </div>
 
-    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} focus={focus?.alvo === "importacao" ? focus.n : 0}
+    {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} focus={focus?.target === "import" ? focus.n : 0}
       onRule={openRule}
       onDone={async (res) => {
         setImportData(null);
@@ -259,15 +259,15 @@ export function BudgetPage() {
         <div className="hint" style={{ margin: 0 }}>Entradas e saídas do mês. Troque a área direto na tabela; clique em Data ou Valor para ordenar.</div>
         <ImportButton importState={importData} onFile={async f => {
           setDidImport(null);
-          const r = await StatementImport.ler(f, setImportData);
-          if (r) setFocus({ alvo: "importacao", n: Date.now() });
+          const r = await readStatement(f, setImportData);
+          if (r) setFocus({ target: "import", n: Date.now() });
         }} />
       </div>
       <LastImportLine />
       <ImportStatus importState={importData} didImport={didImport} />
       <Entries data={payload} month={viewMode.month} filter={filter} setFilter={setFilter} showAll={showAll} setShowAll={setShowAll}
         editing={editing} setEditing={setEditing} formType={formType} setFormType={setFormType}
-        formFocus={focus?.alvo === "form" ? focus.n : 0} requestFormFocus={() => setFocus({ alvo: "form", n: Date.now() })}
+        formFocus={focus?.target === "form" ? focus.n : 0} requestFormFocus={() => setFocus({ target: "form", n: Date.now() })}
         onChange={changeData} onRule={openRule} onRecurring={repeatMonthly} />
     </Accordion></div>
 
@@ -305,12 +305,12 @@ export function BudgetPage() {
 
     {recurring && <RecurringEntries rules={recurring.rules} open={recurringOpen} setOpen={setRecurringOpen}
       draft={recurringDraft} setDraft={setRecurringDraft} error={recurringError}
-      focus={focus?.alvo === "recorrente" ? focus.n : 0} onSave={saveRecurring} />}
+      focus={focus?.target === "recurring" ? focus.n : 0} onSave={saveRecurring} />}
 
-    <AreaGoals targets={targets} open={targetsOpen} setOpen={setTargetsOpen} focus={focus?.alvo === "renda" ? focus.n : 0} onSave={saveTargets} />
+    <AreaGoals targets={targets} open={targetsOpen} setOpen={setTargetsOpen} focus={focus?.target === "income" ? focus.n : 0} onSave={saveTargets} />
     {rules && <Rules rules={rules} month={viewMode.month} open={rulesOpen} setOpen={setRulesOpen}
       draft={ruleDraft} setDraft={setRuleDraft} error={rulesError} setError={setRulesError}
-      focus={focus?.alvo === "regra" ? focus.n : 0}
+      focus={focus?.target === "rule" ? focus.n : 0}
       onSave={saveRules} onUse={applySavedRule} />}
   </>;
 }

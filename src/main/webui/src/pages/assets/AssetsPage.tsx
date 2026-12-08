@@ -167,21 +167,21 @@ function comparisonChartConfig(ok: Row[], hidden: Set<string>): ChartConfigurati
   };
 }
 
-type Column = { k: string; l: string; f: (it: Row) => React.ReactNode; s?: (it: Row) => number | string | null | undefined };
+type Column = { key: string; label: string; render: (it: Row) => React.ReactNode; sortValue?: (it: Row) => number | string | null | undefined };
 const COLS: Column[] = [
-  { k: "ticker", l: "Ticker", f: it => <span className="tk"><span className="dot" style={{ background: color(it.idx) }} />{it.ticker}</span>, s: it => it.ticker },
-  { k: "type", l: "Tipo", f: it => <span className="muted">{it.type}{it.industry ? " · " + it.industry : ""}</span>, s: it => it.type + (it.industry || "") },
-  { k: "price", l: "Preço", f: it => moneyC(it.price, it.currency) },
-  { k: "changePct", l: "Dia", f: it => <span className={signCls(it.changePct)}>{arrow(it.changePct)} {pct(it.changePct)}</span> },
-  { k: "ret", l: "Período", f: it => <span className={signCls(it.ret ?? 0)}>{pct(it.ret)}</span> },
-  { k: "dy12m", l: "DY 12m", f: it => it.dy12m ? brl(it.dy12m * 100) + "%" : "—" },
-  { k: "roe", l: "ROE", f: it => nz(it.fund?.roe) != null ? brl(it.fund!.roe! * 100, 1) + "%" : "—", s: it => nz(it.fund?.roe) },
-  { k: "div12m", l: "Proventos 12m", f: it => it.div12m ? moneyC(it.div12m, it.currency) : "—" },
-  { k: "pe", l: "P/L", f: it => it.type === "FII" || !it.pe ? "—" : brl(it.pe) },
-  { k: "pvp", l: "P/VP", f: it => it.pvp ? brl(it.pvp) : "—" },
-  { k: "pos52", l: "Mín–Máx 52s", f: it => `${brl(it.low52)} – ${brl(it.high52)}`, s: it => it.high52 > it.low52 ? (it.price - it.low52) / (it.high52 - it.low52) : null },
-  { k: "marketCap", l: "Valor de mercado", f: it => big(it.marketCap) },
-  { k: "volume", l: "Volume", f: it => big(it.volume) },
+  { key: "ticker", label: "Ticker", render: it => <span className="tk"><span className="dot" style={{ background: color(it.idx) }} />{it.ticker}</span>, sortValue: it => it.ticker },
+  { key: "type", label: "Tipo", render: it => <span className="muted">{it.type}{it.industry ? " · " + it.industry : ""}</span>, sortValue: it => it.type + (it.industry || "") },
+  { key: "price", label: "Preço", render: it => moneyC(it.price, it.currency) },
+  { key: "changePct", label: "Dia", render: it => <span className={signCls(it.changePct)}>{arrow(it.changePct)} {pct(it.changePct)}</span> },
+  { key: "ret", label: "Período", render: it => <span className={signCls(it.ret ?? 0)}>{pct(it.ret)}</span> },
+  { key: "dy12m", label: "DY 12m", render: it => it.dy12m ? brl(it.dy12m * 100) + "%" : "—" },
+  { key: "roe", label: "ROE", render: it => nz(it.fund?.roe) != null ? brl(it.fund!.roe! * 100, 1) + "%" : "—", sortValue: it => nz(it.fund?.roe) },
+  { key: "div12m", label: "Proventos 12m", render: it => it.div12m ? moneyC(it.div12m, it.currency) : "—" },
+  { key: "pe", label: "P/L", render: it => it.type === "FII" || !it.pe ? "—" : brl(it.pe) },
+  { key: "pvp", label: "P/VP", render: it => it.pvp ? brl(it.pvp) : "—" },
+  { key: "pos52", label: "Mín–Máx 52s", render: it => `${brl(it.low52)} – ${brl(it.high52)}`, sortValue: it => it.high52 > it.low52 ? (it.price - it.low52) / (it.high52 - it.low52) : null },
+  { key: "marketCap", label: "Valor de mercado", render: it => big(it.marketCap) },
+  { key: "volume", label: "Volume", render: it => big(it.volume) },
 ];
 
 // Sortable table (click a header; again to reverse). Text starts A to Z; numbers start with the largest.
@@ -189,8 +189,8 @@ function AssetSummaryTable({ ok }: { ok: Row[] }) {
   const [sortKey, setSortKey] = useState<string | null>(null), [sortAsc, setSortAsc] = useState(false);
   const rows = [...ok];
   if (sortKey) {
-    const col = COLS.find(c => c.k === sortKey)!;
-    const val = (it: Row) => col.s ? col.s(it) : (sortKey === "pe" && it.type === "FII" ? null : (it as unknown as Record<string, number | null>)[sortKey]);
+    const col = COLS.find(c => c.key === sortKey)!;
+    const val = (it: Row) => col.sortValue ? col.sortValue(it) : (sortKey === "pe" && it.type === "FII" ? null : (it as unknown as Record<string, number | null>)[sortKey]);
     rows.sort((a, b) => {
       const x = val(a), y = val(b);
       if (x == null) return 1; if (y == null) return -1;
@@ -204,10 +204,10 @@ function AssetSummaryTable({ ok }: { ok: Row[] }) {
   return (
     <div className="table-wrap"><table>
       <thead><tr>{COLS.map(c => (
-        <th key={c.k} className={c.k === sortKey ? "sorted" + (sortAsc ? " asc" : "") : undefined} tabIndex={0} aria-sort={c.k === sortKey ? (sortAsc ? "ascending" : "descending") : undefined}
-          onClick={() => sortBy(c.k)} onKeyDown={pressable(() => sortBy(c.k))}>{c.l}</th>
+        <th key={c.key} className={c.key === sortKey ? "sorted" + (sortAsc ? " asc" : "") : undefined} tabIndex={0} aria-sort={c.key === sortKey ? (sortAsc ? "ascending" : "descending") : undefined}
+          onClick={() => sortBy(c.key)} onKeyDown={pressable(() => sortBy(c.key))}>{c.label}</th>
       ))}</tr></thead>
-      <tbody>{rows.map(it => <tr key={it.symbol}>{COLS.map(c => <td key={c.k}>{c.f(it)}</td>)}</tr>)}</tbody>
+      <tbody>{rows.map(it => <tr key={it.symbol}>{COLS.map(c => <td key={c.key}>{c.render(it)}</td>)}</tr>)}</tbody>
     </table></div>
   );
 }

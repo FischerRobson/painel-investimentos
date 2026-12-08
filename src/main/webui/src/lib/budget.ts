@@ -197,7 +197,7 @@ const conditionalHeaders = (etag: string | null): Record<string, string> =>
   etag ? { "If-Match": `"${etag}"` } : { "If-None-Match": "*" };
 
 export const sideEffects = {
-  conflito: (who: string) => {
+  onConflict: (who: string) => {
     alert(`${who} em outro dispositivo. A página vai recarregar com a versão mais recente.`);
     location.reload();
   },
@@ -251,7 +251,7 @@ async function put(url: string, body: unknown, etag: string | null, newEtag: (e:
     const r = await apiFetch(url, { method: "PUT", headers: { "Content-Type": "application/json", ...conditionalHeaders(etag) }, body: JSON.stringify(body) });
     if (r.status === 412) {
       saveStore.set({ status: "error", msg: "conflito" });
-      sideEffects.conflito(who);
+      sideEffects.onConflict(who);
       return false;
     }
     if (!r.ok) throw new Error(await errorText(r));
@@ -271,14 +271,14 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let pending: { month: string; body: string } | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 export const monthWriter = {
-  agendar(month: string, d: Month): void {
+  schedule(month: string, d: Month): void {
     clearTimeout(timer);
     saveStore.set({ status: "pending" });
     pending = { month, body: JSON.stringify(d) };
-    timer = setTimeout(() => void monthWriter.descarregar(), 400);
+    timer = setTimeout(() => void monthWriter.flush(), 400);
   },
   // Saves anything pending right away (before switching months or importing)
-  descarregar(): Promise<unknown> {
+  flush(): Promise<unknown> {
     clearTimeout(timer);
     if (!pending) return queue;
     const { month, body } = pending;
@@ -287,4 +287,4 @@ export const monthWriter = {
     return queue;
   },
 };
-registerFlush(() => void monthWriter.descarregar());
+registerFlush(() => void monthWriter.flush());

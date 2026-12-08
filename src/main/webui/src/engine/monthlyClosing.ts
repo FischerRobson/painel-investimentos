@@ -76,7 +76,7 @@ export function netWorthBridge({ snapshots, month, trades, dividends, fixedIncom
 export type PositionsOfDay = { date: string; positions: { key: string; asset: string; pnl: number | null }[] };
 export type Contribution = { key: string; asset: string; pnl: number };
 // Sum of each asset's daily PnL (price change only)
-export function contributions(days: PositionsOfDay[]): { altas: Contribution[]; baixas: Contribution[] } {
+export function contributions(days: PositionsOfDay[]): { gains: Contribution[]; losses: Contribution[] } {
   const lookup = new Map<string, Contribution>();
   for (const d of days) {
     for (const l of d.positions) {
@@ -88,8 +88,8 @@ export function contributions(days: PositionsOfDay[]): { altas: Contribution[]; 
   }
   const allItems = [...lookup.values()];
   return {
-    altas: allItems.filter(c => c.pnl >= 0.005).sort((a, b) => b.pnl - a.pnl).slice(0, 5),
-    baixas: allItems.filter(c => c.pnl <= -0.005).sort((a, b) => a.pnl - b.pnl).slice(0, 5),
+    gains: allItems.filter(c => c.pnl >= 0.005).sort((a, b) => b.pnl - a.pnl).slice(0, 5),
+    losses: allItems.filter(c => c.pnl <= -0.005).sort((a, b) => a.pnl - b.pnl).slice(0, 5),
   };
 }
 

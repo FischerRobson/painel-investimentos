@@ -87,5 +87,5 @@ export function investmentsFromLegacyBonds(doc: PortfolioDoc): Trade[] {
 
 export function useTrades() {
   const c = usePortfolio();
-  return { ...c, operacoes: c.doc?.operacoes ?? [], proventos: c.doc?.proventos ?? [] };
+  return { ...c, trades: c.doc?.operacoes ?? [], dividends: c.doc?.proventos ?? [] };
 }

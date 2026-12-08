@@ -57,8 +57,8 @@ describe("contribuicoes", () => {
   it("soma o PnL dos dias e separa altas e baixas", () => {
     const day = (date: string, a: number | null, b: number) => ({ date, positions: [{ key: "a", asset: "A", pnl: a }, { key: "b", asset: "B", pnl: b }] });
     const r = contributions([day("1", 100, -30), day("2", null, -50), day("3", 20, 10)]);
-    expect(r.altas).toEqual([{ key: "a", asset: "A", pnl: 120 }]);
-    expect(r.baixas).toEqual([{ key: "b", asset: "B", pnl: -70 }]);
+    expect(r.gains).toEqual([{ key: "a", asset: "A", pnl: 120 }]);
+    expect(r.losses).toEqual([{ key: "b", asset: "B", pnl: -70 }]);
   });
 });
 

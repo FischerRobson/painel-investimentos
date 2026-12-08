@@ -30,7 +30,7 @@ type ItemWithDividends = AssetItem & { dividends?: { date: number; amount: numbe
 
 export function TradesPage() {
   usePageTitle("Operações");
-  const { doc, error, operacoes: trades, proventos: dividends } = useTrades();
+  const { doc, error, trades, dividends } = useTrades();
   // Coming from the Portfolio (?classe=rf&mov=saida&ativo=...) the form opens on the right case
   const [params, setParams] = useSearchParams();
   const fromLink = (): Initial | null => {

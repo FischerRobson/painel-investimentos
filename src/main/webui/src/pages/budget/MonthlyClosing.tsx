@@ -266,7 +266,7 @@ function NetWorthBridgePanel({ bridge: p, cdi }: { bridge: Bridge; cdi: number |
   </>;
 }
 
-function Contributions({ contributions: c, withData, total }: { contributions: { altas: Contribution[]; baixas: Contribution[] }; withData: number; total: number }) {
+function Contributions({ contributions: c, withData, total }: { contributions: { gains: Contribution[]; losses: Contribution[] }; withData: number; total: number }) {
   const list = (title: string, items: Contribution[], empty: string) => (
     <div>
       <h3>{title}</h3>
@@ -276,7 +276,7 @@ function Contributions({ contributions: c, withData, total }: { contributions: {
     </div>
   );
   return <>
-    <div className="f-duas">{list("Maiores ganhos", c.altas, "Nenhum ativo subiu.")}{list("Maiores perdas", c.baixas, "Nenhum ativo caiu.")}</div>
+    <div className="f-duas">{list("Maiores ganhos", c.gains, "Nenhum ativo subiu.")}{list("Maiores perdas", c.losses, "Nenhum ativo caiu.")}</div>
     <div className="status">Soma da variação diária de preço de cada ativo (compras, vendas e proventos não entram){withData < total ? `. Há posições de ${withData} dos ${total} dias do período, então a soma é parcial` : ""}.</div>
   </>;
 }
