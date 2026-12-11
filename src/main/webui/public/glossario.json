@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-11-18",
+  "atualizadoEm": "2026-12-09",
   "aviso": "Conteúdo educativo, não é recomendação de investimento. Regras de imposto mudam: confira na Receita Federal antes de declarar.",
   "categorias": [
     {
@@ -237,7 +237,10 @@
         "fgc",
         "ir-regressivo",
         "lci-lca",
-        "liquidez"
+        "liquidez",
+        "lc",
+        "rdb",
+        "indice-de-basileia"
       ]
     },
     {
@@ -253,6 +256,57 @@
         "fgc",
         "ir-regressivo",
         "cri-cra"
+      ]
+    },
+    {
+      "id": "lc",
+      "nome": "LC",
+      "sigla": "Letra de Câmbio",
+      "categoria": "rf",
+      "resumo": "Título de renda fixa emitido por financeiras (sociedades de crédito, financiamento e investimento), que usam o dinheiro para emprestar a clientes, por exemplo no crédito ao consumidor e no financiamento de veículos. Funciona como um CDB: você empresta e recebe juros prefixados, pós-fixados ou IPCA+.",
+      "exemplo": "Uma LC a 120% do CDI por 2 anos paga 15% de imposto sobre o rendimento, como um CDB do mesmo prazo.",
+      "importa": "É coberta pelo FGC, no mesmo limite de R$ 250 mil por CPF e por instituição. Costuma pagar mais que o CDB dos grandes bancos porque as financeiras são menores e têm mais risco de crédito, e muitas só permitem o resgate no vencimento.",
+      "relacionados": [
+        "cdb",
+        "fgc",
+        "risco-de-credito",
+        "indice-de-basileia",
+        "liquidez"
+      ]
+    },
+    {
+      "id": "rdb",
+      "nome": "RDB",
+      "sigla": "Recibo de Depósito Bancário",
+      "categoria": "rf",
+      "resumo": "Título de renda fixa parecido com o CDB, emitido por bancos, financeiras e cooperativas de crédito. A diferença é que o RDB é intransferível: não pode ser vendido a outro investidor antes do vencimento.",
+      "exemplo": "Vários bancos digitais usam RDB nas \"caixinhas\" que rendem 100% do CDI com resgate a qualquer dia. Nesse caso, quem garante a liquidez é o próprio banco emissor.",
+      "importa": "Sem mercado secundário, a liquidez depende só do que o contrato prevê: se ele não permite resgate antecipado, o dinheiro fica preso até o vencimento. O emitido por banco ou financeira é coberto pelo FGC; o de cooperativa, pelo FGCoop, também até R$ 250 mil. Paga imposto de renda pela tabela regressiva.",
+      "relacionados": [
+        "cdb",
+        "fgc",
+        "liquidez",
+        "ir-regressivo",
+        "indice-de-basileia"
+      ]
+    },
+    {
+      "id": "indice-de-basileia",
+      "nome": "Índice de Basileia",
+      "categoria": "rf",
+      "outrosNomes": [
+        "Basileia",
+        "índice de capital"
+      ],
+      "resumo": "Mede quanto capital próprio um banco tem para absorver perdas, em relação aos riscos que assume (empréstimos, investimentos e outras operações). Quanto maior, mais folga o banco tem antes de entrar em dificuldade. O nome vem dos Acordos de Basileia, que definem as regras internacionais de capital dos bancos.",
+      "exemplo": "Um banco com Índice de Basileia de 15% tem R$ 15 de patrimônio de referência para cada R$ 100 de ativos ponderados pelo risco. No Brasil, o Banco Central exige no mínimo 10,5% (8% de capital mínimo mais 2,5% de adicional de conservação).",
+      "importa": "Ajuda a avaliar o emissor antes de aplicar em CDB, LC ou RDB acima do limite do FGC, ou de comprar ações de bancos. Índice baixo, ou caindo trimestre a trimestre, é sinal de alerta. O número sai nos relatórios trimestrais do banco e no IF.data, do Banco Central. Não olhe só para ele: veja também lucro, inadimplência e rating.",
+      "relacionados": [
+        "risco-de-credito",
+        "fgc",
+        "cdb",
+        "lc",
+        "rdb"
       ]
     },
     {
@@ -385,12 +439,15 @@
       "sigla": "Fundo Garantidor de Créditos",
       "categoria": "rf",
       "resumo": "Fundo mantido pelos bancos que devolve seu dinheiro se a instituição quebrar: até R$ 250 mil por CPF por instituição, com limite total de R$ 1 milhão a cada 4 anos.",
-      "exemplo": "Cobre CDB, LCI, LCA, LC e poupança. Não cobre Tesouro Direto (que é do governo), CRI, CRA, debêntures, fundos nem ações.",
+      "exemplo": "Cobre CDB, RDB, LCI, LCA, LC e poupança. Não cobre Tesouro Direto (que é do governo), CRI, CRA, debêntures, fundos nem ações.",
       "importa": "Em bancos menores, que pagam taxas maiores, fique dentro do limite por instituição. O comparador da página Ferramentas avisa quando um valor passa de R$ 250 mil.",
       "relacionados": [
         "cdb",
         "lci-lca",
-        "risco-de-credito"
+        "risco-de-credito",
+        "lc",
+        "rdb",
+        "indice-de-basileia"
       ]
     },
     {
@@ -438,7 +495,8 @@
       "relacionados": [
         "fgc",
         "debenture",
-        "cri-cra"
+        "cri-cra",
+        "indice-de-basileia"
       ]
     },
     {
