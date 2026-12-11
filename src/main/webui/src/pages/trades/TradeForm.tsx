@@ -1,7 +1,7 @@
 // A recorded trade is never edited: to fix it, reverse it in the history; the form comes back filled in (initial).
 import { useEffect, useRef, useState } from "react";
 import { brl, parseTickers } from "../../lib/format";
-import { CLASS_NAME, TYPE_NAME, processTrades, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../engine";
+import { CLASS_NAME, TYPE_NAME, lotTicker, processTrades, type AssetClass, type Trade, type BcbRates, type TradeType, type FixedIncomeHolding } from "../../engine";
 import { InvestmentForm, RedemptionForm, fromInvestment, type FixedIncomeFields } from "./FixedIncomeForms";
 import { Input, Select } from "../../components/Fields";
 import { Segmented } from "../../components/ui/Segmented";
@@ -96,7 +96,7 @@ function AssetTradeForm({ group, movement, initial, trades, pending: pendingItem
   const asset = crypto || pickExisting ? f.ativo : parseTickers(f.ativo)[0] ?? "";
   const pending = noHistory.some(x => x.t === asset);
   const isEvent = f.tipo === "desdobramento" || f.tipo === "grupamento";
-  const available = pickExisting && asset ? processTrades(trades.filter(o => o.ativo === asset), f.data).positions[asset]?.qty ?? 0 : 0;
+  const available = pickExisting && asset ? processTrades(trades.filter(o => lotTicker(o.ativo) === lotTicker(asset)), f.data).positions[lotTicker(asset)]?.qty ?? 0 : 0;
   const today = priceOf(f.classe, asset);
 
   const changeAsset = (text: string) => {

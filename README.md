@@ -131,6 +131,9 @@ não passa). Na Carteira, a quantidade de um ativo e o "Resgatar" de um título 
   **valor** em reais que saiu ou entrou na conta (`valor`) e o **valor presente** da posição no dia, logo antes da
   operação (`valorPresente`; na renda fixa, o título líquido na curva, que pode ser trocado pelo do extrato). O servidor
   grava quando recebeu cada uma (`registrado`).
+- **Fracionário conta como o lote padrão**: operações em `EGIE3F` (ações, FIIs, ETFs e BDRs) entram na posição de
+  `EGIE3`, com uma quantidade e um preço médio só, como na corretora e na Receita. As operações continuam gravadas com
+  o ticker digitado.
 - **Operação lançada não se edita nem se apaga**: um erro se desfaz com um **estorno** (`tipo: "estorno"`, `estorna`:
   id da original, com motivo opcional). As duas ficam no histórico; a estornada aparece riscada e sai de todas as contas.
   Na página Operações, estornar uma compra ou venda devolve os dados no formulário para lançar a versão corrigida.

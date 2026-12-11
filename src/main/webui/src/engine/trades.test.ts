@@ -1,7 +1,7 @@
 // Trades, average price and income tax: cases checked by hand.
 import { describe, expect, test } from "vitest";
 import {
-  computeForeignTax, computeIncomeTax, taxAssets, isTradingDay, processTrades, portfolioQuantities, yearIncomeOf, profitability,
+  computeForeignTax, computeIncomeTax, taxAssets, isTradingDay, processTrades, portfolioQuantities, governed, yearIncomeOf, profitability,
   suggestDividends, lastBusinessDay, type Trade,
 } from "./trades";
 
@@ -207,6 +207,16 @@ describe("proventos sugeridos, rentabilidade e datas", () => {
       op("2026-01-02", "compra", "ITSA4", 100, 10), op("2026-01-03", "venda", "ITSA4", 40, 10),
       op("2026-01-02", "compra", "ETH", 0.5, 10_000, { classe: "cripto" }),
     ])).toEqual({ acoesFiis: { ITSA4: 60 }, cripto: { ETH: 0.5 } });
+  });
+
+  test("fracionário entra no lote padrão: quantidade, preço médio e ativos governados", () => {
+    const ops = [
+      op("2026-01-02", "compra", "EGIE3", 50, 30), op("2026-01-03", "compra", "EGIE3F", 10, 24),
+      op("2026-01-04", "venda", "EGIE3F", 5, 26),
+    ];
+    expect(portfolioQuantities(ops)).toEqual({ acoesFiis: { EGIE3: 55 }, cripto: {} });
+    expect(processTrades(ops).positions.EGIE3.averagePrice).toBeCloseTo(29, 6);
+    expect([...governed(ops).equities].sort()).toEqual(["EGIE3", "EGIE3F"]);
   });
 });
 

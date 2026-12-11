@@ -1,7 +1,7 @@
 import {
   analyzeStock, analyzeFii, evaluateCashFlows, TARGET_CLASSES, costToSell, computeAllocation, chooseAssets, fgc, assetCashFlows, DEFAULT_RESERVE_MONTHS,
   DEFAULT_BAND, DEFAULT_TARGETS, concentrationScore, overallScore, linearScore, targetsScore, contributionPlan, grahamPrice, processTrades, reserve, assetSignals, fixedIncomeSignals,
-  suggestSwaps, fiiType, maturities,
+  suggestSwaps, fiiType, maturities, lotTicker,
   type Evaluation, type Candidate, type AssetClass, type TargetClass, type Purchase, type Fundamentals, type ClassRow, type Trade, type ContributionPart,
   type Dividend, type Signal, type SubScore, type BcbRates, type Swap, type Sellable,
 } from "../engine";
@@ -65,7 +65,7 @@ export function computeHealth({ composition, items, rates, today, fixedCost, pre
     const crypto = r.kind === "cr", fii = r.type === "FII", ext = r.type === "Exterior";
     const kind: AssetRow["kind"] = crypto ? "cripto" : fii ? "fii" : ext ? "exterior" : "acao";
     const a = crypto ? null : analyze(r.t), it = items[r.t], position = positions[r.t];
-    const hasOps = trades.some(o => o.ativo === r.t);
+    const hasOps = trades.some(o => lotTicker(o.ativo) === r.t);
     const assetClass = classOf(r.t, crypto ? "cripto" : fii ? "fii" : ext ? "exterior" : "acao");
     // without trades the cost is unknown; with trades, the tax of selling today (no exemption) comes off the value to compare with the net CDI
     const sale = hasOps && position ? costToSell(assetClass, position.cost, r.value, Infinity) : null;

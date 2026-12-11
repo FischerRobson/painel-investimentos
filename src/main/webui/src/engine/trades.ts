@@ -48,10 +48,15 @@ export const EQUITY_TYPES: TradeType[] = ["compra", "venda", "desdobramento", "g
 export type EquityTrade = Trade & { classe: AssetClass };
 export const isEquity = (o: Trade): o is EquityTrade => o.classe !== "rf" && o.classe !== "moeda";
 
+const ODD_LOT = /^([A-Z]{4}\d{1,2})F$/;
+const ODD_LOT_CLASSES: TradeClass[] = ["acao", "fii", "etf", "bdr"];
+export const lotTicker = (asset: string): string => asset.match(ODD_LOT)?.[1] ?? asset;
+const inLot = (o: Trade): Trade => ODD_LOT_CLASSES.includes(o.classe) && ODD_LOT.test(o.ativo) ? { ...o, ativo: lotTicker(o.ativo) } : o;
+
 // Trades that count: without reversals and without the trades they reversed
 export function effectiveTrades(ops: Trade[]): Trade[] {
   const reversedList = new Set(ops.filter(o => o.tipo === "estorno").map(o => o.estorna));
-  return ops.filter(o => o.tipo !== "estorno" && !reversedList.has(o.id));
+  return ops.filter(o => o.tipo !== "estorno" && !reversedList.has(o.id)).map(inLot);
 }
 export const reversedList = (ops: Trade[]): Set<string> => new Set(ops.filter(o => o.tipo === "estorno" && o.estorna).map(o => o.estorna!));
 
@@ -276,7 +281,7 @@ export function suggestDividends(ops: Trade[], history: Record<string, { date: s
   for (const [asset, payments] of Object.entries(history)) {
     for (const pg of payments) {
       const eve = addDaysTo(pg.date, -1);
-      const p = processTrades(ops.filter(o => o.ativo === asset), eve).positions[asset];
+      const p = processTrades(ops.filter(o => lotTicker(o.ativo) === asset), eve).positions[asset];
       if (!p?.qty) continue;
       if (ja.some(x => x.ativo === asset && Math.abs(daysBetweenDates(x.data, pg.date)) <= 40 && Math.abs(x.valor - p.qty * pg.amount) < 0.02 * p.qty * pg.amount + 0.01)) continue;
       out.push({ id: `sug-${asset}-${pg.date}`, data: pg.date, ativo: asset, tipo: p.assetClass === "fii" ? "rendimento" : "dividendo", valor: +(p.qty * pg.amount).toFixed(2) });
@@ -356,7 +361,11 @@ export function lastBusinessDay(month: string): string {
 // the one computed here; assets with no trade at all (from before trades were recorded) stay as they are.
 export function governed(ops: Trade[]): { equities: Set<string>; fixedIncome: Set<string>; currencies: Set<string> } {
   const g = { equities: new Set<string>(), fixedIncome: new Set<string>(), currencies: new Set<string>() };
-  for (const o of ops) (o.classe === "rf" ? g.fixedIncome : o.classe === "moeda" ? g.currencies : g.equities).add(o.ativo);
+  for (const o of ops) {
+    if (o.classe === "rf") g.fixedIncome.add(o.ativo);
+    else if (o.classe === "moeda") g.currencies.add(o.ativo);
+    else g.equities.add(o.ativo).add(inLot(o).ativo);
+  }
   return g;
 }
 
@@ -400,7 +409,8 @@ export function presentValueBefore(ops: Trade[], o: Trade): number {
   let qty: number;
   if (o.classe === "moeda") qty = portfolioCurrencies(ops, o.data)[o.ativo] ?? 0;
   else {
-    const p = processTrades(ops.filter(x => x.ativo === o.ativo), o.data).positions[o.ativo];
+    const asset = inLot(o).ativo;
+    const p = processTrades(ops.filter(x => inLot(x).ativo === asset), o.data).positions[asset];
     qty = p?.qty ?? 0;
   }
   return round(qty * price, 2);

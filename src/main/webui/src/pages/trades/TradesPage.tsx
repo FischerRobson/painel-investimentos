@@ -10,7 +10,7 @@ import { useExchangeRates } from "../../lib/exchangeRates";
 import { isoBR, useFixedIncome } from "../../lib/marketData";
 import { money, pct, signCls } from "../../lib/format";
 import { assetNamer, tradesStore, useTrades } from "../../lib/trades";
-import { TYPE_NAME, isEquity, processTrades, type AssetClass, type Trade, type FixedIncomeHolding } from "../../engine";
+import { TYPE_NAME, isEquity, lotTicker, processTrades, type AssetClass, type Trade, type FixedIncomeHolding } from "../../engine";
 import type { AssetItem } from "../../lib/composition";
 import { PortfolioError } from "../../components/PortfolioError";
 import { TradeForm, initialOf, type Group, type Initial, type Movement } from "./TradeForm";
@@ -63,10 +63,10 @@ export function TradesPage() {
     return it?.price != null && r != null ? it.price * r : null;
   };
   const { positions, realized: realizedItems, alerts } = processTrades(trades);
-  const withOps = new Set(trades.map(o => o.ativo));
+  const withOps = new Set(trades.map(o => lotTicker(o.ativo)));
   const pendingItems = [...stocks.map(p => ({ ...p, crypto: false })), ...crypto.map(p => ({ ...p, crypto: true }))].filter(p => p.q > 0 && !withOps.has(p.t));
   const classOf = (asset: string): AssetClass | undefined => {
-    const ult = [...trades].reverse().find(o => o.ativo === asset && isEquity(o));
+    const ult = [...trades].reverse().find(o => lotTicker(o.ativo) === asset && isEquity(o));
     if (ult) return ult.classe as AssetClass;
     const t = items[asset]?.type;
     return t === "FII" ? "fii" : t === "Exterior" ? "exterior" : undefined;

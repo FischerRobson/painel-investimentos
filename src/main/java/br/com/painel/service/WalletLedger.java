@@ -2,6 +2,7 @@ package br.com.painel.service;
 
 import br.com.painel.model.FixedIncome;
 import br.com.painel.model.Operation;
+import br.com.painel.util.Tickers;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,6 +20,7 @@ import java.util.stream.Collectors;
 public final class WalletLedger {
 
     static final Set<String> STOCK_CLASSES = Set.of("acao", "fii", "etf", "bdr", "exterior");
+    private static final Set<String> ODD_LOT_CLASSES = Set.of("acao", "fii", "etf", "bdr");
     private static final double EPS = 1e-9;
 
     // governed: assets with at least one operation (even if reversed): their entries in the wallet come from here
@@ -44,6 +46,7 @@ public final class WalletLedger {
                 governedCurrencies.add(o.ticker());
             } else {
                 governedTickers.add(o.ticker());
+                governedTickers.add(asset(o));
             }
         }
         List<Operation> eff = effective(ops);
@@ -57,13 +60,13 @@ public final class WalletLedger {
         Map<String, List<Operation>> byDay = new TreeMap<>();
         for (Operation o : eff) {
             if (STOCK_CLASSES.contains(o.assetClass()) || "cripto".equals(o.assetClass())) {
-                byDay.computeIfAbsent(o.date() + "|" + o.ticker(), k -> new ArrayList<>()).add(o);
+                byDay.computeIfAbsent(o.date() + "|" + asset(o), k -> new ArrayList<>()).add(o);
             }
         }
         Map<String, Double> qty = new LinkedHashMap<>();
         Map<String, String> assetClass = new LinkedHashMap<>();
         for (List<Operation> day : byDay.values()) {
-            String ticker = day.getFirst().ticker();
+            String ticker = asset(day.getFirst());
             assetClass.put(ticker, day.getLast().assetClass());
             double q = qty.getOrDefault(ticker, 0.0);
             for (Operation o : day) {
@@ -85,6 +88,10 @@ public final class WalletLedger {
                 ("cripto".equals(assetClass.get(t)) ? crypto : stocks).put(t, round(q, 8));
             }
         });
+    }
+
+    private static String asset(Operation o) {
+        return ODD_LOT_CLASSES.contains(o.assetClass()) ? Tickers.lot(o.ticker()) : o.ticker();
     }
 
     // aplicacao opens a bond with its principal (qtd); resgate takes principal out; at zero the bond leaves the wallet
