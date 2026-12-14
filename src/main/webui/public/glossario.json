@@ -2736,6 +2736,486 @@
         "rentabilidade",
         "amortizacao"
       ]
+    },
+    {
+      "id": "fundo-de-investimento",
+      "nome": "Fundo de investimento",
+      "outrosNomes": [
+        "Fundo multimercado",
+        "Fundo de ações",
+        "Fundo de renda fixa",
+        "Fundo cambial"
+      ],
+      "categoria": "carteira",
+      "resumo": "Um condomínio em que vários investidores juntam dinheiro e entregam a gestão a um gestor profissional, que decide onde aplicar. Cada investidor tem cotas do fundo.",
+      "exemplo": "Um fundo multimercado que cobra 2% ao ano de administração e 20% de performance sobre o que passar do CDI precisa render bem acima do CDI só para empatar com um título que pague 100% do CDI.",
+      "importa": "Na visão da AUVP, a maioria dos fundos multimercado, de ações, de renda fixa e cambiais não compensa: cerca de dois terços dos fundos de ações perdem do Ibovespa e cerca de 60% dos de renda fixa perdem do CDI, e ainda há taxas altas e come-cotas. FII, Fiagro, FI-Infra e ETF são fundos também, mas ficam fora dessa crítica: negociados em bolsa, com regras e custos diferentes.",
+      "relacionados": [
+        "taxa-de-administracao",
+        "taxa-de-performance",
+        "come-cotas",
+        "gestao-ativa",
+        "benchmark",
+        "etf"
+      ]
+    },
+    {
+      "id": "taxa-de-performance",
+      "nome": "Taxa de performance",
+      "categoria": "carteira",
+      "resumo": "Parte do ganho que o gestor de um fundo cobra quando a rentabilidade passa do benchmark combinado, como o CDI ou o Ibovespa. Em período abaixo do benchmark, ela não é cobrada.",
+      "exemplo": "Um fundo com benchmark de 100% do CDI que rendeu 15% num ano em que o CDI deu 11% cobra 20% sobre os 4 pontos de diferença: 0,8 ponto sai da sua rentabilidade.",
+      "importa": "Somada à taxa de administração, pode consumir boa parte do ganho. A combinação \"2% de administração + 20% de performance\" é considerada abusiva pela AUVP; ETFs e títulos comprados diretamente não têm essa cobrança.",
+      "relacionados": [
+        "taxa-de-administracao",
+        "fundo-de-investimento",
+        "benchmark"
+      ]
+    },
+    {
+      "id": "previdencia-privada",
+      "nome": "Previdência privada",
+      "categoria": "carteira",
+      "resumo": "Plano de acumulação para a aposentadoria vendido por seguradoras e regulado pela SUSEP. O dinheiro é aplicado num fundo de previdência e pode ser resgatado de uma vez ou como renda.",
+      "exemplo": "Um plano com taxa de administração de 3% ao ano precisa render 3 pontos a mais que o Tesouro Direto só para empatar com ele.",
+      "importa": "Sinais de plano ruim: rentabilidade abaixo da Selic, taxa de administração alta (3% a 4% ao ano), taxa de carregamento (cobrança sobre cada aporte) e taxa de saída que não some com o tempo. Pontos a favor: não tem come-cotas, a portabilidade troca de plano sem pagar IR, costuma ficar fora do inventário e, na tabela regressiva da previdência, o IR cai a 10% depois de 10 anos. Se o seu plano tem taxas abusivas, a AUVP sugere a portabilidade para um melhor.",
+      "relacionados": [
+        "pgbl-vgbl",
+        "taxa-de-administracao",
+        "come-cotas",
+        "ir-regressivo",
+        "liberdade-financeira"
+      ]
+    },
+    {
+      "id": "pgbl-vgbl",
+      "nome": "PGBL e VGBL",
+      "sigla": "Plano / Vida Gerador de Benefício Livre",
+      "categoria": "ir",
+      "resumo": "Os dois tipos de previdência privada. Mudam na forma de cobrar o imposto: o PGBL deixa abater os aportes no IR e cobra imposto sobre tudo no resgate; o VGBL não abate nada e cobra imposto só sobre o rendimento.",
+      "exemplo": "Quem tem renda tributável de R$ 100 mil no ano e faz a declaração completa pode aportar até R$ 12 mil num PGBL e reduzir a base do IR desse ano em R$ 12 mil.",
+      "importa": "O PGBL serve para quem faz a declaração completa (o abatimento vai até 12% da renda bruta tributável). Para quem faz a simplificada ou não declara, o VGBL costuma ser melhor, porque o imposto incide só sobre o ganho.",
+      "relacionados": [
+        "previdencia-privada",
+        "ir-regressivo",
+        "bens-e-direitos"
+      ]
+    },
+    {
+      "id": "titulo-de-capitalizacao",
+      "nome": "Título de capitalização",
+      "categoria": "carteira",
+      "resumo": "Produto vendido por bancos e seguradoras em que você guarda dinheiro por um prazo e concorre a sorteios. No fim, recebe de volta o que pagou, às vezes com uma correção pequena.",
+      "exemplo": "Pagar R$ 100 por mês por 5 anos num título que devolve só o valor pago, corrigido pela TR, perde para a poupança e para a inflação no mesmo período.",
+      "importa": "Não é investimento: a correção costuma ficar abaixo da inflação e o resgate antecipado tem perdas. A AUVP recomenda recusar quando o gerente oferecer.",
+      "relacionados": [
+        "poupanca",
+        "inflacao",
+        "custo-de-oportunidade"
+      ]
+    },
+    {
+      "id": "rebate",
+      "nome": "Rebate e conflito de interesses",
+      "outrosNomes": [
+        "Comissão",
+        "Commission-based",
+        "Fee-based"
+      ],
+      "categoria": "mercado",
+      "resumo": "Rebate é a comissão que a corretora ou o assessor recebe pelo produto que vende. Na renda fixa, sai do spread: o título é comprado a uma taxa e repassado a você por uma taxa menor.",
+      "exemplo": "Se a corretora oferece um CDB a 119% do CDI, provavelmente o comprou a 125% ou algo assim; a diferença é o ganho dela.",
+      "importa": "Quem ganha por comissão (commission-based) tem incentivo para indicar o produto que paga mais a ele, como fundos com taxas altas, e não o melhor para você. No modelo fee-based, o consultor cobra um percentual fixo do patrimônio e devolve as comissões, o que reduz esse conflito. Desconfie de quem diz não cobrar nada.",
+      "relacionados": [
+        "spread",
+        "assessor-consultor",
+        "contrafluxo",
+        "corretora"
+      ]
+    },
+    {
+      "id": "assessor-consultor",
+      "nome": "Assessor e consultor de investimentos",
+      "outrosNomes": [
+        "AAI",
+        "Agente autônomo",
+        "Consultor de valores mobiliários"
+      ],
+      "categoria": "mercado",
+      "resumo": "O assessor (AAI, antigo agente autônomo) trabalha ligado a uma corretora e é pago pelas comissões dos produtos que você compra. O consultor de valores mobiliários, autorizado pela CVM, é pago diretamente por você.",
+      "exemplo": "Um assessor que indica um fundo multimercado com 2% de taxa ganha parte dessa taxa todo ano; um ETF a 0,03% quase não paga nada a ele.",
+      "importa": "Antes de seguir uma recomendação, pergunte como a pessoa é remunerada. A AUVP não recomenda usar escritórios de agentes autônomos como intermediários, pela comissão embutida nos produtos.",
+      "relacionados": [
+        "rebate",
+        "cvm",
+        "corretora",
+        "fundo-de-investimento"
+      ]
+    },
+    {
+      "id": "contrafluxo",
+      "nome": "Contrafluxo",
+      "categoria": "rf",
+      "resumo": "Estratégia de fazer o contrário do que a maioria está fazendo na renda fixa: comprar o tipo de título que está fora de moda, quando ele paga mais, em vez do que todo mundo procura.",
+      "exemplo": "Com a Selic a 2%, quase todos foram para prefixados a 8%, e os pós-fixados chegaram a pagar 140% do CDI. Quando a Selic subiu para 10,50%, esses 140% viraram cerca de 14,7% ao ano.",
+      "importa": "As corretoras vendem o que está na moda: com inflação alta, todos querem IPCA+ e as taxas desses títulos caem. Pela lógica da AUVP, IPCA+ se compra quando ninguém está preocupado com a inflação, e prefixado quando a Selic está alta (no fim de 2022 e início de 2023 chegaram a pagar 15% a 17% ao ano).",
+      "relacionados": [
+        "prefixado",
+        "pos-fixado",
+        "tesouro-ipca",
+        "rebate",
+        "mercado-secundario"
+      ]
+    },
+    {
+      "id": "cvm",
+      "nome": "CVM",
+      "sigla": "Comissão de Valores Mobiliários",
+      "categoria": "mercado",
+      "resumo": "Autarquia federal que regula e fiscaliza o mercado de capitais: ofertas de ações e fundos, corretoras, gestores, consultores e empresas de capital aberto.",
+      "exemplo": "Antes de investir num \"fundo\" oferecido por uma empresa desconhecida, procure o nome ou o CNPJ dela no site da CVM.",
+      "importa": "Toda oferta pública de investimento precisa de registro ou dispensa da CVM. Se a empresa não aparece lá, a oferta é irregular. Nos Estados Unidos, o órgão equivalente é a SEC.",
+      "relacionados": [
+        "golpe-financeiro",
+        "b3",
+        "assessor-consultor",
+        "protecao-investidor-eua"
+      ]
+    },
+    {
+      "id": "central-depositaria",
+      "nome": "Central depositária (CBLC)",
+      "outrosNomes": [
+        "CBLC",
+        "Companhia Brasileira de Liquidação e Custódia"
+      ],
+      "categoria": "mercado",
+      "resumo": "A estrutura da B3 que guarda em seu nome as ações, FIIs, ETFs e títulos que você compra e registra as transferências entre compradores e vendedores. Antes de ser incorporada à B3, se chamava CBLC.",
+      "exemplo": "Se a sua corretora quebrar, as ações continuam registradas no seu CPF na central depositária, e você pede a transferência de custódia para outra corretora.",
+      "importa": "É por isso que a quebra de uma corretora não leva os seus ativos. O dinheiro parado na conta da corretora, sem estar investido, não tem essa proteção. Nos Estados Unidos não há uma central única: a custódia fica com as corretoras, protegidas pelo SIPC.",
+      "relacionados": [
+        "corretora",
+        "custodia",
+        "b3",
+        "protecao-investidor-eua"
+      ]
+    },
+    {
+      "id": "golpe-financeiro",
+      "nome": "Golpe financeiro e pirâmide",
+      "outrosNomes": [
+        "Pirâmide financeira",
+        "Esquema Ponzi",
+        "Fraude"
+      ],
+      "categoria": "carteira",
+      "resumo": "Esquema que promete retorno alto e garantido e paga os primeiros participantes com o dinheiro dos que entram depois, até desmoronar. Também há empresas legais que vendem produtos de alto risco como se fossem \"renda fixa\".",
+      "exemplo": "Um \"fundo\" que promete 16% por semana transformaria R$ 1.000 em mais que o PIB do planeta em 10 anos. Nenhum investimento real faz isso.",
+      "importa": "Roteiro de checagem da AUVP: retorno garantido muito acima da Selic é sinal vermelho; confira o CNPJ (idade e capital social), o registro na CVM e no Banco Central e quem registrou o site. A prova final: o dinheiro precisa ir de uma conta sua para outra conta no seu nome (sua conta na corretora), nunca para o CNPJ da empresa ou o CPF de alguém. E pergunte sempre se há cobertura do FGC.",
+      "relacionados": [
+        "cvm",
+        "fgc",
+        "risco-de-credito",
+        "juros-compostos"
+      ]
+    },
+    {
+      "id": "ativo-passivo",
+      "nome": "Ativo e passivo",
+      "categoria": "carteira",
+      "resumo": "Em finanças pessoais, ativo é o que coloca dinheiro no seu bolso (ações, títulos, imóvel alugado) e passivo é o que tira (carro, casa de veraneio, parcelas).",
+      "exemplo": "Um carro financiado é um passivo: gera parcela, IPVA, seguro, combustível e manutenção, e ainda perde valor todo ano.",
+      "importa": "A liberdade financeira chega quando os ativos pagam todos os passivos. A AUVP resume: comprar passivos de luxo depois que os ativos conseguem pagá-los, não antes. Existem passivos necessários, como a moradia; o problema é acumulá-los achando que são investimentos.",
+      "relacionados": [
+        "liberdade-financeira",
+        "renda-passiva",
+        "patrimonio",
+        "custo-de-oportunidade"
+      ]
+    },
+    {
+      "id": "ordem-de-compra",
+      "nome": "Ordem a mercado e ordem limitada",
+      "outrosNomes": [
+        "Ordem de compra",
+        "Ordem de venda"
+      ],
+      "categoria": "mercado",
+      "resumo": "Os dois jeitos mais comuns de comprar ou vender na bolsa. A ordem a mercado é executada na hora pelo melhor preço disponível; a ordem limitada só é executada pelo preço que você definir, ou melhor.",
+      "exemplo": "Com uma ação a R$ 10,05, uma ordem limitada de compra a R$ 10,00 fica no book esperando alguém vender por esse preço; a ordem a mercado compra na hora a R$ 10,05.",
+      "importa": "Em compras grandes ou em ativos com pouca liquidez, prefira a ordem limitada: a ordem a mercado pode \"varrer\" o book e pagar preços cada vez mais altos.",
+      "relacionados": [
+        "book-de-ofertas",
+        "corretora",
+        "pregao",
+        "liquidez",
+        "spread"
+      ]
+    },
+    {
+      "id": "book-de-ofertas",
+      "nome": "Book de ofertas",
+      "outrosNomes": [
+        "Livro de ofertas"
+      ],
+      "categoria": "mercado",
+      "resumo": "A lista, em tempo real, das ordens de compra e de venda de um ativo que ainda não foram executadas, com preço e quantidade de cada uma.",
+      "exemplo": "No home broker, o book de PETR4 mostra quem quer comprar a R$ 38,10 e quem quer vender a R$ 38,12; a diferença entre os dois é o spread.",
+      "importa": "Ajuda a ver a liquidez antes de enviar uma ordem: com poucas ofertas, um volume grande mexe no preço.",
+      "relacionados": [
+        "ordem-de-compra",
+        "spread",
+        "liquidez",
+        "pregao"
+      ]
+    },
+    {
+      "id": "buy-and-hold",
+      "nome": "Buy and hold",
+      "outrosNomes": [
+        "Comprar e segurar"
+      ],
+      "categoria": "rv",
+      "resumo": "Estratégia de comprar boas empresas e mantê-las por muitos anos, ganhando com o crescimento dos lucros e com os dividendos, sem tentar acertar o vai e vem do preço.",
+      "exemplo": "Quem tem 100 ações que pagam R$ 10 de dividendo por ação recebe R$ 1.000 e pode comprar mais ações com esse dinheiro, recebendo ainda mais dividendos no ano seguinte.",
+      "importa": "Reinvestir os proventos é o que faz os juros compostos funcionarem na bolsa. Exige aguentar quedas fortes sem vender: entre 2007 e 2008 a ação da Apple caiu cerca de 55% e, nos anos seguintes, subiu mais de 6.000%.",
+      "relacionados": [
+        "value-investing",
+        "especulacao",
+        "dividendos",
+        "juros-compostos",
+        "rebalanceamento"
+      ]
+    },
+    {
+      "id": "especulacao",
+      "nome": "Especulação",
+      "outrosNomes": [
+        "Especulador",
+        "Análise técnica",
+        "Trader"
+      ],
+      "categoria": "rv",
+      "resumo": "Comprar e vender buscando lucrar com o movimento do preço no curto prazo, sem olhar para a qualidade do negócio. É o contrário do investidor, que compra empresas por seus fundamentos.",
+      "exemplo": "Day trade e swing trade, que tentam ganhar com oscilações de horas ou dias, são especulação.",
+      "importa": "No curto prazo, a bolsa é um jogo de soma negativa por causa dos custos: cada operação paga corretagem, emolumentos e imposto. Um estudo da FGV citado pela AUVP aponta que 99% dos day traders no Brasil terminam no prejuízo.",
+      "relacionados": [
+        "day-trade",
+        "buy-and-hold",
+        "volatilidade",
+        "corretagem"
+      ]
+    },
+    {
+      "id": "niveis-de-governanca",
+      "nome": "Níveis de governança da B3",
+      "outrosNomes": [
+        "Novo Mercado",
+        "Nível 1",
+        "Nível 2"
+      ],
+      "categoria": "rv",
+      "resumo": "Segmentos da B3 em que a empresa aceita regras de transparência e de proteção ao minoritário mais rígidas que as da lei. Do mais exigente para o menos: Novo Mercado, Nível 2 e Nível 1.",
+      "exemplo": "No Novo Mercado, a empresa só tem ações ordinárias (com voto) e o tag along é de 100%; no Nível 2 pode ter preferenciais, também com tag along de 100%.",
+      "importa": "Quanto mais alto o nível, mais protegido fica o acionista minoritário. Empresas fora desses segmentos seguem só a lei, que garante tag along de 80% para as ações ON e nada obrigatório para as PN.",
+      "relacionados": [
+        "governanca-corporativa",
+        "tag-along",
+        "acionista-minoritario",
+        "free-float",
+        "on-pn-unit"
+      ]
+    },
+    {
+      "id": "reit",
+      "nome": "REIT",
+      "sigla": "Real Estate Investment Trust",
+      "outrosNomes": [
+        "Equity REIT",
+        "Mortgage REIT"
+      ],
+      "categoria": "exterior",
+      "resumo": "Empresa americana de capital aberto dedicada ao mercado imobiliário, a inspiração dos FIIs brasileiros. Precisa distribuir ao menos 90% do lucro tributável aos acionistas.",
+      "exemplo": "Os equity REITs compram e alugam imóveis, como os FIIs de tijolo; os mortgage REITs compram dívidas imobiliárias, como os FIIs de papel. Prologis (galpões logísticos) e American Tower (torres de telefonia) estão entre os maiores.",
+      "importa": "Diferenças para o FII: a maioria paga dividendos a cada trimestre, pode se endividar muito mais e costuma ser negociada com P/VP bem acima de 1, então o dividend yield é menor. Os dividendos pagos a brasileiros sofrem a retenção de 30% dos Estados Unidos.",
+      "relacionados": [
+        "fii",
+        "fii-tijolo-papel",
+        "imposto-dividendos-eua",
+        "pvp",
+        "dividend-yield"
+      ]
+    },
+    {
+      "id": "bond",
+      "nome": "Bond",
+      "outrosNomes": [
+        "Cupom",
+        "Yield",
+        "Duration"
+      ],
+      "categoria": "exterior",
+      "resumo": "Título de dívida no mercado internacional, emitido por governos, bancos ou empresas. Quem compra vira credor: recebe juros periódicos (o cupom) e o valor principal no vencimento.",
+      "exemplo": "Um bond de US$ 1.000 com cupom de 6% paga US$ 60 por ano. Se o preço dele cair no mercado secundário, o yield (retorno efetivo para quem compra agora) sobe, como na marcação a mercado daqui.",
+      "importa": "Duration mede quanto o preço do bond reage a mudanças nos juros: quanto maior, mais oscila. Para a AUVP, renda fixa americana só faz sentido para patrimônios muito altos, para quem vai morar fora ou para quem quer segurança máxima em dólar; em rentabilidade, a renda fixa brasileira paga juros reais maiores.",
+      "relacionados": [
+        "treasury",
+        "marcacao-a-mercado",
+        "juros-semestrais",
+        "debenture",
+        "mercado-secundario"
+      ]
+    },
+    {
+      "id": "treasury",
+      "nome": "Treasury",
+      "outrosNomes": [
+        "Tesouro americano",
+        "T-Bill",
+        "T-Note",
+        "T-Bond"
+      ],
+      "categoria": "exterior",
+      "resumo": "Título da dívida do governo dos Estados Unidos, o equivalente americano ao Tesouro Direto. É considerado o ativo livre de risco do mundo.",
+      "exemplo": "Se os Treasuries pagam 4,5% ao ano, nenhuma empresa ou país mais arriscado consegue tomar dinheiro emprestado em dólar pagando menos que isso.",
+      "importa": "Serve de referência para precificar todos os outros bonds. Os de prazo longo (20 ou 30 anos) oscilam bastante e podem dar ganho de marcação a mercado se os juros americanos caírem.",
+      "relacionados": [
+        "bond",
+        "tesouro-direto",
+        "marcacao-a-mercado",
+        "sp500"
+      ]
+    },
+    {
+      "id": "imposto-dividendos-eua",
+      "nome": "Imposto sobre dividendos nos EUA",
+      "outrosNomes": [
+        "Withholding tax",
+        "ETF irlandês",
+        "ETF domiciliado na Irlanda"
+      ],
+      "categoria": "exterior",
+      "resumo": "Os Estados Unidos retêm na fonte 30% dos dividendos que ações, REITs e ETFs americanos pagam a investidores brasileiros. O dinheiro já chega descontado.",
+      "exemplo": "US$ 100 de dividendos de uma ação americana viram US$ 70 na sua conta.",
+      "importa": "Para quem busca renda, pesa muito. Uma saída comum são ETFs domiciliados na Irlanda, que pagam menos imposto sobre os dividendos americanos por causa de acordos tributários e muitas vezes os reinvestem em vez de distribuir. É também por isso que muitas empresas americanas preferem a recompra de ações.",
+      "relacionados": [
+        "dividendos",
+        "recompra-de-acoes",
+        "etf",
+        "reit",
+        "imposto-heranca-eua"
+      ]
+    },
+    {
+      "id": "imposto-heranca-eua",
+      "nome": "Imposto de herança nos EUA",
+      "sigla": "Estate tax",
+      "categoria": "exterior",
+      "resumo": "Imposto que os Estados Unidos cobram sobre os ativos americanos de quem morre. Para estrangeiros não residentes, a isenção é de apenas US$ 60 mil; acima disso, a alíquota começa em 18% e chega a 40%.",
+      "exemplo": "Um brasileiro que deixa US$ 500 mil em ações americanas pode fazer os herdeiros pagarem mais de US$ 100 mil ao governo americano.",
+      "importa": "Vale planejar antes de acumular muito lá fora. Saídas citadas pela AUVP: conta conjunta para patrimônios menores e, acima de US$ 250 mil, uma estrutura patrimonial montada com consultoria. ETFs domiciliados fora dos EUA, como os irlandeses, não são ativos americanos para esse imposto.",
+      "relacionados": [
+        "imposto-dividendos-eua",
+        "protecao-investidor-eua",
+        "patrimonio"
+      ]
+    },
+    {
+      "id": "protecao-investidor-eua",
+      "nome": "Proteção ao investidor nos EUA",
+      "outrosNomes": [
+        "SEC",
+        "FINRA",
+        "SIPC",
+        "FDIC"
+      ],
+      "categoria": "exterior",
+      "resumo": "Os órgãos que protegem quem investe por uma corretora americana. A SEC é o equivalente da CVM; a FINRA é a autorregulação das corretoras; o SIPC cobre até US$ 500 mil por investidor se a corretora quebrar (até US$ 250 mil disso em dinheiro); o FDIC protege depósitos bancários até US$ 250 mil, como o FGC.",
+      "exemplo": "Antes de abrir conta numa corretora americana, procure o nome dela na lista de membros do site do SIPC.",
+      "importa": "Se a corretora não é membro do SIPC, a AUVP é direta: fuja. Lá a custódia fica com a corretora (não há uma central depositária única como a da B3), e transferir os ativos para outra corretora pode ter custo.",
+      "relacionados": [
+        "cvm",
+        "fgc",
+        "central-depositaria",
+        "corretora"
+      ]
+    },
+    {
+      "id": "recompra-de-acoes",
+      "nome": "Recompra de ações",
+      "sigla": "Buyback",
+      "categoria": "rv",
+      "resumo": "Quando a empresa usa o próprio caixa para comprar suas ações na bolsa e depois cancelá-las. Com menos ações em circulação, cada acionista passa a ter uma fatia maior do negócio.",
+      "exemplo": "Se você tem 0,5% de uma empresa e ela cancela metade das ações, sua fatia vira 1%, sem você comprar nada.",
+      "importa": "É uma forma de devolver lucro ao acionista sem gerar imposto na hora, comum nos Estados Unidos, onde os dividendos a estrangeiros pagam 30%. Recompra feita com a ação cara, porém, destrói valor.",
+      "relacionados": [
+        "dividendos",
+        "imposto-dividendos-eua",
+        "lpa",
+        "payout"
+      ]
+    },
+    {
+      "id": "adr",
+      "nome": "ADR",
+      "sigla": "American Depositary Receipt",
+      "categoria": "exterior",
+      "resumo": "Recibo negociado nas bolsas americanas que representa ações de uma empresa de fora dos Estados Unidos. É o inverso do BDR.",
+      "exemplo": "Pela conta numa corretora americana, dá para comprar o ADR de empresas chinesas, japonesas ou europeias, e de brasileiras como Petrobras e Vale.",
+      "importa": "Abre acesso a empresas do mundo todo a partir de uma única conta em dólar.",
+      "relacionados": [
+        "bdr",
+        "acao",
+        "imposto-dividendos-eua"
+      ]
+    },
+    {
+      "id": "correlacao",
+      "nome": "Correlação",
+      "categoria": "carteira",
+      "resumo": "Mede o quanto dois investimentos sobem e caem juntos. Positiva: andam juntos; negativa: um sobe quando o outro cai; neutra: um não depende do outro.",
+      "exemplo": "Ações de bancos brasileiros têm correlação positiva entre si; Ibovespa e dólar costumam ter correlação negativa; bitcoin, ouro e S&P 500 têm correlação próxima de zero.",
+      "importa": "Diversificar só funciona com ativos pouco correlacionados. Pelos estudos de Ray Dalio citados pela AUVP, uma carteira com ativos muito correlacionados perde dinheiro em cerca de 38% dos anos; com uns 15 ativos de correlação neutra, essa chance cai para 11% a 13%. Investir no exterior é o jeito mais direto de buscar isso.",
+      "relacionados": [
+        "diversificacao",
+        "risco-de-concentracao",
+        "volatilidade",
+        "reserva-de-valor"
+      ]
+    },
+    {
+      "id": "reserva-de-valor",
+      "nome": "Reserva de valor",
+      "categoria": "exterior",
+      "resumo": "Ativo capaz de preservar o poder de compra ao longo de muitos anos, fora do controle de governos e bancos. Ouro e, mais recentemente, bitcoin são os exemplos clássicos.",
+      "exemplo": "Desde 1994, o real perdeu quase 90% do poder de compra. Uma reserva de valor deveria comprar hoje o mesmo que comprava naquela época.",
+      "importa": "Não é reserva de emergência: esta precisa de liquidez para imprevistos; a reserva de valor protege uma fatia do patrimônio contra inflação, crises e confisco. Na visão da AUVP, faz mais sentido para quem já tem patrimônio relevante.",
+      "relacionados": [
+        "ouro",
+        "bitcoin",
+        "reserva-de-emergencia",
+        "inflacao",
+        "correlacao"
+      ]
+    },
+    {
+      "id": "ouro",
+      "nome": "Ouro",
+      "outrosNomes": [
+        "GOLD11",
+        "IAU",
+        "Barra de ouro"
+      ],
+      "categoria": "exterior",
+      "resumo": "Metal usado há milênios como reserva de valor. Dá para ter em barra física, comprada de distribuidoras autorizadas, ou por ETFs que compram ouro, como o GOLD11 na B3 e o IAU nos Estados Unidos.",
+      "exemplo": "O GOLD11 compra cotas do IAU americano: somando as duas taxas de administração, o custo fica em torno de 0,55% ao ano.",
+      "importa": "Não paga dividendos e, no longo prazo, rende menos que ações, mas costuma subir em crises e guerras, quando o resto cai. Na visão da AUVP, é para quem já tem patrimônio alto; muitos investidores mantêm cerca de 5% da carteira nele. Barra física exige guarda segura e discrição.",
+      "relacionados": [
+        "reserva-de-valor",
+        "etf",
+        "correlacao",
+        "bitcoin"
+      ]
     }
   ]
 }
