@@ -1,14 +1,14 @@
-// Service worker: depois da primeira visita, o app abre sem internet (o index.html, os assets do build e o glossário ficam
-// guardados). Os outros testes bloqueiam o service worker; este liga.
-import { test, expect, ir } from "./base.js";
+// Service worker: after the first visit, the app opens without internet (index.html, the build assets and the glossary
+// are stored). The other tests block the service worker; this one allows it.
+import { test, expect, go } from "./base.js";
 
 test.use({ serviceWorkers: "allow" });
 
-test("sem internet, o app abre com a cópia guardada", async ({ page, context }) => {
-  await ir(page, "/glossario");
+test("offline, the app opens from the stored copy", async ({ page, context }) => {
+  await go(page, "/glossario");
   await expect(page.getByText(/^\d+ termos para consultar/)).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.reload(); // agora a página é controlada pelo service worker
+  await page.reload(); // now the page is controlled by the service worker
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await expect(page.getByText(/^\d+ termos para consultar/)).toBeVisible();
 

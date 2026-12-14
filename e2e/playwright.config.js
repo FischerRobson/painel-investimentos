@@ -1,5 +1,5 @@
-// Testes de ponta a ponta do painel, sempre em modo demonstração (dados fictícios, nada é gravado).
-// Sobe o jar já empacotado (../target/quarkus-app) com uma pasta de dados própria, nunca a data/ real.
+// End-to-end tests of the dashboard, always in demo mode (fake data, nothing is saved).
+// Starts the already packaged jar (../target/quarkus-app) with its own data folder, never the real data/.
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 8766;
@@ -17,12 +17,12 @@ export default defineConfig({
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
-    // O service worker do app responde /api/* antes do page.route (e o Termômetro iria ao BCB de verdade)
+    // The app's service worker answers /api/* before page.route (and the Thermometer would hit the real BCB)
     serviceWorkers: "block",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "celular", use: { ...devices["Pixel 7"] } },
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
     command: `java -Djava.net.preferIPv4Stack=true -Dquarkus.http.port=${PORT} -Dquarkus.scheduler.enabled=false `
