@@ -1,0 +1,32 @@
+import { useCallback, useState } from "react";
+import { store } from "./store";
+import { portfolioStore, usePortfolio } from "./portfolio";
+
+type Change<T> = Partial<T> | ((current: T) => T);
+const apply = <T extends object>(current: T, m: Change<T>): T => typeof m === "function" ? m(current) : { ...current, ...m };
+
+export function usePreference<T extends object>(key: string, fallback: T): [T, (m: Change<T>) => void] {
+  const [amount, setAmount] = useState<T>(() => ({ ...fallback, ...store.json<Partial<T>>(key, {}) }));
+  const change = useCallback((m: Change<T>) => {
+    setAmount(current => {
+      const next = apply(current, m);
+      store.set(key, JSON.stringify(next));
+      return next;
+    });
+  }, [key]);
+  return [amount, change];
+}
+
+// null until the portfolio loads
+export function usePortfolioPreference<T extends object>(key: string, fallback: T): [T | null, (m: Change<T>) => void] {
+  const { doc } = usePortfolio();
+  const amount = doc ? { ...fallback, ...((doc.preferencias?.[key] ?? {}) as Partial<T>) } : null;
+  const change = useCallback((m: Change<T>) => {
+    portfolioStore.update(d => {
+      const current = { ...fallback, ...((d.preferencias?.[key] ?? {}) as Partial<T>) };
+      return { ...d, preferencias: { ...(d.preferencias ?? {}), [key]: apply(current, m) } };
+    });
+    // fallback is a fixed literal per tool: the key is the only real dependency
+  }, [key]);
+  return [amount, change];
+}

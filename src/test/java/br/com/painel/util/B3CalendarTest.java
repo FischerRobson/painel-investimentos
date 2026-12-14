@@ -24,21 +24,21 @@ class B3CalendarTest {
                 "2026-06-04", "2026-09-07", "2026-10-12", "2026-11-02", "2026-11-20", "2026-12-24", "2026-12-25", "2026-12-31"}) {
             assertFalse(B3Calendar.isTradingDay(LocalDate.parse(d)), d);
         }
-        // Quarta-feira de Cinzas tem pregão (começa às 13h)
+        // Ash Wednesday has trading (it starts at 1 p.m.)
         assertTrue(B3Calendar.isTradingDay(LocalDate.parse("2026-02-18")));
         assertTrue(B3Calendar.isTradingDay(LocalDate.parse("2026-11-23")));
     }
 
     @Test
     void weekendsAndBlackConsciousnessBefore2024() {
-        assertFalse(B3Calendar.isTradingDay(LocalDate.parse("2026-11-21"))); // sábado
+        assertFalse(B3Calendar.isTradingDay(LocalDate.parse("2026-11-21"))); // Saturday
         assertFalse(B3Calendar.isTradingDay(LocalDate.parse("2026-11-22"))); // domingo
-        assertTrue(B3Calendar.isTradingDay(LocalDate.parse("2023-11-20")));  // ainda não era feriado nacional
+        assertTrue(B3Calendar.isTradingDay(LocalDate.parse("2023-11-20")));  // not a national holiday yet
     }
 
     @Test
     void previousTradingDaySkipsWeekendsAndHolidays() {
         assertEquals(LocalDate.parse("2026-11-19"), B3Calendar.previousTradingDay(LocalDate.parse("2026-11-23"))); // pula 20 (feriado), 21, 22
-        assertEquals(LocalDate.parse("2026-02-13"), B3Calendar.previousTradingDay(LocalDate.parse("2026-02-18"))); // pula o Carnaval
+        assertEquals(LocalDate.parse("2026-02-13"), B3Calendar.previousTradingDay(LocalDate.parse("2026-02-18"))); // skips Carnival
     }
 }

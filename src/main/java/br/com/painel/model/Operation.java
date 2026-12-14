@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
 
 // Every change to the wallet is an operation: the lists in the wallet (acoesFiis, cripto, rendaFixa, moedas) are derived
 // from them (WalletLedger) and operations are never edited or removed: a mistake is undone with an "estorno" (reversal)
-// that points to the original. Rules for cost, taxes and the derivation also live in src/main/webui/src/motor/operacoes.ts.
+// that points to the original. Rules for cost, taxes and the derivation also live in src/main/webui/src/engine/trades.ts.
 //  - classes: acao, fii, etf, bdr, exterior, cripto (ticker in ativo), rf (fixed income: ativo is the bond id) and
 //    moeda (foreign currency: ativo is USD, EUR...).
 //  - types: compra/venda (stocks, crypto, currencies), desdobramento/grupamento/bonificacao (stock events),

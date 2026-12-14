@@ -17,6 +17,14 @@ class TickersTest {
     }
 
     @Test
+    void lotDropsTheOddLotSuffix() {
+        assertEquals("EGIE3", Tickers.lot("EGIE3F"));
+        assertEquals("TAEE11", Tickers.lot("TAEE11F"));
+        assertEquals("EGIE3", Tickers.lot("EGIE3"));
+        assertEquals("AAPL", Tickers.lot("AAPL"));
+    }
+
+    @Test
     void rejectsGarbage() {
         assertNull(Tickers.normalize("../etc"));
         assertNull(Tickers.normalize("<script>"));

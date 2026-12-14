@@ -29,18 +29,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
-// "Reprocessar posições": recalcula só o que as operações mudaram. Cada ativo com operação é recalculado a partir da data
-// da sua primeira operação: antes dela, e em todo ativo sem operação (ou renda fixa sem operação), a linha salva fica como
-// estava. Para o que muda, a quantidade do dia vem das operações até ele e o preço é o salvo naquele dia (ou o último salvo
-// do mesmo ativo, marcado como antigo). Renda fixa usa o mesmo cálculo do snapshot. PnL e variação do dia (ppv) seguem o dia
-// anterior. Veículos e as listas de preços antigos e faltantes do snapshot ficam como estavam; o snapshot só é regravado nos
-// dias cujas posições mudaram.
+// "Reprocessar posições": recalculates only what the operations changed. Each asset with an operation is recalculated from
+// the date of its first operation: before it, and for every asset without operations (or fixed income without operations), the
+// saved line stays as it was. For what changes, the day's quantity comes from the operations up to it and the price is the one
+// saved that day (or the last one saved for the same asset, marked as stale). Fixed income uses the same calculation as the
+// snapshot. PnL and the day's change (ppv) follow the previous day. Vehicles and the snapshot's stale and missing price lists
+// stay as they were; the snapshot is rewritten only on days whose positions changed.
 @ApplicationScoped
 public class PositionsReprocessor {
 
     private static final double EPS = 1e-9;
 
-    // changed: dias cujas posições ou totais mudaram
+    // changed: days whose positions or totals changed
     public record Summary(String from, int days, int changed) {
     }
 
@@ -56,7 +56,7 @@ public class PositionsReprocessor {
         Wallet wallet = repository.wallet(owner).map(Versioned::value).orElse(Wallet.EMPTY);
         List<Operation> ops = wallet.operations();
         WalletLedger.Derived governed = WalletLedger.derive(ops);
-        // Dias antes da primeira operação de qualquer ativo não mudam: só se lê a partir daí
+        // Days before the first operation of any asset do not change: read only from there
         LocalDate start = ops.stream().map(o -> LocalDate.parse(o.date())).min(Comparator.naturalOrder())
                 .filter(d -> d.isBefore(from)).orElse(from);
         Map<LocalDate, PositionsDay> saved = new LinkedHashMap<>();
@@ -69,7 +69,7 @@ public class PositionsReprocessor {
             return new Summary(from.toString(), 0, 0);
         }
         Optional<PositionsDay> before = repository.positionsBefore(owner, saved.keySet().iterator().next());
-        // Data da primeira operação de cada linha (chave como no snapshot)
+        // Date of each line's first operation (key as in the snapshot)
         Map<String, String> firstOp = new HashMap<>();
         for (Operation o : ops) {
             firstOp.merge(keyOf(o), o.date(), (a, b) -> a.compareTo(b) <= 0 ? a : b);
@@ -77,7 +77,7 @@ public class PositionsReprocessor {
         Map<String, Snapshot> history = repository.history(owner);
         RatesResponse curve = curveFor(wallet, governed);
 
-        // Preços salvos por ativo, por data (sem os dias sem preço)
+        // Saved prices per asset, per date (without the days with no price)
         Map<String, NavigableMap<LocalDate, Line>> known = new HashMap<>();
         List<PositionsDay> all = new ArrayList<>(before.stream().toList());
         all.addAll(saved.values());
@@ -170,7 +170,7 @@ public class PositionsReprocessor {
         return new Summary(from.toString(), saved.size(), changed);
     }
 
-    // Linha que não muda: ativo sem operação, ou com operação só depois deste dia, e já salva
+    // Line that does not change: asset without operations, or with operations only after this day, and already saved
     private static boolean untouched(String key, LocalDate d, Map<String, String> firstOp, Map<String, Line> today) {
         if (!today.containsKey(key)) {
             return false;
@@ -179,7 +179,7 @@ public class PositionsReprocessor {
         return first == null || d.toString().compareTo(first) < 0;
     }
 
-    // Chave da linha no snapshot para uma operação
+    // The snapshot line key for an operation
     private static String keyOf(Operation o) {
         return switch (o.assetClass()) {
             case "rf" -> "fixedIncome:" + o.ticker();

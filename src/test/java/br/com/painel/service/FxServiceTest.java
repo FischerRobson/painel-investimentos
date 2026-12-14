@@ -25,7 +25,7 @@ class FxServiceTest {
               "%s":{"USD":0.16,"JPY":27.0}
             }}""".formatted(hoje.minusDays(40), hoje.minusDays(2), hoje.minusDays(1));
         Map<String, List<Point>> s = FxService.parseEcb(new ObjectMapper().readTree(json), 30);
-        // o ponto de 40 dias atrás fica como início do período (o único antes dele)
+        // the point from 40 days ago becomes the period's start (the only one before it)
         assertEquals(3, s.get("USD").size());
         assertEquals(5.0, s.get("USD").get(0).v(), 1e-9);
         assertEquals(6.25, s.get("USD").get(2).v(), 1e-9);

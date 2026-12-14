@@ -1,0 +1,10 @@
+import { NavLink } from "react-router";
+
+export function BudgetTabs() {
+  return (
+    <nav className="seg abas" aria-label="Orçamento ou VR">
+      <NavLink to="/orcamento" end className={({ isActive }) => isActive ? "on" : undefined}>Orçamento</NavLink>
+      <NavLink to="/orcamento/vr" className={({ isActive }) => isActive ? "on" : undefined}>VR</NavLink>
+    </nav>
+  );
+}

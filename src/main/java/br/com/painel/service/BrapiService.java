@@ -82,13 +82,13 @@ public class BrapiService {
         return "Bearer " + config.brapi().token().orElse("");
     }
 
-    // Cotação para exibir (carteira, comparativos): fica no cache "brapi-quote" por 6 horas, para não gastar a cota a cada tela
+    // Quote for display (portfolio, comparisons): kept in the "brapi-quote" cache for 6 hours, so each page does not spend the quota
     @CacheResult(cacheName = "brapi-quote")
     public BrapiQuote quote(String ticker) {
         return assets.get("brapi:quote:" + ticker, Duration.ofHours(6), new TypeReference<BrapiQuote>() {}, () -> fetch(ticker));
     }
 
-    // Cotação sem cache: a foto diária (snapshot) precisa do preço do momento, não de uma consulta de horas antes
+    // Uncached quote: the daily snapshot needs the current price, not one queried hours earlier
     public BrapiQuote fresh(String ticker) {
         BrapiQuote quote = fetch(ticker);
         assets.put("brapi:quote:" + ticker, quote);
