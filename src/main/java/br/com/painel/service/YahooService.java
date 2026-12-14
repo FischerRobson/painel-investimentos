@@ -47,7 +47,7 @@ public class YahooService {
         return new YahooChart(res.path("meta"), points(res));
     }
 
-    // Fechamento de cada pregão dos últimos 2 anos (série diária, para a tela Posição)
+    // Close of every trading day in the last 2 years (daily series, for the Position page)
     @CacheResult(cacheName = "yahoo-closes")
     public List<Point> closes(String symbol) {
         return cache.get("yahoo:closes:" + symbol, Duration.ofHours(6), new TypeReference<List<Point>>() {},

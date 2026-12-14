@@ -138,8 +138,8 @@ public class FxService {
         return System.currentTimeMillis() >= pausedUntil;
     }
 
-    // Cotações para a foto diária: a AwesomeAPI e, quando ela falha (429 é comum no Lambda), a última taxa do BCE. Sem
-    // isso o dólar ficava sem preço nos dias em que a AwesomeAPI limitava as consultas e ainda não havia preço salvo.
+    // Quotes for the daily snapshot: AwesomeAPI and, when it fails (429 is common on Lambda), the last ECB rate. Without
+    // it the dollar had no price on days when AwesomeAPI throttled and no price had been saved yet.
     public Map<String, FxQuote> snapshotQuotes() {
         try {
             return last();

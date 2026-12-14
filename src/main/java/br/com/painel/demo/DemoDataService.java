@@ -55,7 +55,7 @@ import java.util.TreeMap;
 @ApplicationScoped
 public class DemoDataService {
 
-    // "Hoje" da demonstração é o de Brasília (o mesmo do navegador e do agendador), não o do servidor, que roda em UTC
+    // The demo's "today" is Brasília's (the same as the browser's and the scheduler's), not the server's, which runs in UTC
     private static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
 
     public record Reply(int status, Object body, String etag) {
@@ -174,8 +174,8 @@ public class DemoDataService {
                 Map.of("listaPainel", "ITSA4, WEGE3, TAEE11, HGLG11, XPLG11, AAPL"), ops, DEMO_DISTRIBUTIONS);
     }
 
-    // Operações que fecham com as quantidades da carteira fictícia, com uma venda de ação com lucro, uma venda de FII
-    // (imposto abaixo de R$ 10, que acumula) e um day trade.
+    // Operations that match the fake portfolio's quantities, with a profitable stock sale, a FII sale
+    // (tax below R$ 10, which carries over) and a day trade.
     private static final List<Operation> DEMO_OPERATIONS = List.of(
             demoOp("d1", "2025-01-20", "compra", "cripto", "BTC", 0.02, 520_000.0, null, null),
             demoOp("d2", "2025-02-03", "compra", "acao", "TAEE11", 100.0, 34.5, 2.0, null),
@@ -285,7 +285,7 @@ public class DemoDataService {
         return out;
     }
 
-    // VR fictício: R$ 1.100 todo dia 1 desde junho, gastos de restaurante, mercado e delivery um pouco abaixo disso (o saldo cresce)
+    // Fake meal voucher: R$ 1,100 every 1st since June, restaurant, grocery and delivery spending a bit below that (the balance grows)
     Benefits benefits() {
         YearMonth first = YearMonth.now(ZONA).minusMonths(5);
         List<Benefits.Movement> movements = new ArrayList<>();
@@ -298,7 +298,7 @@ public class DemoDataService {
             int last = m.equals(YearMonth.now(ZONA)) ? LocalDate.now(ZONA).getDayOfMonth() : m.lengthOfMonth();
             for (int day = 2; day <= last; day++) {
                 LocalDate d = m.atDay(day);
-                if (!isBusinessDay(d) || r.nextInt(10) < 3) { // nem todo dia útil tem gasto
+                if (!isBusinessDay(d) || r.nextInt(10) < 3) { // not every business day has spending
                     continue;
                 }
                 String[] place = places[r.nextInt(places.length)];
@@ -311,7 +311,7 @@ public class DemoDataService {
         return new Benefits(List.of(new Benefits.Account("demo-vr", "VR", 1100.0, 1, 380.0, first.atDay(1).minusDays(1).toString())), movements);
     }
 
-    // Recorrentes fictícios, a partir do mês atual (os meses passados da demonstração já têm os lançamentos deles)
+    // Fake recurring entries, from the current month on (the demo's past months already have their entries)
     Recurring recurring() {
         String start = YearMonth.now(ZONA).toString();
         return new Recurring(List.of(
@@ -339,7 +339,7 @@ public class DemoDataService {
         return new BudgetMonth(incomes, expenses);
     }
 
-    // Meses futuros só têm o que já foi comprado parcelado no cartão
+    // Future months only have what was already bought in card installments
     private BudgetMonth futureMonth(YearMonth month) {
         int k = (int) java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.now(ZONA), month);
         List<Expense> expenses = new ArrayList<>();

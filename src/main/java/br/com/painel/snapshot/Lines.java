@@ -37,7 +37,7 @@ final class Lines {
                 gross == null ? null : round(gross), taxRate, price.staleSince(), price.missing() ? Boolean.TRUE : null));
     }
 
-    // A linha salva como está (ativo que as operações não mudaram)
+    // The saved line as it is (an asset the operations did not change)
     void keep(Line line) {
         lines.add(line);
     }

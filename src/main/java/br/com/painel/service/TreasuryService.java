@@ -1,8 +1,8 @@
 package br.com.painel.service;
 
 import br.com.painel.config.AppConfig;
-import br.com.painel.dto.TesouroResponse;
-import br.com.painel.dto.TesouroTitulo;
+import br.com.painel.dto.TreasuryResponse;
+import br.com.painel.dto.TreasuryBond;
 import br.com.painel.util.Http;
 import br.com.painel.util.ProviderCall;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -37,36 +37,36 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Preços e taxas do Tesouro Direto pelo CSV público do Tesouro Transparente ("Preço e Taxa do Tesouro Direto").
-// O arquivo tem todo o histórico desde 2002 (~15 MB), mas vem com a data mais recente no topo: lemos só o primeiro
-// bloco de datas e fechamos a conexão assim que aparece uma data mais antiga. Se um dia a ordem mudar para a mais
-// antiga primeiro, a mesma regra lê o arquivo inteiro e continua certa (só fica mais lenta).
+// Tesouro Direto prices and rates from the public Tesouro Transparente CSV ("Preço e Taxa do Tesouro Direto").
+// The file holds the whole history since 2002 (~15 MB), but with the most recent date at the top: we read only the first
+// block of dates and close the connection as soon as an older date shows up. If the order ever flips to oldest first,
+// the same rule reads the whole file and is still right (only slower).
 @ApplicationScoped
-public class TesouroService {
+public class TreasuryService {
 
     static final String URL = "https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3"
             + "/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/PrecoTaxaTesouroDireto.csv";
 
-    private static final Logger LOG = LoggerFactory.getLogger(TesouroService.class);
+    private static final Logger LOG = LoggerFactory.getLogger(TreasuryService.class);
     private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter STALE_FMT = DateTimeFormatter.ofPattern("dd/MM HH:mm");
-    private static final List<String> COLUNAS = List.of("Tipo Titulo", "Data Vencimento", "Data Base",
+    private static final List<String> COLUMNS = List.of("Tipo Titulo", "Data Vencimento", "Data Base",
             "Taxa Compra Manha", "Taxa Venda Manha", "PU Compra Manha", "PU Venda Manha", "PU Base Manha");
 
     private final ObjectMapper mapper;
     private final Path diskFile;
 
-    public TesouroService(ObjectMapper mapper, AppConfig config) {
+    public TreasuryService(ObjectMapper mapper, AppConfig config) {
         this.mapper = mapper;
-        this.diskFile = Path.of(config.tesouroCacheFile());
+        this.diskFile = Path.of(config.treasuryCacheFile());
     }
 
-    public TesouroResponse titulos() {
+    public TreasuryResponse bonds() {
         try {
             return fresh();
         } catch (RuntimeException e) {
-            // Fonte fora do ar: usa a última resposta boa salva em disco e avisa a data dela (stale)
-            TesouroResponse fallback = fromDisk();
+            // Source down: use the last good answer saved on disk and report its date (stale)
+            TreasuryResponse fallback = fromDisk();
             if (fallback == null) {
                 throw e;
             }
@@ -76,50 +76,50 @@ public class TesouroService {
     }
 
     @CacheResult(cacheName = "tesouro")
-    public TesouroResponse fresh() {
-        TesouroResponse r = ProviderCall.run("tesouro", "preco-taxa csv", this::download);
+    public TreasuryResponse fresh() {
+        TreasuryResponse r = ProviderCall.run("tesouro", "preco-taxa csv", this::download);
         save(r);
         return r;
     }
 
-    private TesouroResponse download() {
+    private TreasuryResponse download() {
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
         HttpRequest req = HttpRequest.newBuilder(URI.create(URL)).timeout(Duration.ofSeconds(20))
                 .header("User-Agent", Http.USER_AGENT).GET().build();
         try {
             HttpResponse<InputStream> resp = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
-            // Fechar o stream no meio aborta o download do resto do arquivo
+            // Closing the stream midway aborts the download of the rest of the file
             try (BufferedReader in = new BufferedReader(new InputStreamReader(resp.body(), StandardCharsets.ISO_8859_1))) {
                 if (resp.statusCode() != 200) {
                     throw new IllegalStateException("HTTP " + resp.statusCode());
                 }
-                return ler(in);
+                return parse(in);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e.getMessage(), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrompido", e);
+            throw new IllegalStateException("interrupted", e);
         }
     }
 
-    // Função pura (testável): títulos da data base mais recente, parando na primeira linha mais antiga que ela.
-    static TesouroResponse ler(BufferedReader in) throws IOException {
+    // Pure (testable): bonds of the most recent base date, stopping at the first older line.
+    static TreasuryResponse parse(BufferedReader in) throws IOException {
         String header = in.readLine();
         if (header == null) {
             throw new IllegalStateException("CSV vazio");
         }
         List<String> cols = Arrays.stream(header.replace("﻿", "").split(";")).map(String::trim).toList();
-        int[] idx = new int[COLUNAS.size()];
+        int[] idx = new int[COLUMNS.size()];
         for (int i = 0; i < idx.length; i++) {
-            idx[i] = cols.indexOf(COLUNAS.get(i));
+            idx[i] = cols.indexOf(COLUMNS.get(i));
             if (idx[i] < 0) {
-                throw new IllegalStateException("formato do CSV mudou: falta a coluna " + COLUNAS.get(i));
+                throw new IllegalStateException("formato do CSV mudou: falta a coluna " + COLUMNS.get(i));
             }
         }
         LocalDate max = null;
-        List<TesouroTitulo> out = new ArrayList<>();
+        List<TreasuryBond> out = new ArrayList<>();
         for (String line; (line = in.readLine()) != null; ) {
             String[] f = line.split(";", -1);
             if (f.length < cols.size()) {
@@ -132,34 +132,34 @@ public class TesouroService {
                 continue;
             }
             if (max != null && base.isBefore(max)) {
-                break; // arquivo em ordem decrescente: o resto é histórico
+                break; // file in descending order: the rest is history
             }
             if (max == null || base.isAfter(max)) {
                 max = base;
                 out.clear();
             }
-            String tipo = f[idx[0]].trim();
-            LocalDate venc;
+            String type = f[idx[0]].trim();
+            LocalDate maturity;
             try {
-                venc = LocalDate.parse(f[idx[1]].trim(), BR);
+                maturity = LocalDate.parse(f[idx[1]].trim(), BR);
             } catch (DateTimeParseException e) {
                 continue;
             }
-            out.add(new TesouroTitulo(tipo, venc.toString(), indexador(tipo), tipo.contains("Juros Semestrais"),
+            out.add(new TreasuryBond(type, maturity.toString(), index(type), type.contains("Juros Semestrais"),
                     num(f[idx[3]]), num(f[idx[4]]), num(f[idx[5]]), num(f[idx[6]]), num(f[idx[7]])));
         }
         if (max == null) {
             throw new IllegalStateException("CSV sem linhas válidas");
         }
-        out.sort(Comparator.comparing(TesouroTitulo::tipo).thenComparing(TesouroTitulo::vencimento));
-        return new TesouroResponse(max.toString(), out, null);
+        out.sort(Comparator.comparing(TreasuryBond::type).thenComparing(TreasuryBond::maturity));
+        return new TreasuryResponse(max.toString(), out, null);
     }
 
-    static String indexador(String tipo) {
-        if (tipo.contains("Selic")) return "selic";
-        if (tipo.contains("IGPM")) return "igpm";
-        if (tipo.contains("Prefixado")) return "pre";
-        return "ipca"; // IPCA+, IPCA+ com Juros Semestrais, Educa+ e Renda+ são todos atrelados ao IPCA
+    static String index(String type) {
+        if (type.contains("Selic")) return "selic";
+        if (type.contains("IGPM")) return "igpm";
+        if (type.contains("Prefixado")) return "pre";
+        return "ipca"; // IPCA+, IPCA+ com Juros Semestrais, Educa+ and Renda+ are all IPCA-linked
     }
 
     private static Double num(String s) {
@@ -174,11 +174,11 @@ public class TesouroService {
         }
     }
 
-    private void save(TesouroResponse r) {
+    private void save(TreasuryResponse r) {
         Map<String, Object> file = new LinkedHashMap<>();
         file.put("saved", Instant.now().getEpochSecond());
-        file.put("data", r.data());
-        file.put("titulos", r.titulos());
+        file.put("data", r.date());
+        file.put("titulos", r.bonds());
         try {
             mapper.writeValue(diskFile.toFile(), file);
         } catch (IOException e) {
@@ -186,18 +186,18 @@ public class TesouroService {
         }
     }
 
-    private TesouroResponse fromDisk() {
+    private TreasuryResponse fromDisk() {
         if (!Files.exists(diskFile)) {
             return null;
         }
         try {
             JsonNode old = mapper.readTree(diskFile.toFile());
-            List<TesouroTitulo> titulos = new ArrayList<>();
+            List<TreasuryBond> bonds = new ArrayList<>();
             for (JsonNode t : old.path("titulos")) {
-                titulos.add(mapper.treeToValue(t, TesouroTitulo.class));
+                bonds.add(mapper.treeToValue(t, TreasuryBond.class));
             }
             String stale = STALE_FMT.format(Instant.ofEpochSecond(old.path("saved").asLong()).atZone(ZoneId.systemDefault()));
-            return new TesouroResponse(old.path("data").asText(), titulos, stale);
+            return new TreasuryResponse(old.path("data").asText(), bonds, stale);
         } catch (IOException e) {
             return null;
         }

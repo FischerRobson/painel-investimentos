@@ -11,16 +11,16 @@ import java.util.Set;
 public final class B3Calendar {
 
     private static final Set<MonthDay> FIXED = Set.of(
-            MonthDay.of(1, 1),    // Confraternização Universal
+            MonthDay.of(1, 1),    // New Year's Day
             MonthDay.of(4, 21),   // Tiradentes
-            MonthDay.of(5, 1),    // Dia do Trabalho
-            MonthDay.of(9, 7),    // Independência
+            MonthDay.of(5, 1),    // Labour Day
+            MonthDay.of(9, 7),    // Independence Day
             MonthDay.of(10, 12),  // Nossa Senhora Aparecida
-            MonthDay.of(11, 2),   // Finados
-            MonthDay.of(11, 15),  // Proclamação da República
-            MonthDay.of(12, 24),  // véspera de Natal (sem pregão)
-            MonthDay.of(12, 25),  // Natal
-            MonthDay.of(12, 31)); // último dia do ano (sem pregão)
+            MonthDay.of(11, 2),   // All Souls' Day
+            MonthDay.of(11, 15),  // Republic Day
+            MonthDay.of(12, 24),  // Christmas Eve (no trading)
+            MonthDay.of(12, 25),  // Christmas
+            MonthDay.of(12, 31)); // last day of the year (no trading)
 
     private B3Calendar() {
     }
@@ -35,12 +35,12 @@ public final class B3Calendar {
             return true;
         }
         if (day.getYear() >= 2024 && MonthDay.from(day).equals(MonthDay.of(11, 20))) {
-            return true; // Consciência Negra
+            return true; // Black Consciousness Day
         }
         LocalDate easter = easter(day.getYear());
-        return day.equals(easter.minusDays(48))  // Carnaval (segunda)
-                || day.equals(easter.minusDays(47))  // Carnaval (terça)
-                || day.equals(easter.minusDays(2))   // Sexta-feira Santa
+        return day.equals(easter.minusDays(48))  // Carnival (Monday)
+                || day.equals(easter.minusDays(47))  // Carnival (Tuesday)
+                || day.equals(easter.minusDays(2))   // Good Friday
                 || day.equals(easter.plusDays(60));  // Corpus Christi
     }
 

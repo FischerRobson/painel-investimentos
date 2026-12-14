@@ -1,7 +1,7 @@
 package br.com.painel.controller;
 
 import br.com.painel.dto.ErrorResponse;
-import br.com.painel.service.TesouroService;
+import br.com.painel.service.TreasuryService;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -10,19 +10,19 @@ import jakarta.ws.rs.core.MediaType;
 
 @Path("/api/tesouro")
 @Produces(MediaType.APPLICATION_JSON)
-public class TesouroController {
+public class TreasuryController {
 
-    private final TesouroService tesouro;
+    private final TreasuryService treasury;
 
-    public TesouroController(TesouroService tesouro) {
-        this.tesouro = tesouro;
+    public TreasuryController(TreasuryService treasury) {
+        this.treasury = treasury;
     }
 
     @GET
     @RunOnVirtualThread
-    public Object titulos() {
+    public Object bonds() {
         try {
-            return tesouro.titulos();
+            return treasury.bonds();
         } catch (RuntimeException e) {
             return new ErrorResponse("Tesouro Direto indisponível: " + e.getMessage());
         }

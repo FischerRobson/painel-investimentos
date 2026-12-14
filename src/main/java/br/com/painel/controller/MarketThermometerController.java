@@ -1,7 +1,7 @@
 package br.com.painel.controller;
 
 import br.com.painel.dto.ErrorResponse;
-import br.com.painel.service.TermometroService;
+import br.com.painel.service.MarketThermometerService;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -10,19 +10,19 @@ import jakarta.ws.rs.core.MediaType;
 
 @Path("/api/termometro")
 @Produces(MediaType.APPLICATION_JSON)
-public class TermometroController {
+public class MarketThermometerController {
 
-    private final TermometroService termometro;
+    private final MarketThermometerService thermometer;
 
-    public TermometroController(TermometroService termometro) {
-        this.termometro = termometro;
+    public MarketThermometerController(MarketThermometerService thermometer) {
+        this.thermometer = thermometer;
     }
 
     @GET
     @RunOnVirtualThread
-    public Object dados() {
+    public Object data() {
         try {
-            return termometro.dados();
+            return thermometer.data();
         } catch (RuntimeException e) {
             return new ErrorResponse("Banco Central indisponível: " + e.getMessage());
         }

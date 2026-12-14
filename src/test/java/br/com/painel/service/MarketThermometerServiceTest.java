@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-class TermometroServiceTest {
+class MarketThermometerServiceTest {
 
     private static final String FOCUS = """
         {"value":[
@@ -24,11 +24,11 @@ class TermometroServiceTest {
         ]}""";
 
     @Test
-    void mantemSoAUltimaEdicaoEOsAnosDaJanela() throws Exception {
+    void keepsOnlyTheLatestSurveyAndTheYearsInTheWindow() throws Exception {
         List<FocusPoint> out = new ArrayList<>();
-        String data = TermometroService.escolherUltimaEdicao(new ObjectMapper().readTree(FOCUS), 2026, out);
-        assertEquals("2026-11-13", data);
-        assertEquals(4, out.size()); // a linha com baseCalculo 1 fica de fora
+        String date = MarketThermometerService.pickLatestSurvey(new ObjectMapper().readTree(FOCUS), 2026, out);
+        assertEquals("2026-11-13", date);
+        assertEquals(4, out.size()); // the row with baseCalculo 1 is left out
         assertEquals(new FocusPoint("IPCA", "2026", 5.1, 4.7, 5.8), out.get(0));
         assertEquals(new FocusPoint("IPCA", "2027", 4.9, 3.5, 6.4), out.get(1));
         assertEquals(new FocusPoint("IPCA", "2028", 4.0, 3.0, 5.0), out.get(2));
@@ -36,9 +36,17 @@ class TermometroServiceTest {
     }
 
     @Test
-    void semLinhasNaoHaEdicao() throws Exception {
+    void noRowsMeansNoSurvey() throws Exception {
         List<FocusPoint> out = new ArrayList<>();
-        assertNull(TermometroService.escolherUltimaEdicao(new ObjectMapper().readTree("{\"value\":[]}"), 2026, out));
+        assertNull(MarketThermometerService.pickLatestSurvey(new ObjectMapper().readTree("{\"value\":[]}"), 2026, out));
         assertEquals(0, out.size());
+    }
+
+    @Test
+    void jsonKeysStayInPortuguese() throws Exception {
+        var r = new br.com.painel.dto.MarketThermometerResponse(List.of(), List.of(), List.of(), "2026-11-13",
+                List.of(new FocusPoint("IPCA", "2027", 4.9, 3.5, 6.4)), "erro");
+        assertEquals("{\"ipca\":[],\"cdi\":[],\"selic\":[],\"focusData\":\"2026-11-13\",\"focus\":[{\"indicador\":\"IPCA\",\"ano\":\"2027\","
+                + "\"mediana\":4.9,\"minimo\":3.5,\"maximo\":6.4}],\"focusErro\":\"erro\"}", new ObjectMapper().writeValueAsString(r));
     }
 }

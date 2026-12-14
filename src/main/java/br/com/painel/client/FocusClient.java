@@ -15,7 +15,7 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 @Path("/olinda/servico/Expectativas/versao/v1/odata")
 public interface FocusClient {
 
-    // @Encoded: o cliente codificaria o espaço como '+', que o Olinda recusa (400); os valores já vêm com %20
+    // @Encoded: the client would encode spaces as '+', which Olinda rejects (400); the values already come with %20
     @GET
     @Encoded
     @Path("/ExpectativasMercadoAnuais")

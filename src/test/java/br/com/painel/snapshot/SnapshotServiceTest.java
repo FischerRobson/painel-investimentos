@@ -128,7 +128,7 @@ class SnapshotServiceTest {
     @Test
     void skipsWeekendsAndB3Holidays() {
         SnapshotService service = service();
-        for (String day : new String[]{"2026-11-21", "2026-11-22", "2026-11-20"}) { // sábado, domingo, Consciência Negra
+        for (String day : new String[]{"2026-11-21", "2026-11-22", "2026-11-20"}) { // Saturday, Sunday, Black Consciousness Day
             service.useClock(Clock.fixed(LocalDate.parse(day).atTime(LocalTime.of(21, 0)).toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
             assertEquals(new SnapshotService.RunSummary(day, false, 0, 0, 0), service.takeAll());
         }
@@ -175,13 +175,13 @@ class SnapshotServiceTest {
         Line petr = byKey(day).get("stock:PETR4");
         assertEquals(15.0 * 42, petr.pv(), 1e-9);
         assertEquals(10.0 * 40, petr.ppv(), 1e-9);
-        assertEquals(10.0 * (42 - 40), petr.pnl(), 1e-9); // a compra de 5 ações não conta como lucro
+        assertEquals(10.0 * (42 - 40), petr.pnl(), 1e-9); // buying 5 shares does not count as profit
         assertEquals(20.0, day.totals().pnl(), 1e-9);
     }
 
     @Test
     void pnlIsUnknownWhenThereIsNoPrice() {
-        marketDown = true; // sem preço e sem preço anterior salvo
+        marketDown = true; // no price and no earlier saved price
         service().take(OWNER, TODAY);
         Line petr = byKey(repository.positions(OWNER, TODAY).orElseThrow()).get("stock:PETR4");
         assertEquals(Boolean.TRUE, petr.missing());
@@ -190,7 +190,7 @@ class SnapshotServiceTest {
         marketDown = false;
         LocalDate next = LocalDate.parse("2026-11-05");
         service().take(OWNER, next);
-        assertEquals(null, byKey(repository.positions(OWNER, next).orElseThrow()).get("stock:PETR4").pnl()); // ontem não tinha preço
+        assertEquals(null, byKey(repository.positions(OWNER, next).orElseThrow()).get("stock:PETR4").pnl()); // yesterday had no price
     }
 
     private static Map<String, Line> byKey(PositionsDay day) {
@@ -290,7 +290,7 @@ class SnapshotServiceTest {
                 return dir.resolve("fx.json").toString();
             }
 
-            public String tesouroCacheFile() {
+            public String treasuryCacheFile() {
                 return dir.resolve("tesouro.json").toString();
             }
 

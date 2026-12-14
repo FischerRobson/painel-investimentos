@@ -12,14 +12,14 @@ import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
 
-// Cache das cotações e dos ativos: idade para a tela e botão "limpar". Limpar apaga o arquivo no S3 e também a memória
-// (Caffeine) de cada fonte, senão a próxima consulta ainda devolveria o valor antigo.
+// Quote and asset cache: its age for the page and a "clear" button. Clearing deletes the S3 file and also each source's
+// in-memory cache (Caffeine), otherwise the next query would still return the old value.
 @Path("/api/cache/ativos")
 @Produces(MediaType.APPLICATION_JSON)
 public class AssetCacheController {
 
-    // mesmos nomes dos @CacheResult das fontes de ativos (ver application.properties)
-    static final List<String> MEMORIA = List.of("brapi-quote", "yahoo-chart", "yahoo-closes", "yahoo-history",
+    // same names as the asset sources' @CacheResult (see application.properties)
+    static final List<String> MEMORY_CACHES = List.of("brapi-quote", "yahoo-chart", "yahoo-closes", "yahoo-history",
             "crypto", "fundamentus", "fipe-price");
 
     private final AssetCache assets;
@@ -45,7 +45,7 @@ public class AssetCacheController {
     public Object clear() {
         try {
             assets.clear();
-            MEMORIA.forEach(nome -> memory.getCache(nome).ifPresent(c -> c.invalidateAll().await().indefinitely()));
+            MEMORY_CACHES.forEach(name -> memory.getCache(name).ifPresent(c -> c.invalidateAll().await().indefinitely()));
             return assets.status();
         } catch (RuntimeException e) {
             return new ErrorResponse(e.getMessage());

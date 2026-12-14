@@ -19,7 +19,7 @@ public record PositionsDay(@NotNull @Pattern(regexp = Formats.ISO_DATE) String d
     }
 
     // One holding. Values in BRL.
-    //  - kind: stock (ações, FIIs, exterior), crypto, fx (moeda estrangeira) or fixedIncome
+    //  - kind: stock (stocks, FIIs, foreign), crypto, fx (foreign currency) or fixedIncome
     //  - key: kind + ":" + ticker/code/id; matches the same holding across days
     //  - notional: quantity (for fixed income, the amount invested); price: unit price in BRL (for fixed income, the net
     //    value on the curve per real invested); pv = price × notional; ppv = pv on previousDate (0 if it was not held)

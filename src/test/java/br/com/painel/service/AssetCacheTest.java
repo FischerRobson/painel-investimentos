@@ -75,7 +75,7 @@ class AssetCacheTest {
     void survivesARestartLikeAColdStart() {
         cache(dir).get("k", TTL, POINTS, () -> prices(3));
 
-        // outra instância (outro ambiente do Lambda) lê o mesmo arquivo
+        // another instance (another Lambda environment) reads the same file
         AssetCache coldStart = cache(dir);
         List<Point> value = coldStart.get("k", TTL, POINTS, () -> {
             throw new AssertionError("não devia consultar a fonte");
@@ -124,9 +124,9 @@ class AssetCacheTest {
         cache.get("antiga", TTL, POINTS, () -> prices(6));
 
         clock.advance(AssetCache.RETENTION.plusDays(1));
-        cache.get("nova", TTL, POINTS, () -> prices(7)); // a gravação poda a "antiga"
+        cache.get("nova", TTL, POINTS, () -> prices(7)); // the write prunes the "antiga" entry
 
-        // sem a poda a "antiga" ainda serviria de fallback; com a poda, a fonte fora do ar não tem o que devolver
+        // without pruning the "antiga" entry would still serve as fallback; with it, the source being down has nothing to return
         assertThrows(IllegalStateException.class, () -> cache.get("antiga", TTL, POINTS, () -> {
             throw new IllegalStateException("provider down");
         }));
@@ -172,7 +172,7 @@ class AssetCacheTest {
         };
         AssetCache cache = new AssetCache(broken, new ObjectMapper(), clock);
 
-        // a busca funciona mesmo sem conseguir ler o cache, e não regrava o arquivo (que poderia apagar as outras entradas)
+        // the fetch works even when the cache cannot be read, and the file is not rewritten (that could erase the other entries)
         assertEquals(prices(9), cache.get("k", TTL, POINTS, () -> prices(9)));
         assertEquals(0, writes.get());
     }

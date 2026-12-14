@@ -26,13 +26,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-// Cópia das respostas das APIs externas (ativos) num único arquivo no bucket de cache. Fica entre a memória (Caffeine,
-// do @CacheResult) e a fonte: sobrevive a cold start do Lambda, que zera a memória e o /tmp.
+// Copy of the external API answers (assets) in a single file in the cache bucket. It sits between memory (Caffeine,
+// from @CacheResult) and the source: it survives a Lambda cold start, which wipes memory and /tmp.
 //
-// - Leitura: entrada dentro da validade da fonte → usa. Senão, busca na fonte e grava.
-// - Fonte fora do ar: serve a cópia vencida, desde que tenha menos de RETENTION (o aviso vai para o log).
-// - Gravação: poda as entradas mais velhas que RETENTION. Sem trava entre ambientes: se duas Lambdas gravarem ao mesmo
-//   tempo, uma pode perder a entrada da outra. Para cache isso é aceitável.
+// - Read: entry within the source's TTL → use it. Otherwise fetch from the source and write it.
+// - Source down: serve the expired copy, as long as it is younger than RETENTION (the warning goes to the log).
+// - Write: prunes entries older than RETENTION. No lock across environments: if two Lambdas write at the same
+//   time, one may lose the other's entry. For a cache that is acceptable.
 @ApplicationScoped
 public class AssetCache {
 
@@ -97,13 +97,13 @@ public class AssetCache {
         }
     }
 
-    // Grava sem buscar: para quem já tem o valor atual na mão (ex.: a foto diária, que sempre consulta a fonte).
-    // Nunca lança: falha de cache não pode derrubar a resposta.
+    // Writes without fetching: for callers that already hold the current value (e.g. the daily snapshot, which always queries the source).
+    // Never throws: a cache failure must not break the answer.
     public synchronized void put(String key, Object value) {
         try {
             Optional<Map<String, Entry>> loaded = load();
             if (loaded.isEmpty()) {
-                return; // não conseguiu ler: não regrava, para não apagar as outras entradas
+                return; // could not read: do not rewrite, so the other entries are not erased
             }
             Map<String, Entry> file = new LinkedHashMap<>(loaded.get());
             long now = clock.millis();
@@ -115,7 +115,7 @@ public class AssetCache {
         }
     }
 
-    // Para a tela: quantas entradas valem (dentro da retenção) e a idade da mais antiga e da mais recente, em epoch ms.
+    // For the page: how many entries are valid (within retention) and the age of the oldest and newest, in epoch ms.
     public record Status(int itens, Long maisAntiga, Long maisRecente) {
     }
 
@@ -129,7 +129,7 @@ public class AssetCache {
         return new Status(saves.size(), saves.get(0), saves.get(saves.size() - 1));
     }
 
-    // Esvazia o arquivo. Lança se não conseguir gravar: quem chamou (o botão da tela) precisa saber.
+    // Empties the file. Throws if it cannot write: the caller (the page's button) needs to know.
     public synchronized void clear() {
         try {
             store.write(FILE, mapper.writeValueAsBytes(Map.of()), Condition.any());
@@ -138,7 +138,7 @@ public class AssetCache {
         }
     }
 
-    // Vazio = não deu para ler (erro de rede ou de permissão). Arquivo inexistente ou corrompido = mapa vazio.
+    // Empty = could not read (network or permission error). Missing or corrupt file = empty map.
     private Optional<Map<String, Entry>> load() {
         try {
             Optional<DocumentStore.Document> doc = store.read(FILE);
@@ -157,7 +157,7 @@ public class AssetCache {
         }
     }
 
-    // null = o formato guardado não serve mais para este tipo (ex.: o DTO mudou): trata como ausente.
+    // null = the stored format no longer fits this type (e.g. the DTO changed): treat as missing.
     private <T> T read(String key, Entry entry, TypeReference<T> type) {
         try {
             return mapper.convertValue(entry.value(), type);

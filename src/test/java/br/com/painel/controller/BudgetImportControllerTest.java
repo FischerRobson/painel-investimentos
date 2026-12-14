@@ -113,7 +113,7 @@ class BudgetImportControllerTest {
         assertEquals(List.of("2026-10"), last.getList("last.months"));
         assertTrue(java.time.Duration.between(java.time.Instant.parse(last.getString("last.at")), java.time.Instant.now()).abs().toMinutes() < 5);
 
-        commit(List.of(item(p, "Padaria Do Bairro")), false); // já importado: a data muda mesmo sem lançamento novo
+        commit(List.of(item(p, "Padaria Do Bairro")), false); // already imported: the date changes even without a new entry
         assertEquals(0, given().when().get("/api/budget/import/last").then().extract().jsonPath().getInt("last.imported"));
     }
 

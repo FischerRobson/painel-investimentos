@@ -2,6 +2,7 @@ package br.com.painel.config;
 
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
+import io.smallrye.config.WithName;
 
 import java.util.Optional;
 
@@ -23,8 +24,10 @@ public interface AppConfig {
 
     @WithDefault("cache_cambio.json")
     String fxCacheFile();
+
+    @WithName("tesouro-cache-file")
     @WithDefault("cache_tesouro.json")
-    String tesouroCacheFile();
+    String treasuryCacheFile();
 
     interface Auth {
         Optional<String> configParam();
@@ -43,7 +46,7 @@ public interface AppConfig {
         String owner();
     }
 
-    // Cópia das respostas das APIs externas (AssetCache). file = pasta local; s3 = bucket de cache (ver SAM template)
+    // Copy of the external API answers (AssetCache). file = local folder; s3 = cache bucket (see the SAM template)
     interface Cache {
         @WithDefault("file")
         String type();

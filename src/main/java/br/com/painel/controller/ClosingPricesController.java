@@ -4,6 +4,7 @@ import br.com.painel.dto.ErrorResponse;
 import br.com.painel.dto.Point;
 import br.com.painel.service.YahooService;
 import br.com.painel.util.Tickers;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -16,19 +17,19 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 
-// Fechamento de cada pregão dos últimos 2 anos de uma ação, FII, ETF ou BDR da B3 (tela Posição)
+// Close of every trading day in the last 2 years for a B3 stock, FII, ETF or BDR (Position page)
 @Path("/api/precos")
 @Produces(MediaType.APPLICATION_JSON)
-public class PrecosController {
+public class ClosingPricesController {
 
-    private static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
+    private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
 
-    public record Fechamento(String data, double fechamento) {
+    public record ClosingPrice(@JsonProperty("data") String date, @JsonProperty("fechamento") double close) {
     }
 
     private final YahooService yahoo;
 
-    public PrecosController(YahooService yahoo) {
+    public ClosingPricesController(YahooService yahoo) {
         this.yahoo = yahoo;
     }
 
@@ -39,10 +40,10 @@ public class PrecosController {
         if (!Tickers.isB3(ticker)) {
             return Response.status(Response.Status.BAD_REQUEST).entity(new ErrorResponse("só ativos da B3")).build();
         }
-        List<Point> pontos = yahoo.closes(ticker + ".SA");
-        List<Fechamento> dias = pontos.stream()
-                .map(p -> new Fechamento(Instant.ofEpochMilli(p.t()).atZone(ZONA).toLocalDate().toString(), p.v()))
+        List<Point> points = yahoo.closes(ticker + ".SA");
+        List<ClosingPrice> days = points.stream()
+                .map(p -> new ClosingPrice(Instant.ofEpochMilli(p.t()).atZone(ZONE).toLocalDate().toString(), p.v()))
                 .toList();
-        return Response.ok(dias).build();
+        return Response.ok(days).build();
     }
 }
