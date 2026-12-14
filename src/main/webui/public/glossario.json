@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-09",
+  "atualizadoEm": "2026-12-14",
   "aviso": "Conteúdo educativo, não é recomendação de investimento. Regras de imposto mudam: confira na Receita Federal antes de declarar.",
   "categorias": [
     {
@@ -250,11 +250,12 @@
       "categoria": "rf",
       "resumo": "Títulos que os bancos emitem para financiar imóveis ou o agronegócio. Para pessoa física, são isentos de imposto de renda e cobertos pelo FGC.",
       "exemplo": "Uma LCI a 90% do CDI rende o mesmo que um CDB a cerca de 106% do CDI pagando 15% de imposto (0,90 ÷ 0,85).",
-      "importa": "Para comparar com um CDB, converta para o equivalente antes do imposto. Desde a Resolução CMN 5.215/2025, a carência mínima é de 6 meses para as emitidas sem correção por índice de preços (as atreladas ao CDI, por exemplo) e de 12 meses para as atreladas ao IPCA. Títulos antigos seguem o prazo do contrato.",
+      "importa": "Como não seguem a tabela regressiva do IR, servem bem para o curto prazo: um CDB resgatado em até 6 meses perde 22,5% do rendimento para o imposto, e a LCI ou LCA não perde nada. Por isso são uma boa opção para guardar dinheiro para um objetivo próximo e com data, como uma viagem. Para comparar com um CDB, converta para o equivalente antes do imposto. Desde a Resolução CMN 5.215/2025, a carência mínima é de 6 meses para as emitidas sem correção por índice de preços (as atreladas ao CDI, por exemplo) e de 12 meses para as atreladas ao IPCA; títulos antigos seguem o prazo do contrato. Para um prazo ainda mais curto, procure no mercado secundário uma LCI ou LCA já emitida que vença perto da data de que você precisa.",
       "relacionados": [
         "cdb",
         "fgc",
         "ir-regressivo",
+        "mercado-secundario",
         "cri-cra"
       ]
     },
@@ -1946,12 +1947,15 @@
       "id": "mercado-secundario",
       "nome": "Mercado secundário",
       "categoria": "mercado",
-      "resumo": "Ambiente em que investidores negociam entre si valores mobiliários já emitidos. Na negociação comum de ações na bolsa, o dinheiro da compra vai ao vendedor, não à companhia.",
-      "exemplo": "Comprar ações de uma empresa listada pelo home broker é uma operação no mercado secundário.",
-      "importa": "O mercado secundário oferece liquidez aos investidores e contribui para a formação de preços.",
+      "resumo": "Ambiente em que investidores negociam entre si títulos e valores mobiliários já emitidos. Na negociação comum de ações na bolsa, o dinheiro da compra vai ao vendedor, não à companhia. Na renda fixa, são CDBs, LCIs, LCAs e outros títulos que alguém comprou e decidiu vender antes do vencimento.",
+      "exemplo": "Comprar ações pelo home broker é uma operação no mercado secundário. Na renda fixa, uma LCA comprada de outro investidor pode vencer em 3 meses, um prazo menor que a carência das emitidas agora.",
+      "importa": "Dá liquidez a quem quer sair antes do prazo e permite achar títulos com vencimentos mais curtos ou taxas melhores que as das emissões novas. Quem vende recebe o preço de mercado do dia, que pode ser menor que o valor na curva. As ofertas de renda fixa aparecem pela manhã, antes da abertura do mercado, e costumam sobrar mais nos últimos dias úteis do mês, quando menos gente tem dinheiro para comprar.",
       "relacionados": [
         "mercado-primario",
-        "liquidez"
+        "liquidez",
+        "lci-lca",
+        "cdb",
+        "marcacao-a-mercado"
       ]
     },
     {
