@@ -301,7 +301,7 @@
       ],
       "resumo": "Mede quanto capital próprio um banco tem para absorver perdas, em relação aos riscos que assume (empréstimos, investimentos e outras operações). Quanto maior, mais folga o banco tem antes de entrar em dificuldade. O nome vem dos Acordos de Basileia, que definem as regras internacionais de capital dos bancos.",
       "exemplo": "Um banco com Índice de Basileia de 15% tem R$ 15 de patrimônio de referência para cada R$ 100 de ativos ponderados pelo risco. No Brasil, o Banco Central exige no mínimo 10,5% (8% de capital mínimo mais 2,5% de adicional de conservação).",
-      "importa": "Ajuda a avaliar o emissor antes de aplicar em CDB, LC ou RDB acima do limite do FGC, ou de comprar ações de bancos. Índice baixo, ou caindo trimestre a trimestre, é sinal de alerta. O número sai nos relatórios trimestrais do banco e no IF.data, do Banco Central. Não olhe só para ele: veja também lucro, inadimplência e rating.",
+      "importa": "Ajuda a avaliar o emissor antes de aplicar em CDB, LC ou RDB acima do limite do FGC, ou de comprar ações de bancos. Índice baixo, ou caindo trimestre a trimestre, é sinal de alerta. O número sai nos relatórios trimestrais do banco e no IF.data, do Banco Central. Não olhe só para ele: veja também lucro, inadimplência e rating. Como referência prática, a AUVP considera seguro um banco com índice acima de 12%.",
       "relacionados": [
         "risco-de-credito",
         "fgc",
@@ -333,11 +333,14 @@
       "categoria": "rf",
       "resumo": "Título de dívida emitido por uma empresa (não banco) para financiar seus projetos.",
       "exemplo": "Debêntures incentivadas, de projetos de infraestrutura como rodovias e energia, são isentas de imposto para pessoa física.",
-      "importa": "Não têm FGC e muitas têm pouca liquidez antes do vencimento. A taxa maior paga o risco da empresa.",
+      "importa": "Não têm FGC e muitas têm pouca liquidez antes do vencimento. A taxa maior paga o risco da empresa. As incentivadas são isentas de IR; as comuns seguem a tabela regressiva. Quem tem debênture é credor: recebe antes dos acionistas se a empresa tiver problemas. A AUVP sugere preferir empresas de capital aberto, cujos números são públicos, e exigir uma taxa acima de CDB, LCI, LCA e Tesouro Direto, já que o risco é maior. Vender antes do vencimento é difícil: compre pensando em levar até o fim.",
       "relacionados": [
         "cri-cra",
         "risco-de-credito",
-        "fgc"
+        "fgc",
+        "ir-regressivo",
+        "mercado-secundario",
+        "bond"
       ]
     },
     {
@@ -409,14 +412,16 @@
       ],
       "resumo": "Título público híbrido que combina a variação do IPCA com uma taxa de juros real fixada na compra, por exemplo, IPCA + 6% ao ano.",
       "exemplo": "Com IPCA de 4% no período e taxa real de 6% ao ano, a rentabilidade bruta aproximada no período de um ano seria 10,24%, antes de impostos e custos.",
-      "importa": "A taxa real contratada é conhecida na compra, mas a inflação futura varia. Mantido até o vencimento, o título remunera conforme a regra contratada; vendido antes, pode oscilar bastante por marcação a mercado.",
+      "importa": "A taxa real contratada é conhecida na compra, mas a inflação futura varia. Mantido até o vencimento, o título remunera conforme a regra contratada; vendido antes, pode oscilar bastante por marcação a mercado. O IR incide sobre o ganho nominal, inflação incluída, e não só sobre o ganho real: com inflação alta, o imposto cresce e come parte da proteção.",
       "relacionados": [
         "ipca",
         "juros-reais",
         "hibrido",
         "juros-semestrais",
         "marcacao-a-mercado",
-        "tesouro-direto"
+        "tesouro-direto",
+        "ir-regressivo",
+        "contrafluxo"
       ]
     },
     {
@@ -428,12 +433,14 @@
       ],
       "resumo": "É a atualização diária do preço de um título pelo valor que ele teria em uma negociação no mercado naquele momento. Em títulos prefixados, quando as taxas de juros de mercado sobem, o preço do título que já foi emitido tende a cair; quando essas taxas caem, o preço do título tende a subir. Esse movimento é conhecido como relação inversa entre taxa e preço.",
       "exemplo": "Imagine que você comprou um Tesouro Prefixado que paga 10% ao ano. Depois, as taxas de mercado sobem para 12%: novos títulos passam a oferecer uma remuneração maior, então o seu título antigo, que paga 10%, perde atratividade e seu preço cai. Se as taxas de mercado caírem para 8%, acontece o contrário: seu título que paga 10% fica mais atraente e seu preço tende a subir. A Selic influencia essas taxas, mas a oscilação do preço depende principalmente das taxas negociadas no mercado para prazos semelhantes.",
-      "importa": "A relação é inversa: juros de mercado em alta tendem a desvalorizar títulos prefixados já comprados; juros em queda tendem a valorizá-los. A Selic é uma referência importante, mas não é uma relação automática de um para um: expectativas sobre juros futuros e o prazo do título também influenciam o preço. Se você levar um título público prefixado até o vencimento, recebe a rentabilidade contratada na compra; se vender antes, recebe o preço de mercado e pode ter ganho ou perda. Uma regra prática: se a venda hoje já entrega 80% a 90% do ganho previsto até o vencimento, vale considerar vender e reaplicar. A ferramenta de marcação a mercado mostra esse percentual.",
+      "importa": "A relação é inversa: juros de mercado em alta tendem a desvalorizar títulos prefixados já comprados; juros em queda tendem a valorizá-los. A Selic é uma referência importante, mas não é uma relação automática de um para um: expectativas sobre juros futuros e o prazo do título também influenciam o preço. Se você levar um título público prefixado até o vencimento, recebe a rentabilidade contratada na compra; se vender antes, recebe o preço de mercado e pode ter ganho ou perda. Uma regra prática: se a venda hoje já entrega 80% a 90% do ganho previsto até o vencimento, vale considerar vender e reaplicar. A ferramenta de marcação a mercado mostra esse percentual. Antes de vender, faça a conta do custo de oportunidade: compare o valor que o título terá no vencimento com o que o dinheiro da venda renderia em outro investimento até a mesma data, já descontado o imposto. A AUVP chama essa venda antecipada com ganho de \"trader do bem\".",
       "relacionados": [
         "tesouro-ipca",
         "tesouro-prefixado",
         "liquidez",
-        "copom"
+        "copom",
+        "custo-de-oportunidade",
+        "contrafluxo"
       ]
     },
     {
@@ -622,12 +629,17 @@
       ],
       "resumo": "Fundo negociado na bolsa que replica um índice. Com uma cota, você compra todas as empresas do índice de uma vez.",
       "exemplo": "BOVA11 replica o Ibovespa; IVVB11 replica o S&P 500 em reais.",
-      "importa": "Diversifica com taxa baixa. O lucro na venda paga 15% e não tem a isenção de R$ 20 mil por mês das ações.",
+      "importa": "Diversifica com taxa baixa. O lucro na venda paga 15% e não tem a isenção de R$ 20 mil por mês das ações. ETFs brasileiros que replicam índices de fora, como o IVVB11, compram o ETF americano (o IVV) e cobram uma taxa a mais por isso. Para escolher um ETF, a AUVP sugere: patrimônio acima de US$ 100 milhões, negociação de pelo menos US$ 1 milhão por dia, tracking error abaixo de 1%, pesos pelo valor de mercado das empresas e ETFs temáticos (games, cannabis, ESG) só numa fatia pequena da carteira.",
       "relacionados": [
         "ibovespa",
         "sp500",
         "diversificacao",
-        "isencao-20-mil"
+        "isencao-20-mil",
+        "gestao-passiva",
+        "tracking-error",
+        "taxa-de-administracao",
+        "imposto-dividendos-eua",
+        "ouro"
       ]
     },
     {
@@ -637,11 +649,13 @@
       "categoria": "rv",
       "resumo": "Certificado negociado na B3 que representa ações de uma empresa estrangeira.",
       "exemplo": "AAPL34 representa ações da Apple e acompanha o preço delas lá fora e o dólar.",
-      "importa": "É uma forma de investir no exterior pela corretora brasileira, mas ganha ou perde também com o câmbio.",
+      "importa": "É uma forma de investir no exterior pela corretora brasileira, mas ganha ou perde também com o câmbio. BDRs terminados em 34 ou 35 são não patrocinados (criados por uma instituição brasileira); em 32 ou 33, patrocinados pela própria empresa. A AUVP não recomenda: têm pouca liquidez, taxas embutidas e ficam sujeitos às regras dos dois países. Hoje é simples abrir conta numa corretora americana e comprar a ação original.",
       "relacionados": [
         "cambio",
         "sp500",
-        "ticker"
+        "ticker",
+        "adr",
+        "imposto-dividendos-eua"
       ]
     },
     {
@@ -848,11 +862,14 @@
       "nome": "Valor de mercado",
       "categoria": "indicadores",
       "outrosNomes": [
-        "market cap"
+        "market cap",
+        "Small caps",
+        "Mid caps",
+        "Blue chips"
       ],
       "resumo": "Preço da ação vezes o número total de ações: quanto a bolsa diz que a empresa inteira vale hoje.",
       "exemplo": "1 bilhão de ações a R$ 25: valor de mercado de R$ 25 bilhões.",
-      "importa": "Separa grandes empresas (blue chips) das pequenas (small caps), que costumam oscilar mais.",
+      "importa": "Separa grandes empresas (blue chips) das pequenas (small caps), que costumam oscilar mais. Na classificação usada pela AUVP: small caps valem menos de R$ 10 bilhões; mid caps, de R$ 10 bilhões a R$ 50 bilhões; large caps ou blue chips, mais de R$ 50 bilhões.",
       "relacionados": [
         "ev-ebitda",
         "acao",
@@ -903,11 +920,15 @@
       ],
       "resumo": "Instituição que dá acesso à bolsa e ao Tesouro Direto. O home broker é o sistema dela para enviar ordens de compra e venda.",
       "exemplo": "Você compra BBDC4 pelo app da corretora; a ação fica registrada no seu CPF na B3.",
-      "importa": "Ações, FIIs e títulos ficam no seu nome na B3, não no balanço da corretora: se ela quebrar, os ativos continuam seus.",
+      "importa": "Ações, FIIs e títulos ficam no seu nome na B3, não no balanço da corretora: se ela quebrar, os ativos continuam seus. O dinheiro parado na conta, sem estar investido, não tem essa proteção: aplique o saldo. Se quiser trocar de corretora, peça a transferência de custódia. Confira se ela é autorizada pela CVM e pelo Banco Central.",
       "relacionados": [
         "b3",
         "custodia",
-        "corretagem"
+        "corretagem",
+        "central-depositaria",
+        "ordem-de-compra",
+        "assessor-consultor",
+        "cvm"
       ]
     },
     {
@@ -990,11 +1011,12 @@
       "categoria": "mercado",
       "resumo": "A diferença entre o preço de compra e o de venda de um ativo. Também é a diferença entre duas taxas.",
       "exemplo": "Dólar a R$ 5,40 na compra e R$ 5,55 na venda numa casa de câmbio: spread de R$ 0,15.",
-      "importa": "É um custo escondido: quanto maior o spread, mais você perde ao comprar e vender logo em seguida.",
+      "importa": "É um custo escondido: quanto maior o spread, mais você perde ao comprar e vender logo em seguida. Na renda fixa, é assim que a corretora ganha: compra o título a uma taxa e repassa a você por uma taxa menor (o rebate).",
       "relacionados": [
         "cambio",
         "lote-fracionario",
-        "liquidez"
+        "liquidez",
+        "rebate"
       ]
     },
     {
@@ -1062,12 +1084,15 @@
       ],
       "resumo": "Remuneração cobrada pela administração ou gestão de um fundo ou produto, normalmente expressa como percentual anual do patrimônio. É diferente da taxa de performance, que pode ser cobrada quando o fundo supera um parâmetro, conforme o regulamento.",
       "exemplo": "Uma taxa de administração de 1% ao ano representa, de forma simplificada, cerca de R$ 100 por ano para cada R$ 10.000 investidos, embora a cobrança real costume ser apropriada ao longo do tempo sobre o patrimônio.",
-      "importa": "Compare taxas, serviços, estratégia e desempenho líquido. Não subtraia simplesmente o percentual anual da rentabilidade de um único período: a cobrança é apropriada ao longo do tempo e reduz o patrimônio investido.",
+      "importa": "Compare taxas, serviços, estratégia e desempenho líquido. Não subtraia simplesmente o percentual anual da rentabilidade de um único período: a cobrança é apropriada ao longo do tempo e reduz o patrimônio investido. No longo prazo, a diferença é enorme: pelas contas de John Bogle citadas pela AUVP, uma taxa de 2% ao ano reduz a rentabilidade em 17% em 10 anos e em 43% em 30 anos. Para comparar: os maiores ETFs do S&P 500 cobram 0,03% ao ano.",
       "relacionados": [
         "etf",
         "fii",
         "come-cotas",
-        "juros-compostos"
+        "juros-compostos",
+        "taxa-de-performance",
+        "fundo-de-investimento",
+        "previdencia-privada"
       ]
     },
     {
@@ -1274,11 +1299,13 @@
       ],
       "resumo": "Espalhar o dinheiro entre tipos de investimento, setores, emissores e países para que um tropeço isolado não derrube tudo.",
       "exemplo": "Uma carteira com renda fixa, ações, FIIs e uma parte no exterior sofre menos numa crise local do que uma só de ações brasileiras.",
-      "importa": "O gráfico de distribuição da Carteira mostra quanto você tem em cada classe.",
+      "importa": "O gráfico de distribuição da Carteira mostra quanto você tem em cada classe. Só reduz o risco se os ativos não andarem juntos: veja correlação. Para a AUVP, manter 100% do patrimônio no Brasil é arriscado, porque o país está fora do grau de investimento.",
       "relacionados": [
         "rebalanceamento",
         "volatilidade",
-        "etf"
+        "etf",
+        "correlacao",
+        "reserva-de-valor"
       ]
     },
     {
@@ -1287,10 +1314,13 @@
       "categoria": "carteira",
       "resumo": "Trazer a carteira de volta às porcentagens-alvo de cada classe, aportando no que ficou para trás ou vendendo o que cresceu demais.",
       "exemplo": "Meta de 50% em renda fixa e 50% em ações; as ações sobem e viram 60%: o próximo aporte vai todo para a renda fixa.",
-      "importa": "Força a comprar o que está mais barato e a vender o que está mais caro, sem tentar adivinhar o mercado. Para quem ainda está acumulando, dá para rebalancear só com os aportes: o dinheiro novo vai para as classes mais abaixo da meta, sem vender nada nem pagar imposto.",
+      "importa": "Força a comprar o que está mais barato e a vender o que está mais caro, sem tentar adivinhar o mercado. Para quem ainda está acumulando, dá para rebalancear só com os aportes: o dinheiro novo vai para as classes mais abaixo da meta, sem vender nada nem pagar imposto. A AUVP chama isso de \"método burro\": metas fixas por classe, definidas uma vez, decidem onde vai cada aporte. Quando a bolsa cai, a regra manda comprar ações; quando sobe demais, manda aportar no resto. Tira a emoção da decisão, que é o que faz a maioria comprar na euforia e vender no pânico.",
       "relacionados": [
         "diversificacao",
-        "aporte"
+        "aporte",
+        "buy-and-hold",
+        "correlacao",
+        "especulacao"
       ]
     },
     {
@@ -1299,12 +1329,14 @@
       "categoria": "carteira",
       "resumo": "Valor separado para imprevistos, como perda de renda, despesas médicas ou reparos urgentes. Costuma ser dimensionado em meses de despesas essenciais, conforme estabilidade da renda, dependentes e acesso a outras fontes de recursos.",
       "exemplo": "Se as despesas essenciais somam R$ 3.000 por mês, uma reserva de seis meses seria R$ 18.000. Uma pessoa autônoma ou com renda instável pode precisar de uma margem maior.",
-      "importa": "Priorize segurança, liquidez e baixa volatilidade, não a maior rentabilidade. Tesouro Selic e CDBs com liquidez diária podem ser alternativas, observadas as regras de resgate, risco do emissor, cobertura do FGC quando aplicável e eventuais oscilações.",
+      "importa": "Priorize segurança, liquidez e baixa volatilidade, não a maior rentabilidade. Tesouro Selic e CDBs com liquidez diária podem ser alternativas, observadas as regras de resgate, risco do emissor, cobertura do FGC quando aplicável e eventuais oscilações. O Tesouro Selic só é vendido em dias úteis; a AUVP sugere deixar a parte que pode ser necessária na hora (num fim de semana ou feriado) numa aplicação de liquidez imediata, como a poupança. Não confunda com reserva de valor, que protege patrimônio no longo prazo.",
       "relacionados": [
         "liquidez",
         "tesouro-selic",
         "pos-fixado",
-        "orcamento"
+        "orcamento",
+        "reserva-de-valor",
+        "poupanca"
       ]
     },
     {
@@ -1440,13 +1472,15 @@
         "cupons semestrais"
       ],
       "resumo": "Modalidade de alguns títulos públicos que paga parte dos juros ao investidor a cada seis meses, em vez de acumular todo o rendimento para o vencimento.",
-      "exemplo": "No Tesouro Prefixado com Juros Semestrais, o investidor recebe cupons semestrais e o valor principal no vencimento.",
-      "importa": "Os cupons antecipam o recebimento de renda, mas reduzem o valor que permanece investido e podem gerar tributação em cada pagamento. Não são um tipo separado de indexador: o título continua sendo prefixado ou híbrido.",
+      "exemplo": "No Tesouro IPCA+ com Juros Semestrais, os cupons caem em fevereiro e agosto (vencimentos em anos pares) ou em maio e novembro (anos ímpares); no Tesouro Prefixado com Juros Semestrais, em janeiro e julho. O valor principal vem no vencimento.",
+      "importa": "Os cupons antecipam o recebimento de renda, mas reduzem o valor que permanece investido e podem gerar tributação em cada pagamento. Não são um tipo separado de indexador: o título continua sendo prefixado ou híbrido. Por isso servem mais a quem já vive de renda. Para quem ainda está acumulando patrimônio, cada cupom paga IR e sai dos juros compostos; a versão sem cupons costuma ser melhor.",
       "relacionados": [
         "tesouro-prefixado",
         "tesouro-ipca",
         "ir-regressivo",
-        "tesouro-direto"
+        "tesouro-direto",
+        "renda-passiva",
+        "bond"
       ]
     },
     {
@@ -1537,7 +1571,7 @@
       ],
       "resumo": "Meio de pagamento que permite realizar compras à vista ou parceladas e pagar posteriormente em uma fatura. Não é renda adicional nem, por si só, um investimento.",
       "exemplo": "Uma compra de R$ 600 no cartão aparece na fatura seguinte; no orçamento, deve ser classificada pela sua natureza, como mercado, transporte ou lazer.",
-      "importa": "Pagar a fatura integralmente até o vencimento evita os encargos do crédito rotativo. Parcelar uma compra não torna o produto mais barato e compromete renda futura.",
+      "importa": "Pagar a fatura integralmente até o vencimento evita os encargos do crédito rotativo. Parcelar uma compra não torna o produto mais barato e compromete renda futura. Para a AUVP, pagar anuidade não faz sentido para quem ganha menos de R$ 20 mil por mês: muitas vezes basta ligar e pedir a isenção ameaçando cancelar.",
       "relacionados": [
         "fatura-cartao",
         "credito-rotativo",
@@ -1601,13 +1635,15 @@
       ],
       "resumo": "Valor que uma pessoa ou empresa deve a outra parte, geralmente decorrente de empréstimo, financiamento, compra a prazo ou atraso de pagamento.",
       "exemplo": "Um empréstimo de R$ 5.000 com parcelas mensais gera um saldo devedor que diminui conforme os pagamentos e a amortização.",
-      "importa": "Compare juros, encargos, prazo, garantias e consequências do atraso. Dívidas caras, como rotativo e cheque especial, tendem a exigir prioridade no planejamento de quitação.",
+      "importa": "Compare juros, encargos, prazo, garantias e consequências do atraso. Dívidas caras, como rotativo e cheque especial, tendem a exigir prioridade no planejamento de quitação. Uma ordem prática, do menos para o mais urgente: financiamentos de imóvel ou carro, que crescem devagar; empréstimo pessoal, com parcelas previsíveis; e cheque especial e cartão, que explodem. Troque o cheque especial por um empréstimo pessoal o quanto antes. Depois de 5 anos a dívida prescreve: sai do SPC e do Serasa, mas continua existindo para o banco. Pelo critério da AUVP, se a parcela de um acordo passa de 30% da renda mensal, ele não vai ser cumprido; negocie a retirada de juros e multas antes de aceitar.",
       "relacionados": [
         "juros",
         "credito-rotativo",
         "cet",
         "orcamento",
-        "patrimonio"
+        "patrimonio",
+        "cartao-credito",
+        "ativo-passivo"
       ]
     },
     {
@@ -2286,13 +2322,15 @@
       ],
       "resumo": "FII que investe principalmente em títulos de crédito ligados ao setor imobiliário, como CRIs, em vez de adquirir diretamente imóveis físicos.",
       "exemplo": "Um fundo pode deter CRIs indexados ao IPCA mais uma taxa fixa, recebendo juros e amortizações dos devedores.",
-      "importa": "A análise deve considerar risco de crédito, garantias, concentração, indexadores, subordinação, inadimplência e qualidade da gestão. Fundos de papel com carteira high yield costumam pagar DY alto com P/VP baixo; esse par, sozinho, não é sinal de compra.",
+      "importa": "A análise deve considerar risco de crédito, garantias, concentração, indexadores, subordinação, inadimplência e qualidade da gestão. Fundos de papel com carteira high yield costumam pagar DY alto com P/VP baixo; esse par, sozinho, não é sinal de compra. Também sofre com juros altos: com a Selic elevada, o crédito encarece, as vendas de imóveis travam e os devedores mais frágeis deixam de pagar, o que atinge primeiro os fundos high yield.",
       "relacionados": [
         "fii",
         "high-grade",
         "high-yield",
         "inadimplencia",
-        "armadilha-de-valor"
+        "armadilha-de-valor",
+        "selic",
+        "cri-cra"
       ]
     },
     {
