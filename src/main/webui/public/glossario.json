@@ -315,13 +315,15 @@
       "nome": "CRI e CRA",
       "sigla": "Certificado de Recebíveis Imobiliários / do Agronegócio",
       "categoria": "rf",
-      "resumo": "Títulos emitidos por securitizadoras e lastreados em dívidas do setor imobiliário ou do agronegócio. Isentos de imposto para pessoa física.",
-      "exemplo": "Um CRI pode ser lastreado nos aluguéis que uma rede de varejo paga pelas suas lojas.",
-      "importa": "Não têm FGC: se o devedor não pagar, o prejuízo é seu. Por isso pagam mais que LCI e LCA.",
+      "resumo": "Títulos emitidos por securitizadoras e lastreados em dívidas de empresas do setor imobiliário ou do agronegócio. Na prática, você empresta para essas empresas, como numa debênture. Isentos de imposto de renda para pessoa física e, ao contrário de LCI e LCA, sem cobertura do FGC.",
+      "exemplo": "Um CRI pode ser lastreado nos aluguéis que uma rede de varejo paga pelas suas lojas. Muitos pagam juros todo semestre ou todo mês, em vez de acumular tudo para o vencimento.",
+      "importa": "Sem FGC, se o devedor não pagar o prejuízo é seu; por isso pagam mais que Tesouro Direto, CDB, LCI e LCA, e costumam pedir um investimento mínimo maior. Antes de comprar, veja o rating do título nas agências de classificação de risco (busque, por exemplo, \"nome da empresa S&P ratings\"): a escala vai de AAA, a nota mais segura, até C ou D. Com os juros semestrais ou mensais, servem para quem quer renda periódica: são úteis em carteiras pequenas e imprescindíveis nas grandes; para a AUVP, quem tem mais de R$ 1 milhão investido não deveria deixá-los de fora. As melhores ofertas aparecem logo na abertura do mercado, até por volta das 10h.",
       "relacionados": [
         "lci-lca",
+        "fgc",
         "debenture",
         "risco-de-credito",
+        "mercado-secundario",
         "fii-tijolo-papel"
       ]
     },
