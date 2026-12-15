@@ -98,7 +98,7 @@ test("leaving the demo goes back to the real data", async ({ page }) => {
 });
 
 test("app files: service worker, manifest and glossary", async ({ request }) => {
-  for (const [url, type] of [["/sw.js", "javascript"], ["/manifest.json", "json"], ["/glossario.json", "json"], ["/icons/icon-192.png", "image/png"]]) {
+  for (const [url, type] of [["/sw.js", "javascript"], ["/manifest.json", "json"], ["/api/glossario", "json"], ["/icons/icon-192.png", "image/png"]]) {
     const r = await request.get(url);
     expect(r.status(), url).toBe(200);
     expect(r.headers()["content-type"], url).toContain(type);

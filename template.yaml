@@ -249,6 +249,11 @@ Resources:
               Effect: Allow
               Action: [s3:GetObject, s3:PutObject]
               Resource: !Sub "${DataBucket.Arn}/users/*"
+            # Conteúdo editado fora do deploy (glossário, enviado com ./glossario.sh): só leitura
+            - Sid: ConteudoDoApp
+              Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${DataBucket.Arn}/conteudo/*"
             # Without ListBucket S3 answers 403 (not 404) for a file that does not exist yet; the daily snapshot
             # also lists users/. No prefix condition: S3 does not send the prefix on that check, so it would never match.
             - Sid: ListarBucketParaReceber404

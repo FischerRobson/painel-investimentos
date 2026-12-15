@@ -4,10 +4,12 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
 
-// Tests that need no network (external sources are not called). The pages and glossario.json come from the React build
-// (src/main/webui), which is off in tests: they are covered by the e2e tests and .github/scripts/check-frontend.mjs.
+// Tests that need no network (external sources are not called). The pages come from the React build (src/main/webui),
+// which is off in tests: they are covered by the e2e tests and .github/scripts/check-frontend.mjs.
 @QuarkusTest
 class PublicEndpointsTest {
 
@@ -16,6 +18,14 @@ class PublicEndpointsTest {
         given().when().get("/.env").then().statusCode(404);
         given().when().get("/application.properties").then().statusCode(404);
         given().when().get("/qualquer-coisa").then().statusCode(404);
+    }
+
+    @Test
+    void glossaryIsServedWithoutS3() {
+        // no conteudo/glossario.json in target/test-data: the copy bundled in the jar
+        given().when().get("/api/glossario").then().statusCode(200)
+                .contentType(containsString("application/json"))
+                .body("termos.find { it.id == 'selic' }.nome", notNullValue());
     }
 
     @Test
