@@ -1,12 +1,12 @@
 // Opens offline showing the last loaded data.
-//  - Pages (the React index.html) and glossario.json: network first (changes show at once), saved copy when offline.
+//  - Pages (the React index.html): network first (changes show at once), saved copy when offline.
 //  - /assets/* (hashed build JS and CSS): cache first. The current index.html's assets are fetched on install, and
 //    older versions' assets leave the cache when the new version activates.
-//  - GET /api/*: network first; on failure, the last saved answer with the X-Painel-Offline header.
+//  - GET /api/* (the glossary included): network first; on failure, the last saved answer with the X-Painel-Offline header.
 //  - PUT/POST never go through the cache.
-const VERSION = "painel-v7";
+const VERSION = "painel-v8";
 const DATA = "painel-dados";
-const SHELL = ["/", "/glossario.json", "/manifest.json", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/icon.svg"];
+const SHELL = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/icon.svg"];
 
 // JS and CSS that index.html loads (/assets/index-AbC123.js...)
 const assetsDe = html => [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m => m[1]))];

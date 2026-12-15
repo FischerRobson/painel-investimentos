@@ -58,10 +58,21 @@ Login: Cognito (Google) com authorization code + PKCE; só e-mails da lista ALLO
 ### Glossário
 
 A página **Glossário** (`/glossario`) explica termos como Selic, CDI, CDB, P/VP e come-cotas, com exemplo
-e "por que importa". O conteúdo fica em `src/main/webui/public/glossario.json` (público, sem
-login, funciona offline). Para incluir um termo, adicione um item em `termos` com `id`, `nome`, `categoria`,
+e "por que importa". O conteúdo vem de `GET /api/glossario` (público, sem login, funciona offline), que lê
+`conteudo/glossario.json` do bucket de dados: muda **sem commit nem deploy**. Sem esse arquivo no S3 (ou com ele
+quebrado), vale a cópia embutida no jar, `src/main/resources/glossario.json`.
+
+```bash
+./glossario.sh enviar      # valida e envia src/main/resources/glossario.json (no ar em até 2 min)
+./glossario.sh baixar      # traz para o repo o que está no ar
+./glossario.sh versoes     # o bucket é versionado: lista as versões enviadas
+./glossario.sh voltar <id> # põe uma versão antiga de volta no ar
+```
+
+Para incluir um termo, adicione um item em `termos` com `id`, `nome`, `categoria`,
 `resumo` e, se quiser, `sigla`, `outrosNomes` (entram na busca), `exemplo`, `importa` e `relacionados`
-(ids de outros termos). O CI confere ids, categorias e relacionados. Link direto: `/glossario#selic`.
+(ids de outros termos). O `enviar` e o CI conferem ids, categorias e relacionados
+(`.github/scripts/check-glossario.mjs`). Link direto: `/glossario#selic`.
 
 ### Orçamento
 
@@ -267,7 +278,7 @@ as mesmas URLs e as mesmas chaves do localStorage (quem estava logado continua l
   `/orcamento`...) devolvem o `index.html` do React; `/api`, `/internal` e `/q` continuam com o Quarkus.
 - **Motor financeiro**: as contas puras ficam em `src/main/webui/src/engine/core.ts`, com testes no Vitest.
 - **Offline**: `public/sw.js` guarda o app (index.html e assets do build) e as últimas respostas da API.
-- Arquivos estáticos (`sw.js`, `manifest.json`, ícones e `glossario.json`) ficam em `src/main/webui/public`.
+- Arquivos estáticos (`sw.js`, `manifest.json` e ícones) ficam em `src/main/webui/public`.
 
 ```bash
 cd src/main/webui

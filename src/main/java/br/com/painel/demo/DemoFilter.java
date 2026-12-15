@@ -23,6 +23,7 @@ public class DemoFilter {
         String path = ctx.getUriInfo().getPath();
         if (!"1".equals(ctx.getHeaderString(HEADER)) || !path.startsWith("/api/") || path.startsWith("/api/auth/")
                 || path.equals("/api/version")
+                || path.equals("/api/glossario") // general content, the same in demo mode
                 || path.equals("/api/termometro") // public BCB data, nothing from the user
                 || path.equals("/api/tesouro")) { // public Tesouro Direto prices and rates
             return null;

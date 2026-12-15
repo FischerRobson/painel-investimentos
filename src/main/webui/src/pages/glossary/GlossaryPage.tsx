@@ -1,4 +1,5 @@
-// Content comes from /glossario.json (a static file); this page only fetches, filters and renders it.
+// Content comes from /api/glossario (the server reads it from S3, so it changes without a deploy: ./glossario.sh);
+// this page only fetches, filters and renders it.
 // /glossario#selic (and the "Veja também" links) scroll to the term and highlight it; "/" jumps to search.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -20,7 +21,7 @@ const noAccent = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-�
 const byName = (a: Term, b: Term) => a.nome.localeCompare(b.nome, "pt-BR");
 
 async function loadGlossary(): Promise<{ g: Glossary; terms: IndexedTerm[] }> {
-  const r = await fetch("/glossario.json");
+  const r = await fetch("/api/glossario");
   if (!r.ok) throw new Error("HTTP " + r.status);
   const g: Glossary = await r.json();
   const termList = g.termos.map(t => {
