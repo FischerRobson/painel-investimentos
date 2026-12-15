@@ -32,6 +32,12 @@ describe("orçamento", () => {
     expect(v.financialFreedom).toMatchObject({ goal: 2500, spent: 1800 });
   });
 
+  test("a renda de referência salva vale mais que as entradas do mês", () => {
+    const t = totalsOf(month), ref = reference(t, { ...targets, referenceIncome: 4000 }, [], "2026-03");
+    expect(ref).toEqual({ income: 4000, source: "setting" });
+    expect(areaValues(t, ref, targets)[0]).toMatchObject({ goal: 2000 });
+  });
+
   test("renda de referência: a salva; senão a do último mês anterior com entradas", () => {
     const empty = totalsOf({ incomes: [], expenses: [] });
     expect(reference(empty, { ...targets, referenceIncome: 8000 }, [], "2026-03")).toEqual({ income: 8000, source: "setting" });

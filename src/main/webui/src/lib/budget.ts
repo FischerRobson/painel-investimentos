@@ -38,11 +38,11 @@ export function totalsOf(d: Month) {
 export type Totals = ReturnType<typeof totalsOf>;
 export const targetsTotal = (t: Partial<Record<AreaId, number>>) => AREAS.reduce((s, a) => s + (Number(t[a.id]) || 0), 0);
 
-// Income used for the targets: the month's; otherwise the reference income; otherwise the last earlier month with income
+// Income used for the targets: the saved reference income; otherwise the month's; otherwise the last earlier month with income
 export type Reference = { income: number; source: "month" | "setting" | "history" | null; month?: string };
 export function reference(t: Totals, targets: Targets, summary: MonthSummary[], month: string): Reference {
-  if (t.income > 0) return { income: t.income, source: "month" };
   if (targets.referenceIncome && targets.referenceIncome > 0) return { income: targets.referenceIncome, source: "setting" };
+  if (t.income > 0) return { income: t.income, source: "month" };
   const prev = summary.filter(s => s.month < month && s.income > 0).sort((a, b) => b.month.localeCompare(a.month))[0];
   return prev ? { income: prev.income, source: "history", month: prev.month } : { income: 0, source: null };
 }
