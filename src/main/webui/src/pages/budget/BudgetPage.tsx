@@ -16,6 +16,7 @@ import { RecurringEntries, emptyDraft, type RecurringDraft } from "./RecurringEn
 import { Upcoming } from "./Upcoming";
 import { useBudgetData } from "./useBudgetData";
 import { SpendingAlerts, TargetsPanel } from "./TargetsPanel";
+import { ContributionsDetail } from "./ContributionsDetail";
 import { MonthInvestments } from "./MonthInvestments";
 import { BudgetHistory } from "./BudgetHistory";
 import { PanelSkeleton } from "../../components/Skeletons";
@@ -127,7 +128,8 @@ export function BudgetPage() {
   };
 
   const t = totalsOf(payload), balance = t.income - t.expenses;
-  const ref = reference(t, targets, viewMode.summary, viewMode.month), areas = areaValues(t, ref, targets);
+  const ref = reference(t, targets, viewMode.summary, viewMode.month), inv = monthInvestments(trades, viewMode.month);
+  const areas = areaValues(t, ref, targets, inv.contributions);
   const refNote = ref.source === "history" ? ` de ${shortMonth(ref.month!)}` : ref.source === "setting" ? " de referência" : "";
   const current = viewMode.month === monthOf(new Date());
   const count = (n: number) => `${n} ${n === 1 ? "lançamento" : "lançamentos"}`;
@@ -136,7 +138,6 @@ export function BudgetPage() {
   // Spending paid with the meal voucher in the month (net of refunds): informational, outside the targets
   const inVoucher = vr.doc?.contas.length ? vr.doc.movimentos.filter(m => m.data.startsWith(viewMode.month) && (m.tipo === "gasto" || m.tipo === "estorno")) : null;
   const voucherSpending = inVoucher ? inVoucher.reduce((s, m) => s + (m.tipo === "gasto" ? m.valor : -m.valor), 0) : 0;
-  const inv = monthInvestments(trades, viewMode.month);
 
   return <>
     <BudgetTabs />
@@ -158,6 +159,7 @@ export function BudgetPage() {
     <SpendingAlerts warnings={warnings} />
 
     <TargetsPanel areas={areas} reference={ref} month={viewMode.month} onSaveIncome={v => void saveTargets({ referenceIncome: v })}
+      contributionsDetail={<ContributionsDetail investments={inv} trades={trades} />}
       onEditIncome={() => { setTargetsOpen(true); requestFocus("income"); }} />
 
     {importData?.preview && <StatementImport importState={importData} setImportState={setImportData} focus={focusOn("import")}

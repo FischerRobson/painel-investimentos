@@ -81,7 +81,7 @@ mês a mês, divididas em cinco áreas com uma meta em % da **renda líquida** (
 Custos fixos, Conforto, Prazeres, Educação e Liberdade financeira. As metas somam 100% e começam em 50/10/10/5/25.
 
 - **Saídas** têm data, descrição, valor e área. Gastos do cartão entram no **mês da fatura**; a data mostrada é a da compra.
-- **Liberdade financeira** não recebe lançamentos manuais (o servidor recusa): ela virá dos aportes da Carteira.
+- **Liberdade financeira** não recebe lançamentos manuais (o servidor recusa): o valor é a soma do que foi aportado no mês (compras e aplicações de Operações, sem descontar vendas e resgates; o saldo inicial não conta). "Ver o que entra neste valor" lista cada aporte.
 - **Dados**: `users/{sub}/budget/settings.json` (metas) e `users/{sub}/budget/months/AAAA-MM.json` (um arquivo por mês),
   com a mesma concorrência otimista por ETag da carteira. O backup inclui o orçamento no campo `budget`.
 

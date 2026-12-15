@@ -9,9 +9,12 @@ import { PanelSkeleton } from "../../components/Skeletons";
 import { ErrorPanel } from "../../components/ui/ErrorPanel";
 import { Tile, Tiles } from "../../components/ui/Tiles";
 
-type MonthSummaryData = { income: number; expenses: number; areas?: Record<string, number> };
+type MonthSummaryData = { month: string; income: number; expenses: number; areas?: Record<string, number> };
 type Budget = { months: MonthSummaryData[]; settings: { referenceIncome?: number | null } };
 type Config = { nome?: string | null; alvo?: number | null; atual?: number | null; meses?: number | null; taxa?: number | null };
+import { monthInvestments } from "../../lib/budget";
+import { useTrades } from "../../lib/trades";
+import type { Trade } from "../../engine";
 
 // AUVP, Module 2: "Metas (15%)" is the share of income for specific goals, apart from financial freedom (25%, long-term investing)
 const TARGETS_SHARE = 0.15;
@@ -24,7 +27,9 @@ async function loadBudget(): Promise<Budget> {
 }
 
 // Monthly averages over months with activity: income (months with income), expenses, leftover and financial freedom contributions.
-function averages(months: MonthSummaryData[], settings: Budget["settings"]) {
+function averages(summaries: MonthSummaryData[], settings: Budget["settings"], trades: Trade[]) {
+  // Financial freedom is what was invested in each month (Trades), not budget entries
+  const months = summaries.map(m => ({ ...m, areas: { ...m.areas, financialFreedom: monthInvestments(trades, m.month).contributions } }));
   const assets = months.filter(m => m.income > 0 || m.expenses > 0 || (m.areas?.financialFreedom ?? 0) > 0);
   const average = (list: MonthSummaryData[], f: (m: MonthSummaryData) => number) => list.length ? list.reduce((a, m) => a + f(m), 0) / list.length : null;
   const income = average(months.filter(m => m.income > 0), m => m.income) ?? settings?.referenceIncome ?? null;
@@ -36,6 +41,7 @@ function averages(months: MonthSummaryData[], settings: Budget["settings"]) {
 export function GoalPlanner() {
   const budget = useQuery({ queryKey: ["planejador-orcamento"], queryFn: loadBudget, retry: false });
   const { current: cur } = useFixedIncome();
+  const { trades } = useTrades();
   const [plannerConfig, setPlannerConfig] = usePreference<Config>("planejador", {});
   // "Atualizar orçamento" goes back to loading
   if (budget.isPending || budget.isFetching) return <PanelSkeleton fields={4} tiles={3} chart text="Carregando o seu orçamento…" />;
@@ -44,7 +50,7 @@ export function GoalPlanner() {
   const def = { nome: "Minha meta", alvo: 100000, atual: 0, meses: 60, taxa: cur ? +cur.cdi.toFixed(2) : 12 };
   const cfg = { ...def };
   for (const k of Object.keys(def) as (keyof typeof def)[]) if (plannerConfig[k] != null) (cfg as Record<string, unknown>)[k] = plannerConfig[k];
-  const med = averages(budget.data.months, budget.data.settings);
+  const med = averages(budget.data.months, budget.data.settings, trades);
   const hist = med.contributionHistory ?? 0;
   const contribution = cfg.alvo > 0 ? monthlyContribution({ target: cfg.alvo, current: cfg.atual, months: cfg.meses, annualRate: cfg.taxa }) : null;
   const incomePct = med.income && contribution != null ? contribution / med.income * 100 : null;
