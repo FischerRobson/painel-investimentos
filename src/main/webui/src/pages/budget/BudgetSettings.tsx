@@ -30,7 +30,7 @@ export function AreaGoals({ targets, open: isOpen, setOpen: setIsOpen, focus, on
   return (
     <div className="panel"><Accordion open={isOpen} onOpenChange={setIsOpen} summary={<summary><span className="acc-t">Metas por área</span>
         <span className="acc-s">{AREAS.map(a => `${brl(targets.targets[a.id] || 0, 0)}%`).join(" · ")}{targets.referenceIncome ? ` · renda ${money(targets.referenceIncome)}` : ""}</span></summary>}>
-      <div className="hint">Quanto da renda líquida (tudo que entrou no mês) vai para cada área. A soma precisa dar 100%. A renda de referência vale nos meses sem entradas lançadas; deixe em branco para usar a do último mês com entradas.</div>
+      <div className="hint">Quanto da renda líquida vai para cada área. A soma precisa dar 100%. Com a renda de referência preenchida, as metas usam sempre ela; em branco, usam as entradas do mês (ou do último mês com entradas).</div>
       <form className="w-add rf-form" ref={ref} onSubmit={e => void save(e)}>
         {AREAS.map(a => (
           <label key={a.id}>{a.name} (%)<Input name={a.id} type="number" min="0" max="100" step="0.5" required value={amount(a.id)}

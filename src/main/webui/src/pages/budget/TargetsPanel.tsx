@@ -49,7 +49,7 @@ function ReferenceNotice({ reference: ref, month, onSave, onEdit }: { reference:
   const [income, setIncome] = useState("");
   const m = <strong>{monthTitle(month)}</strong>;
   if (ref.source === "setting") return (
-    <div className="b-ref">Nenhuma entrada em {m}. As metas usam a sua renda de referência de <strong>{money(ref.income)}</strong>. <button type="button" className="link" onClick={onEdit}>Alterar</button></div>
+    <div className="b-ref">As metas usam a sua renda de referência de <strong>{money(ref.income)}</strong>. <button type="button" className="link" onClick={onEdit}>Alterar</button></div>
   );
   if (ref.source === "history") return (
     <div className="b-ref">Nenhuma entrada em {m}. As metas usam a renda de <strong>{monthTitle(ref.month!)}</strong> ({money(ref.income)}). <button type="button" className="link" onClick={onEdit}>Definir uma renda fixa de referência</button></div>
@@ -57,7 +57,7 @@ function ReferenceNotice({ reference: ref, month, onSave, onEdit }: { reference:
   if (ref.source) return null;
   return (
     <form className="b-ref b-ref-form" onSubmit={e => { e.preventDefault(); const v = Math.round(Number(income) * 100) / 100; if (v > 0) onSave(v); }}>
-      <div><strong>Qual é a sua renda mensal líquida?</strong> Ela vira a base das metas em reais nos meses sem entradas lançadas, e fica salva. Você pode mudar depois em Metas por área.</div>
+      <div><strong>Qual é a sua renda mensal líquida?</strong> Ela vira a base das metas em reais, e fica salva. Você pode mudar depois em Metas por área.</div>
       <div className="b-ref-row"><Input name="income" type="number" min="1" step="0.01" required placeholder="Ex.: 8500" aria-label="Renda mensal líquida (R$)" value={income} onChange={e => setIncome(e.target.value)} /><button className="primary" type="submit">Usar como referência</button></div>
     </form>
   );

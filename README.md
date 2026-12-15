@@ -77,7 +77,7 @@ Para incluir um termo, adicione um item em `termos` com `id`, `nome`, `categoria
 ### Orçamento
 
 A página **Orçamento** (`/orcamento`, link direto para um mês: `/orcamento#2026-11`) controla entradas e saídas
-mês a mês, divididas em cinco áreas com uma meta em % da **renda líquida** (as entradas do mês):
+mês a mês, divididas em cinco áreas com uma meta em % da **renda líquida** (a renda de referência salva nas metas; sem ela, as entradas do mês):
 Custos fixos, Conforto, Prazeres, Educação e Liberdade financeira. As metas somam 100% e começam em 50/10/10/5/25.
 
 - **Saídas** têm data, descrição, valor e área. Gastos do cartão entram no **mês da fatura**; a data mostrada é a da compra.
