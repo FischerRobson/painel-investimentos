@@ -284,6 +284,8 @@ body.busy #topbar { opacity: 1; }
 .b-area-name i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .b-area-val { font-weight: 600; }
 .b-area-foot { margin-top: 5px; font-size: 12px; color: var(--text-3); }
+.b-leftover { margin-top: 6px; font-size: 12px; }
+.b-leftover summary { cursor: pointer; color: var(--accent); }
 .uso-bar > span.over { background: var(--bad); }
 .b-table th.b-left, .b-table td.b-left { text-align: left; }
 .b-table td.b-desc { white-space: normal; min-width: 160px; }

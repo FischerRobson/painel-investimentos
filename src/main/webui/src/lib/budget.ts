@@ -48,9 +48,10 @@ export function reference(t: Totals, targets: Targets, summary: MonthSummary[], 
 }
 
 export type AreaValue = { area: Area; target: number; goal: number; spent: number };
-export const areaValues = (t: Totals, ref: Reference, targets: Targets): AreaValue[] => AREAS.map(area => {
+// "contributed": the month's buys and investments (monthInvestments), which make up the automatic area
+export const areaValues = (t: Totals, ref: Reference, targets: Targets, contributed = 0): AreaValue[] => AREAS.map(area => {
   const target = targets.targets[area.id] || 0;
-  const spent = area.automatic ? Math.max(0, ref.income - t.expenses) : t.areas[area.id] || 0;
+  const spent = area.automatic ? contributed : t.areas[area.id] || 0;
   return { area, target, goal: ref.income * target / 100, spent };
 });
 

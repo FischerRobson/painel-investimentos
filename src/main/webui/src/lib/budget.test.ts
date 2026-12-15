@@ -27,9 +27,9 @@ describe("orçamento", () => {
     expect(t).toMatchObject({ income: 10_000, expenses: 3650 });
     const ref = reference(t, targets, [], "2026-03");
     expect(ref).toEqual({ income: 10_000, source: "month" });
-    const v = Object.fromEntries(areaValues(t, ref, targets).map(x => [x.area.id, x]));
+    const v = Object.fromEntries(areaValues(t, ref, targets, 1800).map(x => [x.area.id, x]));
     expect(v.fixedCosts).toMatchObject({ goal: 5000, spent: 3000 });
-    expect(v.financialFreedom).toMatchObject({ goal: 2500, spent: 6350 });
+    expect(v.financialFreedom).toMatchObject({ goal: 2500, spent: 1800 });
   });
 
   test("renda de referência: a salva; senão a do último mês anterior com entradas", () => {

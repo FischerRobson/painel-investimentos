@@ -22,9 +22,10 @@ type TargetsPanelProps = {
   month: string;
   onSaveIncome: (v: number) => void;
   onEditIncome: () => void;
+  contributionsDetail: React.ReactNode;
 };
 
-export function TargetsPanel({ areas, reference: ref, month, onSaveIncome, onEditIncome }: TargetsPanelProps) {
+export function TargetsPanel({ areas, reference: ref, month, onSaveIncome, onEditIncome, contributionsDetail }: TargetsPanelProps) {
   return (
     <div className="panel">
       <h2>Meta × realizado</h2>
@@ -38,7 +39,7 @@ export function TargetsPanel({ areas, reference: ref, month, onSaveIncome, onEdi
               deps={[JSON.stringify(areas.map(v => [v.goal, v.spent]))]} config={() => radarChartConfig(areas)} />
           </div>
         </div>}
-        <div className="b-areas">{areas.map(v => <AreaBar key={v.area.id} areaValue={v} reference={ref} />)}</div>
+        <div className="b-areas">{areas.map(v => <AreaBar key={v.area.id} areaValue={v} reference={ref} detail={v.area.automatic ? contributionsDetail : null} />)}</div>
       </div>
     </div>
   );
@@ -62,13 +63,14 @@ function ReferenceNotice({ reference: ref, month, onSave, onEdit }: { reference:
   );
 }
 
-function AreaBar({ areaValue: { area, target, goal, spent }, reference: ref }: { areaValue: AreaValue; reference: Reference }) {
+function AreaBar({ areaValue: { area, target, goal, spent }, reference: ref, detail }: { areaValue: AreaValue; reference: Reference; detail: React.ReactNode }) {
   const head = <span className="b-area-name"><i style={{ background: `var(${area.color})` }} />{area.name}</span>;
   if (!ref.income) return (
     <div className="b-area">
-      <div className="b-area-head">{head}<span className="b-area-val">{area.automatic ? "" : money(spent)}</span></div>
+      <div className="b-area-head">{head}<span className="b-area-val">{money(spent)}</span></div>
       <div className="uso-bar"><span className="none" style={{ width: 0 }} /></div>
       <div className="b-area-foot"><span>Meta {brl(target, 0)}% da renda</span><span>informe a renda acima</span></div>
+      {detail}
     </div>
   );
   const fill = goal > 0 ? Math.min(100, spent / goal * 100) : 0;
@@ -84,7 +86,8 @@ function AreaBar({ areaValue: { area, target, goal, spent }, reference: ref }: {
       <div className="b-area-head">{head}<span className="b-area-val">{money(spent)} <span className="muted">de {money(goal)}</span></span></div>
       <div className="uso-bar" role="meter" aria-label={area.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fill)}>
         <span className={over ? "over" : undefined} style={{ width: `${fill}%`, ...(over ? {} : { background: `var(${area.color})` }) }} /></div>
-      <div className="b-area-foot"><span>{area.automatic ? "Sobra do mês (entradas − saídas)" : share} · meta {brl(target, 0)}%</span>{status}</div>
+      <div className="b-area-foot"><span>{area.automatic ? "Aportado no mês" : share} · meta {brl(target, 0)}%</span>{status}</div>
+      {detail}
     </div>
   );
 }
@@ -120,7 +123,7 @@ function radarChartConfig(values: AreaValue[]): ChartConfiguration<"radar"> {
             label: i => {
               const v = values[i.dataIndex];
               return [`Meta: ${money(v.goal)} (${brl(v.target, 0)}% da renda)`,
-                `${v.area.automatic ? "Sobra do mês" : "Realizado"}: ${money(v.spent)} (${brl(pctOf(v), 0)}% da meta)`];
+                `${v.area.automatic ? "Aportado no mês" : "Realizado"}: ${money(v.spent)} (${brl(pctOf(v), 0)}% da meta)`];
             },
           },
         },
